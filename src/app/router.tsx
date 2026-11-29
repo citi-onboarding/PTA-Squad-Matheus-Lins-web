@@ -7,6 +7,8 @@ import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect"
 import { SignInPage } from "@/features/auth/components/sign-in-page";
 import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
+import { CustomerLookupPage } from "./routes/customer-lookup-page";
+import { DesignSystemPage } from "./routes/design-system-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { UnderConstructionPage } from "./routes/under-construction-page";
@@ -31,6 +33,18 @@ export const routes: RouteObject[] = [
   {
     path: "/entrar",
     element: <SignInPage />,
+    errorElement: <RouteErrorPage />,
+  },
+  // F04 visual proposal: fixture-only previews outside the session shell.
+  // The customer record moves under ProtectedLayout when it is wired to the API.
+  {
+    path: "/design-system",
+    element: <DesignSystemPage />,
+    errorElement: <RouteErrorPage />,
+  },
+  {
+    path: "/clientes/C0016",
+    element: <CustomerLookupPage />,
     errorElement: <RouteErrorPage />,
   },
   {
