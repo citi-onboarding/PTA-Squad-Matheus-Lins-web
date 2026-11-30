@@ -9,3 +9,6 @@ test-results
 # makes `format:check` fail after every regeneration.
 .agents/skills/openspec-*
 .claude/skills/openspec-*
+
+# Maintained by the deterministic token generator.
+src/shared/styles/tokens.generated.css
