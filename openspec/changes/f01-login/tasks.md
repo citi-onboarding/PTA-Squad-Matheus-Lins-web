@@ -29,3 +29,11 @@
 - [x] 5.1 Check the five US-001 criteria in the browser against the local API with the seeded users (Docker required)
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`), `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`
 - [x] 5.3 Write `docs/changes/f01-login.md` from the change template, record the ADR evaluation, and add it to the index
+
+## 6. Review fix: next sign-in after Sair
+
+- [x] 6.1 Add to the sign-out requirement that the page where the user signed out is not kept as a return page, with the scenario "Next sign-in after sign-out"
+- [x] 6.2 Red: a flow test (seller signs out, admin signs in, expects `/admin`) and an e2e test (manager signs out from `/contratos`, signs in again, expects `/painel`); both failed on the path (`/clientes` and `/contratos`)
+- [x] 6.3 Green: `useSignOut` navigates to `/entrar` with `replace` and `flushSync` before discarding the token, so the protected layout never redirects with the current page; `SignOutButton` only starts the sign-out
+- [x] 6.4 Refactor: none needed; the navigation moved from the button to the hook during Green
+- [x] 6.5 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`

@@ -109,7 +109,7 @@ When any API call answers 401, the portal MUST discard the session and show `/en
 
 ### Requirement: Users can sign out
 
-The portal SHALL offer a "Sair" button on internal pages. Activating it MUST call the API sign-out, discard the token, and show `/entrar`. Going back in the browser afterwards MUST NOT show an internal page.
+The portal SHALL offer a "Sair" button on internal pages. Activating it MUST call the API sign-out, discard the token, and show `/entrar`. Going back in the browser afterwards MUST NOT show an internal page. The page where the user signed out MUST NOT be kept as a return page: the next sign-in leads to the home page of the role that signs in.
 
 #### Scenario: Sign out
 
@@ -122,6 +122,11 @@ The portal SHALL offer a "Sair" button on internal pages. Activating it MUST cal
 
 - **WHEN** a user signs out and then goes back in the browser
 - **THEN** the portal shows `/entrar` instead of the internal page
+
+#### Scenario: Next sign-in after sign-out
+
+- **WHEN** a seller signs out from `/clientes` and an admin then signs in on the same browser
+- **THEN** the portal shows `/admin`, not the seller's page
 
 ### Requirement: The session token is kept only where the backend ADR allows
 

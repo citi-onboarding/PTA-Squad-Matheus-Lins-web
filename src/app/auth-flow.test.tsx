@@ -348,4 +348,16 @@ describe("F01 / US-001 session end", () => {
 
     await expectPath(router, "/entrar");
   });
+
+  it("sends the next user to their own role's home page after a sign-out", async () => {
+    const { router, user } = renderApp("/entrar");
+    await signIn(user, users.SELLER.email);
+    await expectPath(router, "/clientes");
+    await user.click(await screen.findByRole("button", { name: "Sair" }));
+    await expectPath(router, "/entrar");
+
+    await signIn(user, users.ADMIN.email);
+
+    await expectPath(router, "/admin");
+  });
 });

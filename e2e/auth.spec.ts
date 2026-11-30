@@ -75,6 +75,27 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+test("F01 / US-001 the next sign-in after Sair leads to the role's home page", async ({
+  page,
+}) => {
+  await simulateAuthApi(page);
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill(manager.email);
+  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/painel$/);
+
+  await page.goto("/contratos");
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+
+  await page.getByLabel("E-mail").fill(manager.email);
+  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+
+  await expect(page).toHaveURL(/\/painel$/);
+});
+
 for (const viewport of [
   { name: "390 px", width: 390, height: 844 },
   { name: "desktop", width: 1280, height: 800 },
