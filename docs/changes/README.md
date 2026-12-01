@@ -28,9 +28,10 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                 | Title                                           | Status      | Related ADRs |
-| ------------------------- | ----------------------------------------------- | ----------- | ------------ |
-| [f01-login](f01-login.md) | Sign-in page and protected routes in the portal | in-progress | —            |
+| Change ID                                         | Title                                           | Status      | Related ADRs |
+| ------------------------------------------------- | ----------------------------------------------- | ----------- | ------------ |
+| [fix-stale-session-401](fix-stale-session-401.md) | A late 401 must not end a newer session         | in-progress | —            |
+| [f01-login](f01-login.md)                         | Sign-in page and protected routes in the portal | in-progress | —            |
 
 <!--
 Add one row per change doc.

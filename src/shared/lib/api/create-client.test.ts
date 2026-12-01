@@ -152,6 +152,30 @@ describe("createApiClient", () => {
     expect(onUnauthorized).toHaveBeenCalledOnce();
   });
 
+  it("F01 / RN-08 gives the unauthorized hook the headers the request was sent with", async () => {
+    const onUnauthorized = vi.fn();
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      getAuthHeaders: () => ({ Authorization: "Bearer sent-token" }),
+      onUnauthorized,
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json({ message: "Unauthorized" }, { status: 401 }),
+        ),
+    });
+
+    await expect(
+      client.request("profile", { schema: userSchema }),
+    ).rejects.toMatchObject({ status: 401 });
+
+    const [, sent] = onUnauthorized.mock.calls[0] as [
+      Response,
+      { headers: Headers },
+    ];
+    expect(sent.headers.get("Authorization")).toBe("Bearer sent-token");
+  });
+
   it("combines caller abort signals with the configured timeout", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(
       (_input, init) =>
