@@ -18,7 +18,7 @@ export function PortalLayout({ user }: { user: AuthUser }) {
   const menuId = useId();
 
   return (
-    <div className="bg-canvas text-text min-h-dvh">
+    <div className="bg-canvas text-text flex min-h-dvh flex-col">
       <header className="border-divider bg-canvas-secondary border-b">
         <div className="mx-auto flex max-w-[100rem] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <button
@@ -45,7 +45,7 @@ export function PortalLayout({ user }: { user: AuthUser }) {
           </div>
         </div>
       </header>
-      <div className="mx-auto grid max-w-[100rem] grid-cols-1 md:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <div className="mx-auto grid w-full max-w-[100rem] flex-1 grid-cols-1 content-start md:grid-cols-[15.5rem_minmax(0,1fr)] md:content-stretch">
         <PortalMenu
           id={menuId}
           role={user.role}

@@ -117,10 +117,21 @@ for (const viewport of [
       await expectAccessible(page);
       await expectNoHorizontalScroll(page);
 
-      await page.getByRole("searchbox", { name: "Buscar cliente" }).focus();
+      const field = page.getByRole("searchbox", { name: "Buscar cliente" });
+      await field.focus();
       await page.keyboard.type("46.042.350/0001-11");
+      // Tab only after the new results arrive, as a person waits for them;
+      // the initial portfolio shown meanwhile is replaced while loading.
+      const searched = page.waitForResponse(
+        (response) =>
+          response.request().method() === "GET" &&
+          new URL(response.url()).searchParams.has("q"),
+      );
       await page.keyboard.press("Enter");
+      await searched;
       await expect(page).toHaveURL(/\/clientes\?q=/);
+      // The search field keeps the focus, so Tab continues from it.
+      await expect(field).toBeFocused();
 
       // DESIGN.md: a semantic table on wide screens, labelled cards at 390 px.
       const table = page.getByRole("table", { name: "Resultados da busca" });
@@ -135,9 +146,19 @@ for (const viewport of [
         ).toBeVisible();
       }
 
-      await page
-        .getByRole("link", { name: /Instaladora Garanhuns Ltda/ })
-        .focus();
+      // Natural keyboard order: Tab from the field (past Buscar) to the result.
+      const result = page.getByRole("link", {
+        name: /Instaladora Garanhuns Ltda/,
+      });
+      await expect(result).toBeVisible();
+      let reached = false;
+      for (let presses = 0; presses < 4 && !reached; presses++) {
+        await page.keyboard.press("Tab");
+        reached = await result.evaluate(
+          (link) => link === document.activeElement,
+        );
+      }
+      expect(reached).toBe(true);
       await page.keyboard.press("Enter");
 
       await expect(page).toHaveURL(/\/clientes\/C0016$/);

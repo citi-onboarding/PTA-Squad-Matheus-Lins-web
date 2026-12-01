@@ -5,7 +5,6 @@ import { useApiClient } from "@/shared/lib/api/api-client-context";
 import { clearSessionToken } from "@/shared/lib/auth/session-token";
 
 import { logout } from "../api/logout";
-import { sessionQueryKeyRoot } from "../queries/session-query";
 
 /** Ends the session and shows the sign-in page, even if the API call fails. */
 export function useSignOut() {
@@ -22,7 +21,9 @@ export function useSignOut() {
       // renders the sign-in page now instead of in a later transition.
       await navigate("/entrar", { replace: true, flushSync: true });
       clearSessionToken();
-      queryClient.removeQueries({ queryKey: sessionQueryKeyRoot });
+      // Discard every cached API response, not only the session: customer
+      // data belongs to this session's user and role (RN-08).
+      queryClient.clear();
     },
   });
 }

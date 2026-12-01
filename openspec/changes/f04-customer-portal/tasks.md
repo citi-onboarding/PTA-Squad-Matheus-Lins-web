@@ -6,7 +6,7 @@
 ## 2. Red
 
 - [x] 2.1 Developer writes unit tests for the sync summary, time formatting, and customer view helpers
-- [x] 2.2 Developer writes component tests through the real router with MSW for every spec scenario (search results, CNPJ term, Vendedor column, empty, search retry, open record, active, blocked, inactive, overdue, negative limit, 403, 404, record retry, sync header, never synced, status unavailable, ERP banner, ERP down before any sync, menus by role including finance and admin, results table on a wide screen, finance without Novo pedido, another user on the same tab, usage above the limit, zero limit with debt)
+- [x] 2.2 Developer writes component tests through the real router with MSW for every spec scenario (search results, CNPJ term, Vendedor column, empty, search retry, open record, active, blocked, inactive, overdue, negative limit, 403, 404, record retry, sync header, never synced, status unavailable, ERP banner, ERP down before any sync, menus by role including finance and admin, results table on a wide screen, finance without Novo pedido, another user on the same tab, same user back with another role after Sair and without Sair, focus kept after Enter, usage above the limit, zero limit with debt)
 - [x] 2.3 Developer writes `e2e/customer-portal.spec.ts` (keyboard search and record, axe, 390 px and desktop, drop-down menu) and updates the moved fixture route in the existing tests
 - [x] 2.4 Add stubs with the final signatures so tests fail on assertions
 - [x] 2.5 Run `pnpm test` and confirm the new tests fail

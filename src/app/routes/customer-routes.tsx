@@ -5,19 +5,20 @@ import { canAccess } from "@/features/auth/lib/role-access";
 import { CustomerRecordPage } from "@/features/customer-lookup/components/customer-record-page";
 import { CustomerSearchPage } from "@/features/customer-lookup/components/customer-search-page";
 
-// Both routes render inside RequireRole, so the session user is loaded.
+// Both routes render inside RequireRole, so the session is loaded. The session
+// token keys the customer cache: each sign-in starts with fresh customer data,
+// even for the same user with another role (RN-08). It stays in memory only.
 
 /** `/clientes?q=`: the term lives in the URL; the seller is shown to managers and finance. */
 export function CustomerSearchRoute() {
   const [params, setParams] = useSearchParams();
-  const { data: user } = useSession();
+  const { data: user, token } = useSession();
   const term = params.get("q") ?? "";
-  if (!user) return null;
+  if (!user || !token) return null;
 
   return (
     <CustomerSearchPage
-      key={term}
-      viewerId={user.id}
+      sessionKey={token}
       term={term}
       onSearch={(next) => setParams(next ? { q: next } : {})}
       showSeller={user.role === "MANAGER" || user.role === "FINANCE"}
@@ -28,12 +29,12 @@ export function CustomerSearchRoute() {
 /** `/clientes/:code`: Novo pedido only for roles allowed on the new-order page. */
 export function CustomerRecordRoute() {
   const { code = "" } = useParams();
-  const { data: user } = useSession();
-  if (!user) return null;
+  const { data: user, token } = useSession();
+  if (!user || !token) return null;
 
   return (
     <CustomerRecordPage
-      viewerId={user.id}
+      sessionKey={token}
       code={code}
       canOrder={canAccess(user.role, "new-order")}
     />

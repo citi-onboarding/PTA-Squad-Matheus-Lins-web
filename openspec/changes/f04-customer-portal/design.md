@@ -45,18 +45,18 @@ See `proposal.md` for motivation and the two specs for behavior. Current state:
 
 - `types/customer.ts`: Zod schemas for the search item and the detail, mirroring the backend contract (status enum `ACTIVE | BLOCKED | INACTIVE`, integer cents, ISO instants).
 - `api/search-customers.ts` and `api/get-customer.ts`.
-- `queries/customer-queries.ts` with keys `["customers", viewerId, "search", q]` and `["customers", viewerId, "detail", code]`: the API answers each user with their own portfolio (RN-08), and the app cache stays fresh for 60 s, so the signed-in user id is part of the key and another user in the same tab never reuses the previous results; `retry: false`, because 403 and 404 are final and other failures offer "Tentar de novo".
+- `queries/customer-queries.ts` with keys `["customers", sessionKey, "search", q]` and `["customers", sessionKey, "detail", code]`. The API answers each session with the portfolio of its user and role (RN-08) and the app cache stays fresh for 60 s, so the key is the session token (memory only, never logged), not the user id: a new sign-in, even by the same user with another role, never reuses the previous results. `useSignOut` also calls `queryClient.clear()`, so Sair leaves no API response in memory;
 - `lib/customer-view.ts`:
   - status labels (Ativo, Bloqueado, Inativo) and badge tones;
   - the Novo pedido restriction text per status;
   - usage percent `(open + overdue) / limit`, never below 0 and never capped above 100 (DESIGN.md: never hide an over-limit value; only `CreditProgress` caps the bar), or `null` for a zero limit with debt, shown as "Sem limite de crédito";
   - due-date formatting in America/Recife.
 - `components/customer-search-page.tsx`:
-  - a `role="search"` form with the shared `Input` styling and a Buscar button;
+  - a `role="search"` form with the shared `Input` styling and a Buscar button; the page keeps its draft in sync with `?q=` without remounting (a `key` would drop the keyboard focus from the field after Enter);
   - the term in `?q=`;
   - results in `components/customer-results.tsx` (DESIGN.md "Responsive table/list"): a semantic table with column headers and the legal name as the record link from 1280 px, labelled cards with the same fields below it. `useMediaQuery` (`src/shared/lib/use-media-query.ts`) renders only one of them, so the accessibility tree never holds both; without `matchMedia` (jsdom) it reports the mobile layout. 1280 px replaces the provisional 768 px because, measured with the real 120-customer portfolio beside the 248 px sidebar, the seven columns overflowed the page by 327 px at 768, 71 px at 1024, and 0 at 1280;
   - the Vendedor field only when `showSeller` is true; the app passes it for MANAGER or FINANCE, so the feature does not import auth.
-- `src/app/routes/customer-routes.tsx` reads `?q=` and `:code` from the router and the user from the session, and passes `viewerId`, `showSeller`, and `canOrder` (`canAccess(role, "new-order")`, so finance sees no Novo pedido) as props.
+- `src/app/routes/customer-routes.tsx` reads `?q=` and `:code` from the router and the user from the session, and passes `sessionKey`, `showSeller`, and `canOrder` (`canAccess(role, "new-order")`, so finance sees no Novo pedido) as props.
 - `components/customer-record-page.tsx` and its parts (`customer-credit-box.tsx`, `overdue-receivables.tsx`): the proposal's two-column layout (identity and receivables; credit box and actions), stacked at 390 px.
 - The fixture components (`customer-lookup.tsx`, `customer-finance.tsx`, `customer-records.tsx`, fixtures) stay unchanged; their page moves to `/design-system/ficha`.
 

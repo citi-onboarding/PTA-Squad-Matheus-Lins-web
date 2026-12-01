@@ -18,7 +18,7 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 
 - **New feature `sync-status`** (`src/features/sync-status`): Zod schema and call for `GET /sync/status`, a query refetched every 5 minutes, `summarizeSync` (oldest `lastSuccessAt`, ERP down when any `lastResult` is `FAILURE`), the header `SyncIndicator`, and the `ErpDownBanner`. Both components share one query through `useSyncSummary`.
 - **Feature `customer-lookup` extended** without touching the fixture preview files:
-  - Zod schemas and calls for `GET /customers?q=` and `GET /customers/:code`, and query options keyed by the signed-in user id plus the term or code, with `retry: false`;
+  - Zod schemas and calls for `GET /customers?q=` and `GET /customers/:code`, and query options keyed by the session token plus the term or code, with `retry: false`;
   - view rules in `lib/customer-view.ts` (status labels and tones, the Novo pedido restriction, usage percent with the real value above 100 or "Sem limite de crédito" for a zero limit with debt, while only the bar is capped, CNPJ formatting);
   - `CustomerSearchPage`, `CustomerResults` (a semantic table from 1280 px, labelled cards below, chosen with the new shared `useMediaQuery`), `CustomerRecordPage`, `CustomerCreditBox`, `OverdueReceivables`, and a small `FieldList` for label and value pairs.
 - **Portal structure in `src/app/portal`**: `PortalLayout` (header with sync indicator, user name, and Sair; ERP banner; menu; page) and `PortalMenu` (items filtered with `canAccess`, a "Menu" button with `aria-expanded` below `md`).
@@ -27,7 +27,7 @@ Let a seller find a customer from a phone or a computer and see at once whether 
   - `role-access.ts` gains the `new-order` page (SELLER, MANAGER);
   - `SignOutButton`, `RequireRole`, and `UnderConstructionPage` use Midnight Radiance tokens instead of `zinc` colors, which failed AA contrast on the dark canvas.
 - **Router**:
-  - `/clientes` and `/clientes/:code` under `RequireRole page="customers"`, through `src/app/routes/customer-routes.tsx`, which reads `?q=`, `:code`, and the session user and passes `viewerId`, `showSeller`, and `canOrder` as props, so the customer feature never imports auth;
+  - `/clientes` and `/clientes/:code` under `RequireRole page="customers"`, through `src/app/routes/customer-routes.tsx`, which reads `?q=`, `:code`, and the session user and passes `sessionKey` (the session token), `showSeller`, and `canOrder` as props, so the customer feature never imports auth;
   - provisional `/pedidos/novo` (new-order page);
   - the fixture preview moves from `/clientes/C0016` to `/design-system/ficha`.
 - `src/shared/lib/format-recife.ts`: date and time in America/Recife (`30/11/2026 às 14:00`, `20/11/2026`).
@@ -43,25 +43,26 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 - A negative available limit shows "Cliente acima do limite". The usage text keeps the real value (for example "120% do limite utilizado") while the bar is full; a zero limit with debt shows "Sem limite de crédito".
 - Finance sees no Novo pedido (it does not create orders, PRD 4.2).
 - Novo pedido is a link to `/pedidos/novo?cliente=<code>` for Ativo; for Bloqueado or Inativo it is a disabled button described by the reason ("Cliente bloqueado: novos pedidos não são permitidos.", "Cliente inativo: novos pedidos não são permitidos.").
-- Search results and records are cached per signed-in user, so another user who signs in on the same tab gets a fresh request instead of the previous user's customers (RN-08).
+- Search results and records are cached per session: a new sign-in in the same tab, even by the same user with another role, requests them again, and Sair discards every cached API response (RN-08).
+- Submitting a search keeps the focus in the search field, so Tab continues to the results.
 - Loading shows "Carregando…"; no results shows "Nenhum cliente encontrado"; 403 shows "Você não tem acesso a este cliente"; 404 shows "Cliente não encontrado"; network or 5xx shows an error with "Tentar de novo", which repeats the request.
 
 ## Impact
 
 - **Routes**: new `/clientes` (search, replacing the provisional page), `/clientes/:code`, and `/pedidos/novo` (provisional until the new-order task). The fixture preview is now at `/design-system/ficha`; `/clientes/C0016` opens the real record.
-- **Session shell**: every internal page renders `PortalLayout`. The F01 header is gone; Sair keeps its behavior and position in the header.
+- **Session shell**: every internal page renders `PortalLayout`. The F01 header is gone; Sair keeps its position in the header and now discards every cached API response (`queryClient.clear()` in `useSignOut`, F01), not only the session query.
 - **API calls**: every internal page reads `GET /sync/status` every 5 minutes; the customer pages read `GET /customers` and `GET /customers/:code`. These require the backend F04 change (PR #11, merged); no backend change here.
 - **Tests**: route tests now receive default `/sync/status` and `/customers` handlers; `e2e/auth.spec.ts` also answers them. The fixture preview tests only changed their URL.
-- **Bundle**: about 17 kB more minified JavaScript; the existing warning about a chunk over 500 kB was already present on `main` (530.50 kB before, 547.44 kB after).
+- **Bundle**: about 17 kB more minified JavaScript; the existing warning about a chunk over 500 kB was already present on `main` (530.50 kB before, 547.55 kB after).
 - **Environment and compatibility**: no new environment variable or dependency.
 
 ## Validations executed
 
 - `pnpm exec openspec validate f04-customer-portal --strict` → `Change 'f04-customer-portal' is valid`.
-- `pnpm verify` (typecheck, lint, test, `openspec validate --all --strict`, skills check) → exit 0; `Test Files 30 passed (30)`, `Tests 188 passed (188)`; `Totals: 4 passed, 0 failed (4 items)`.
-- `pnpm test:coverage --maxWorkers=2` → exit 0; `Tests 188 passed (188)`; `All files | 97.53 | 95.35 | 97.15 | 98.35`. With the default worker count the last local runs had 5 tests time out (in auth-flow, customer-portal, and commercial-workspace) while the machine was loaded by other applications (about 4× the usual duration); the same files pass in isolation and the full suite passes with two workers. It was also run twice in a row before the review fixes, both green, to confirm the timeout fix below.
-- `pnpm test:e2e` → `13 passed`, including `e2e/customer-portal.spec.ts` (keyboard search by CNPJ and record at 390 px with cards and at 1280 px with the table, with axe and no horizontal scroll; drop-down menu at 390 px opened with Enter and its items reached with Tab).
-- `pnpm build` → `tsc --noEmit` and `vite build` succeeded (`✓ built in 943ms`).
+- `pnpm verify` (typecheck, lint, test, `openspec validate --all --strict`, skills check) → exit 0; `Test Files 30 passed (30)`, `Tests 192 passed (192)`; `Totals: 4 passed, 0 failed (4 items)`.
+- `pnpm test:coverage` → exit 0; `Tests 192 passed (192)`; `All files | 97.55 | 95.44 | 97.15 | 98.37`. In earlier local runs, while the machine was loaded by other applications (about 4× the usual duration), 5 timing-sensitive tests (in auth-flow, customer-portal, and commercial-workspace) timed out with the default worker count; they passed in isolation and with `--maxWorkers=2`.
+- `pnpm test:e2e` → `13 passed`, including `e2e/customer-portal.spec.ts` (search by CNPJ with Enter, focus kept in the field, the result reached with Tab and opened with Enter, at 390 px with cards and at 1280 px with the table, with axe and no horizontal scroll; drop-down menu at 390 px opened with Enter and its items reached with Tab).
+- `pnpm build` → `tsc --noEmit` and `vite build` succeeded (`✓ built in 385ms`).
 - `prettier --check` on every changed and new file → `All matched files use Prettier code style!`. The repository-wide `pnpm format:check` flags 52 files that are not part of this change; they only have CRLF line endings from the local Windows checkout (`core.autocrlf=true`), and none of this change's files is among them.
 - **Manual check against the real local API** (backend `main` in Docker, seeded users, 120 synchronized customers), scripted with Playwright at 390 px using only the keyboard, plus desktop for manager and finance:
   - seller lands on `/clientes` with her 28 customers; the header shows "Sincronizado com o ERP em 28/11/2026 às 13:52"; no Vendedor; no axe violation; no horizontal scroll;
@@ -76,6 +77,7 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 
 ## Related artifacts
 
+- Rendered evidence (synthetic data, final implementation): [search at 1280 px](assets/f04-customer-portal/search-1280.png), [search at 390 px](assets/f04-customer-portal/search-390.png), [record at 1280 px](assets/f04-customer-portal/record-1280.png), [record at 390 px](assets/f04-customer-portal/record-390.png), and [blocked customer at 390 px](assets/f04-customer-portal/record-blocked-390.png). The images in `assets/f04/` belong to the fixture preview documented in `customer-lookup.md`.
 - Proposal: [`proposal.md`](../../openspec/changes/f04-customer-portal/proposal.md)
 - Specs: [`portal-shell`](../../openspec/changes/f04-customer-portal/specs/portal-shell/spec.md), [`customer-lookup`](../../openspec/changes/f04-customer-portal/specs/customer-lookup/spec.md)
 - Design: [`design.md`](../../openspec/changes/f04-customer-portal/design.md)
@@ -94,3 +96,4 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 - `src/app/customer-portal.test.tsx` raises Testing Library's `asyncUtilTimeout` to 5 s for that file: each page waits for the session, the sync status, and its data through the real router, and under coverage instrumentation the first render exceeded the 1 s default.
 - The login rate limit of the backend (F01) answers 429 after repeated sign-ins; scripted manual checks must pace their logins.
 - The ERP sync time shown is the oldest of the three entities, which can be older than the customer data itself; it is the honest bound required by US-002.
+- Known limitation from F01, out of this change: `createBrowserApiClient` clears the current token on any 401, so a late 401 from a request of a previous session can end a new session. It was found in the PR #6 review and will be fixed separately.

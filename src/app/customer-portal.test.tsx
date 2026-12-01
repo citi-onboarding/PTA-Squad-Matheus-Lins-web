@@ -43,6 +43,13 @@ const users = {
   manager: { id: 2, name: "Fernanda", email: "f@x.test", role: "MANAGER" },
   finance: { id: 3, name: "Sérgio", email: "s@x.test", role: "FINANCE" },
   admin: { id: 4, name: "Lucas", email: "l@x.test", role: "ADMIN" },
+  // The manager (id 2) back with a seller role, as after a role change.
+  managerAsSeller: {
+    id: 2,
+    name: "Fernanda",
+    email: "f@x.test",
+    role: "SELLER",
+  },
 } as const;
 type Actor = keyof typeof users;
 
@@ -131,11 +138,13 @@ afterAll(() => configure({ asyncUtilTimeout: 1_000 }));
 let customerCalls: (string | null)[] = [];
 let failNextSearch = false;
 let failNextRecord = false;
+let recordCalls = 0;
 
 beforeEach(() => {
   customerCalls = [];
   failNextSearch = false;
   failNextRecord = false;
+  recordCalls = 0;
   server.use(
     http.get(`${API}/auth/me`, ({ request }) => {
       const actor = request.headers
@@ -154,13 +163,33 @@ beforeEach(() => {
         failNextSearch = false;
         return HttpResponse.json({ status: 500 }, { status: 500 });
       }
-      if (q === null)
-        return HttpResponse.json({ items: Object.values(records) });
+      if (q === null) {
+        // The manager-turned-seller does not have C0016 in the portfolio.
+        const asSeller =
+          request.headers.get("Authorization") ===
+          "Bearer token-managerAsSeller";
+        return HttpResponse.json({
+          items: Object.values(records).filter(
+            (record) => !(asSeller && record.code === "C0016"),
+          ),
+        });
+      }
       if (q === "nada") return HttpResponse.json({ items: [] });
       return HttpResponse.json({ items: [summary({})] });
     }),
-    http.get(`${API}/customers/:code`, ({ params }) => {
+    http.post(
+      `${API}/auth/logout`,
+      () => new HttpResponse(null, { status: 204 }),
+    ),
+    http.get(`${API}/customers/:code`, ({ params, request }) => {
       const code = String(params.code);
+      recordCalls += 1;
+      // C0016 is outside the portfolio of the manager-turned-seller (RN-08).
+      if (
+        code === "C0016" &&
+        request.headers.get("Authorization") === "Bearer token-managerAsSeller"
+      )
+        return HttpResponse.json({ status: 403 }, { status: 403 });
       if (code === "C0099")
         return HttpResponse.json({ status: 403 }, { status: 403 });
       if (failNextRecord) {
@@ -351,6 +380,72 @@ describe("F04 / US-004 customer search", () => {
     expect(
       await screen.findByRole("link", { name: /Instaladora Garanhuns Ltda/ }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the focus in the search field after Enter", async () => {
+    const { router, user } = renderPortal("/clientes");
+    const field = await screen.findByRole("searchbox", {
+      name: "Buscar cliente",
+    });
+
+    await user.type(field, "Garanhuns{Enter}");
+
+    await waitFor(() =>
+      expect(router.state.location.search).toBe("?q=Garanhuns"),
+    );
+    expect(
+      screen.getByRole("searchbox", { name: "Buscar cliente" }),
+    ).toHaveFocus();
+  });
+
+  it("requests the search again when the same user returns with another role (RN-08)", async () => {
+    const { router, user } = renderPortal("/clientes", "manager");
+    await screen.findByRole("link", { name: /Instaladora Garanhuns Ltda/ });
+    expect(customerCalls).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Sair" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/entrar"));
+    act(() => setSessionToken("token-managerAsSeller"));
+    await act(() => router.navigate("/clientes"));
+
+    await screen.findByRole("link", { name: /Eletro Bloqueada SA/ });
+    expect(customerCalls).toHaveLength(2);
+    expect(
+      screen.queryByRole("link", { name: /Instaladora Garanhuns Ltda/ }),
+    ).toBeNull();
+  });
+
+  it("requests the search again for a new session without Sair, as after a 401 (RN-08)", async () => {
+    renderPortal("/clientes", "manager");
+    await screen.findByRole("link", { name: /Instaladora Garanhuns Ltda/ });
+
+    // A 401 discards the token without clearing the cache; the same user
+    // then signs in again with another role.
+    act(() => setSessionToken("token-managerAsSeller"));
+
+    await waitFor(() => expect(customerCalls).toHaveLength(2));
+    await screen.findByRole("link", { name: /Eletro Bloqueada SA/ });
+    expect(
+      screen.queryByRole("link", { name: /Instaladora Garanhuns Ltda/ }),
+    ).toBeNull();
+  });
+
+  it("requests the record again when the same user returns with another role (RN-08)", async () => {
+    const { router, user } = renderPortal("/clientes/C0016", "manager");
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Instaladora Garanhuns Ltda",
+    });
+
+    await user.click(screen.getByRole("button", { name: "Sair" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/entrar"));
+    act(() => setSessionToken("token-managerAsSeller"));
+    await act(() => router.navigate("/clientes/C0016"));
+
+    expect(
+      await screen.findByText("Você não tem acesso a este cliente"),
+    ).toBeInTheDocument();
+    expect(recordCalls).toBe(2);
   });
 
   it("requests the customers again when another user signs in on the same tab (RN-08)", async () => {

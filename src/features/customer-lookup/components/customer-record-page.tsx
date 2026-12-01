@@ -25,18 +25,18 @@ const finalErrors: Record<number, string> = {
 
 /** Customer record in the proposal layout (US-004, RN-01, RN-02, RN-13). */
 export function CustomerRecordPage({
-  viewerId,
+  sessionKey,
   code,
   canOrder,
 }: {
-  /** The signed-in user; records are cached per user (RN-08). */
-  viewerId: number;
+  /** The current session; records are cached per session (RN-08). */
+  sessionKey: string;
   code: string;
   /** Whether the user's role creates orders (seller and manager, PRD 4.2). */
   canOrder: boolean;
 }) {
   const client = useApiClient();
-  const record = useQuery(customerDetailQueryOptions(client, viewerId, code));
+  const record = useQuery(customerDetailQueryOptions(client, sessionKey, code));
 
   return (
     <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-4">

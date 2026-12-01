@@ -132,20 +132,30 @@ The record MUST show a loading state while it loads, "Você não tem acesso a es
 - **WHEN** the record request fails for a network or server reason
 - **THEN** the page shows an error with "Tentar de novo", which repeats the request
 
-### Requirement: Customer data is never shown to the next user of the same tab
+### Requirement: Customer data is never shown to the next session of the same tab
 
-Search results and records MUST be cached per signed-in user, so that a user who signs in after another one in the same browser tab never sees the previous user's customers, even while the previous results are still fresh (RN-08).
+Search results and records MUST be cached per session, not per user id, so that a new sign-in in the same browser tab never reuses customers loaded by a previous session, even while they are still fresh and even when the same user returns with another role (RN-08). Sair MUST discard every cached API response.
 
 #### Scenario: Another user signs in on the same tab
 
 - **WHEN** a seller has loaded the customer search and the session changes to another user in the same tab
 - **THEN** the portal requests the customers again for the new user instead of reusing the previous results
 
+#### Scenario: Same user returns with another role
+
+- **WHEN** a user has loaded the search and a record as manager, signs out, and signs in again with the same user id as a seller
+- **THEN** the portal requests the search and the record again for the new session, so a customer outside the seller's portfolio is no longer listed and its record answers 403
+
+#### Scenario: New session without Sair
+
+- **WHEN** a session ends without Sair, for example with a 401, and the same user signs in again with another role while the previous results are still cached
+- **THEN** the portal requests the search again for the new session instead of reusing the previous results
+
 ### Requirement: Search and record are usable at 390 px and with the keyboard
 
-The search and the record MUST have no horizontal scroll at 390 px, labelled controls, full keyboard use, and no automatically detectable WCAG 2.1 AA violation.
+The search and the record MUST have no horizontal scroll at 390 px, labelled controls, full keyboard use, and no automatically detectable WCAG 2.1 AA violation. Submitting a search MUST keep the focus in the search field, so that Tab continues from there to the results.
 
 #### Scenario: Keyboard search and record on mobile and desktop
 
-- **WHEN** a user at 390 px and at desktop width searches and opens a record with the keyboard
-- **THEN** no automatically detectable accessibility violation is found and the page has no horizontal scroll at 390 px
+- **WHEN** a user at 390 px and at desktop width types a term, presses Enter, reaches a result with Tab, and opens it with Enter
+- **THEN** the focus stays in the search field after Enter, the record opens, no automatically detectable accessibility violation is found, and the page has no horizontal scroll

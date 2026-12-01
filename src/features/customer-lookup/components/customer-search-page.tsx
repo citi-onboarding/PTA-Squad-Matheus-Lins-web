@@ -14,8 +14,8 @@ import { customerSearchQueryOptions } from "../queries/customer-queries";
 import { CustomerResults } from "./customer-results";
 
 type CustomerSearchPageProps = {
-  /** The signed-in user; results are cached per user (RN-08). */
-  viewerId: number;
+  /** The current session; results are cached per session (RN-08). */
+  sessionKey: string;
   /** The term kept in the URL; empty means the whole portfolio. */
   term: string;
   onSearch: (term: string) => void;
@@ -25,14 +25,21 @@ type CustomerSearchPageProps = {
 
 /** Customer search by name, code, or CNPJ (US-004). */
 export function CustomerSearchPage({
-  viewerId,
+  sessionKey,
   term,
   onSearch,
   showSeller,
 }: CustomerSearchPageProps) {
   const client = useApiClient();
-  const search = useQuery(customerSearchQueryOptions(client, viewerId, term));
+  const search = useQuery(customerSearchQueryOptions(client, sessionKey, term));
   const [draft, setDraft] = useState(term);
+  // Follow a term changed from outside (back button, a link) without
+  // remounting, which would drop the keyboard focus from the field.
+  const [shownTerm, setShownTerm] = useState(term);
+  if (term !== shownTerm) {
+    setShownTerm(term);
+    setDraft(term);
+  }
   const fieldId = useId();
 
   function submit(event: FormEvent<HTMLFormElement>) {

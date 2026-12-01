@@ -5,17 +5,18 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getCustomer } from "../api/get-customer";
 import { searchCustomers } from "../api/search-customers";
 
-// Keyed by the signed-in user: the API answers each user with their own
-// portfolio (RN-08), so another user in the same tab must never reuse it.
+// Keyed by the session: the API answers each session with the portfolio of
+// its user and role (RN-08), so a new sign-in in the same tab, even by the
+// same user with another role, never reuses the previous results.
 // No automatic retry: 403 and 404 are final, and other failures offer
 // "Tentar de novo".
 export function customerSearchQueryOptions(
   client: ApiClient,
-  viewerId: number,
+  sessionKey: string,
   term: string,
 ) {
   return queryOptions({
-    queryKey: ["customers", viewerId, "search", term],
+    queryKey: ["customers", sessionKey, "search", term],
     queryFn: () => searchCustomers(client, term || undefined),
     retry: false,
   });
@@ -23,11 +24,11 @@ export function customerSearchQueryOptions(
 
 export function customerDetailQueryOptions(
   client: ApiClient,
-  viewerId: number,
+  sessionKey: string,
   code: string,
 ) {
   return queryOptions({
-    queryKey: ["customers", viewerId, "detail", code],
+    queryKey: ["customers", sessionKey, "detail", code],
     queryFn: () => getCustomer(client, code),
     retry: false,
   });
