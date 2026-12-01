@@ -1,0 +1,106 @@
+## Context
+
+See `proposal.md` for motivation and the two specs for behavior. Current state:
+
+- F01 (`src/features/auth`): `ProtectedLayout` gates internal pages and renders a simple header with the user's name and Sair. `RequireRole` and `role-access.ts` hold the PRD 4.2 page matrix. `useApiClient` provides the injected `ApiClient`, and `createBrowserApiClient` sends the Bearer token and clears it on 401.
+- The F04 visual proposal (active change `customer-lookup`, PR #5) added:
+  - Midnight Radiance tokens and `DESIGN.md`;
+  - shared components in `src/shared/components` (`Button`, `Input`, `Alert`, `StatusBadge`, `LoadingIndicator`, `Card`, `CreditProgress`) and `reais` in `src/shared/lib/brl.ts`;
+  - a fixture-only record (`CustomerLookup`) routed at `/clientes/C0016` outside the session, with the comment that it moves under `ProtectedLayout` when wired to the API.
+- Backend contracts:
+  - `GET /customers?q=` → `{ items: [{ code, legalName, cnpj, city, state, sellerCode, status, availableLimitCents }] }`;
+  - `GET /customers/:code` → the item plus `segment`, `registeredAt`, `creditLimitCents`, `openAmountCents`, `overdueAmountCents`, `overdueReceivables[{ number, installment, amountCents, dueAt, daysOverdue }]`; a blank `q` answers 400, another portfolio 403, an unknown code 404;
+  - `GET /sync/status` → `{ customers, products, receivables }`, each `{ lastSuccessAt, lastAttemptAt, lastResult }`.
+- `src/shared/lib/datetime.ts` provides `parseAbsolute` for API instants.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One portal layout that every internal page renders, composed in `src/app` without feature-to-feature imports.
+- API data validated with Zod in each feature; screens that render the real router in tests with MSW simulating only HTTP.
+- Reuse of the Midnight Radiance components and of the proposal's record layout.
+
+**Non-Goals:**
+
+- Refreshing the customer from the ERP, the orders list, churn, and triage.
+- Changing the fixture preview components beyond moving their route.
+
+## Decisions
+
+### D1. Feature `sync-status` (new)
+
+- `types/sync-status.ts`: the Zod schema of `GET /sync/status`.
+- `api/get-sync-status.ts`: the API call.
+- `queries/sync-status-query.ts`: refetches every 5 minutes.
+- `lib/sync-summary.ts`: `summarizeSync(status)` returns:
+  - `{ state: "synced" | "never", dataAt: number | null, erpDown: boolean }`;
+  - `dataAt` is the oldest `lastSuccessAt`, because the screen's data is at least that old;
+  - `erpDown` is true when any `lastResult` is `FAILURE`.
+- `src/shared/lib/format-recife.ts` (shared, because the record also formats due dates): `dd/MM/yyyy às HH:mm` and `dd/MM/yyyy` in America/Recife via `Intl`.
+- `hooks/use-sync-summary.ts`: the query with `select: summarizeSync`, shared by the indicator and the banner.
+- `components/sync-indicator.tsx` (header text and alert dot) and `components/erp-down-banner.tsx`. The banner shows the data time, or "Ainda não há dados sincronizados do ERP." when no entity has a successful sync yet. A failed request shows "Sincronização indisponível" and never blocks the page.
+
+### D2. Feature `customer-lookup` (extended)
+
+- `types/customer.ts`: Zod schemas for the search item and the detail, mirroring the backend contract (status enum `ACTIVE | BLOCKED | INACTIVE`, integer cents, ISO instants).
+- `api/search-customers.ts` and `api/get-customer.ts`.
+- `queries/customer-queries.ts` with keys `["customers", viewerId, "search", q]` and `["customers", viewerId, "detail", code]`: the API answers each user with their own portfolio (RN-08), and the app cache stays fresh for 60 s, so the signed-in user id is part of the key and another user in the same tab never reuses the previous results; `retry: false`, because 403 and 404 are final and other failures offer "Tentar de novo".
+- `lib/customer-view.ts`:
+  - status labels (Ativo, Bloqueado, Inativo) and badge tones;
+  - the Novo pedido restriction text per status;
+  - usage percent `(open + overdue) / limit`, never below 0 and never capped above 100 (DESIGN.md: never hide an over-limit value; only `CreditProgress` caps the bar), or `null` for a zero limit with debt, shown as "Sem limite de crédito";
+  - due-date formatting in America/Recife.
+- `components/customer-search-page.tsx`:
+  - a `role="search"` form with the shared `Input` styling and a Buscar button;
+  - the term in `?q=`;
+  - results in `components/customer-results.tsx` (DESIGN.md "Responsive table/list"): a semantic table with column headers and the legal name as the record link from 1280 px, labelled cards with the same fields below it. `useMediaQuery` (`src/shared/lib/use-media-query.ts`) renders only one of them, so the accessibility tree never holds both; without `matchMedia` (jsdom) it reports the mobile layout. 1280 px replaces the provisional 768 px because, measured with the real 120-customer portfolio beside the 248 px sidebar, the seven columns overflowed the page by 327 px at 768, 71 px at 1024, and 0 at 1280;
+  - the Vendedor field only when `showSeller` is true; the app passes it for MANAGER or FINANCE, so the feature does not import auth.
+- `src/app/routes/customer-routes.tsx` reads `?q=` and `:code` from the router and the user from the session, and passes `viewerId`, `showSeller`, and `canOrder` (`canAccess(role, "new-order")`, so finance sees no Novo pedido) as props.
+- `components/customer-record-page.tsx` and its parts (`customer-credit-box.tsx`, `overdue-receivables.tsx`): the proposal's two-column layout (identity and receivables; credit box and actions), stacked at 390 px.
+- The fixture components (`customer-lookup.tsx`, `customer-finance.tsx`, `customer-records.tsx`, fixtures) stay unchanged; their page moves to `/design-system/ficha`.
+
+### D3. Portal layout in `src/app`
+
+- `ProtectedLayout` (auth) takes a required render prop `children(user)` instead of rendering the F01 header; the app passes `PortalLayout`, so the auth feature stays unaware of the portal structure.
+- `src/app/portal/portal-layout.tsx` renders:
+  - the header (brand, `SyncIndicator`, user name, `SignOutButton`), with Sair visible at every width;
+  - `ErpDownBanner`;
+  - the side menu, and the `<Outlet />`.
+- `src/app/portal/portal-menu.tsx`:
+  - the menu items come from a list of `{ path, label, page }` filtered with `canAccess(role, page)` from `role-access.ts`;
+  - below `md`, a "Menu" button with `aria-expanded` and `aria-controls` toggles the list; from `md` up, the list is always visible.
+- `src/app/router.tsx`:
+  - `/clientes` → search, `/clientes/:code` → record, both under `RequireRole page="customers"`;
+  - `/pedidos/novo` → `UnderConstructionPage "Novo pedido"` under a new `new-order` page (SELLER, MANAGER) in `role-access.ts`;
+  - `/design-system/ficha` → the fixture preview.
+
+### D4. Error mapping
+
+| API answer        | Search                                            | Record                               |
+| ----------------- | ------------------------------------------------- | ------------------------------------ |
+| loading           | `LoadingIndicator`                                | `LoadingIndicator`                   |
+| 200 with no items | "Nenhum cliente encontrado"                       | Not applicable                       |
+| 403               | Not applicable (sellers only see their portfolio) | "Você não tem acesso a este cliente" |
+| 404               | Not applicable                                    | "Cliente não encontrado"             |
+| network or 5xx    | error + "Tentar de novo"                          | error + "Tentar de novo"             |
+| 401               | session ends (F01)                                | session ends (F01)                   |
+
+### D5. Tests
+
+- **Unit:** `summarizeSync`, the time and date formatting, and `customer-view`.
+- **Component** (`src/app/customer-portal.test.tsx`): the real routes and providers with a session token, MSW handlers for `/auth/me`, `/sync/status`, `/customers`, and `/customers/:code`, one test per spec scenario (results, empty, active, blocked, inactive, overdue, negative limit, 403, 404, network retry, sync header, ERP banner, menus by role, Vendedor column).
+- `src/shared/testing/msw/handlers.ts` gains default handlers for `/sync/status` and `/customers`, so existing route tests (F01) keep running under `onUnhandledRequest: "error"`.
+- **Playwright** (`e2e/customer-portal.spec.ts`): `page.route` answers the API; keyboard search and record at 390 px and desktop, axe, no horizontal scroll, and the drop-down menu at 390 px. `e2e/auth.spec.ts` also answers `/sync/status` and `/customers`.
+- **Manual check** against the real local API with seeded users.
+
+### D6. ADR
+
+Not expected: the layout composition and data display follow the existing architecture and `DESIGN.md` (web ADR 0001); no new boundary or dependency.
+
+## Risks / Trade-offs
+
+- [The oldest sync time may look older than the customer data] → it is the honest bound for every datum on screen, as US-002 requires.
+- [The table appears only from 1280 px] → narrower screens, including tablets and small laptops, get the cards, which keep every field; the breakpoint follows measured content as DESIGN.md allows.
+- [The provisional `/pedidos/novo` page] → the new-order task replaces it.
+- [The fixture preview stays reachable without a session] → it only shows synthetic data, as before.

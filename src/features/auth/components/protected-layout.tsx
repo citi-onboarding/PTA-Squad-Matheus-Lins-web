@@ -1,13 +1,20 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Navigate, useLocation } from "react-router-dom";
 
 import { useSession } from "../hooks/use-session";
-import { SignOutButton } from "./sign-out-button";
+import type { AuthUser } from "../types/auth";
+
+type ProtectedLayoutProps = {
+  /** The app's portal structure for the signed-in user, including the Outlet. */
+  children: (user: AuthUser) => ReactNode;
+};
 
 /**
  * Wraps every internal page: without a session it sends the visitor to
- * `/entrar`, remembering the page; with one it shows the header and the page.
+ * `/entrar`, remembering the page; with one it renders the portal structure
+ * the app gives for the signed-in user.
  */
-export function ProtectedLayout() {
+export function ProtectedLayout({ children }: ProtectedLayoutProps) {
   const location = useLocation();
   const session = useSession();
 
@@ -22,7 +29,7 @@ export function ProtectedLayout() {
 
   if (session.isPending)
     return (
-      <p role="status" className="p-6 text-zinc-700">
+      <p role="status" className="text-text-secondary p-6">
         Carregando…
       </p>
     );
@@ -31,23 +38,10 @@ export function ProtectedLayout() {
   // other failure, so the token is kept.
   if (session.isError)
     return (
-      <p role="alert" className="p-6 text-red-800">
+      <p role="alert" className="text-error p-6">
         Não foi possível carregar sua sessão. Recarregue a página.
       </p>
     );
 
-  return (
-    <div className="min-h-screen bg-zinc-50">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-white px-4 py-3">
-        <span className="font-semibold text-zinc-900">DistriLux</span>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-zinc-700">{session.data.name}</span>
-          <SignOutButton />
-        </div>
-      </header>
-      <main className="px-4 py-6">
-        <Outlet />
-      </main>
-    </div>
-  );
+  return children(session.data);
 }

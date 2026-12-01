@@ -1,0 +1,183 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
+
+// The e2e server serves only the built portal, so the API is answered here
+// with the backend contracts (auth, sync status, customers).
+const TOKEN = "e2e-session-token";
+const seller = {
+  id: 1,
+  name: "Patrícia Lins",
+  email: "patricia.lins@distrilux.test",
+  role: "SELLER",
+};
+const customer = {
+  code: "C0016",
+  legalName: "Instaladora Garanhuns Ltda",
+  cnpj: "46042350000111",
+  city: "Garanhuns",
+  state: "PE",
+  sellerCode: "Patrícia Lins",
+  status: "ACTIVE",
+  availableLimitCents: 250_000,
+};
+const record = {
+  ...customer,
+  segment: "Instaladora",
+  registeredAt: "2021-12-20T03:00:00.000Z",
+  creditLimitCents: 1_000_000,
+  openAmountCents: 500_000,
+  overdueAmountCents: 250_000,
+  overdueReceivables: [
+    {
+      number: 9001,
+      installment: "1/3",
+      amountCents: 250_000,
+      dueAt: "2026-11-20T03:00:00.000Z",
+      daysOverdue: 10,
+    },
+  ],
+};
+const synced = {
+  lastSuccessAt: "2026-11-30T17:00:00.000Z",
+  lastAttemptAt: "2026-11-30T17:00:00.000Z",
+  lastResult: "SUCCESS",
+};
+
+const cors = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, content-type, accept",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+};
+
+async function answer(route: Route, status: number, body?: unknown) {
+  await route.fulfill({
+    status,
+    headers: { ...cors, "content-type": "application/json" },
+    body: body === undefined ? "" : JSON.stringify(body),
+  });
+}
+
+async function simulateApi(page: Page) {
+  await page.addInitScript((token) => {
+    sessionStorage.setItem("distrilux.session-token", token);
+  }, TOKEN);
+  await page.route(/localhost:3001\/(auth|sync|customers)/, async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return answer(route, 204);
+    const path = new URL(request.url()).pathname;
+    if (request.headers()["authorization"] !== `Bearer ${TOKEN}`)
+      return answer(route, 401, { status: 401 });
+    if (path === "/auth/me") return answer(route, 200, seller);
+    if (path === "/sync/status")
+      return answer(route, 200, {
+        customers: synced,
+        products: synced,
+        receivables: synced,
+      });
+    if (path === "/customers") return answer(route, 200, { items: [customer] });
+    if (path === "/customers/C0016") return answer(route, 200, record);
+    return answer(route, 404, { status: 404 });
+  });
+}
+
+async function expectAccessible(page: Page) {
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(result.violations).toEqual([]);
+}
+
+async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+for (const viewport of [
+  { name: "390 px", width: 390, height: 844 },
+  { name: "desktop", width: 1280, height: 800 },
+]) {
+  test.describe(`F04 / US-004 customer search and record at ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("searches and opens a record with the keyboard without accessibility violations", async ({
+      page,
+    }) => {
+      await simulateApi(page);
+      await page.goto("/clientes");
+
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Clientes" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Sincronizado com o ERP em 30/11/2026 às 14:00"),
+      ).toBeVisible();
+      await expectAccessible(page);
+      await expectNoHorizontalScroll(page);
+
+      await page.getByRole("searchbox", { name: "Buscar cliente" }).focus();
+      await page.keyboard.type("46.042.350/0001-11");
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/clientes\?q=/);
+
+      // DESIGN.md: a semantic table on wide screens, labelled cards at 390 px.
+      const table = page.getByRole("table", { name: "Resultados da busca" });
+      if (viewport.width >= 1280) {
+        await expect(
+          table.getByRole("columnheader", { name: "Razão social" }),
+        ).toBeVisible();
+      } else {
+        await expect(table).toHaveCount(0);
+        await expect(
+          page.getByRole("list", { name: "Resultados da busca" }),
+        ).toBeVisible();
+      }
+
+      await page
+        .getByRole("link", { name: /Instaladora Garanhuns Ltda/ })
+        .focus();
+      await page.keyboard.press("Enter");
+
+      await expect(page).toHaveURL(/\/clientes\/C0016$/);
+      await expect(
+        page.getByRole("heading", {
+          level: 1,
+          name: "Instaladora Garanhuns Ltda",
+        }),
+      ).toBeVisible();
+      await expect(page.getByText("10 dias")).toBeVisible();
+      await expectAccessible(page);
+      await expectNoHorizontalScroll(page);
+    });
+  });
+}
+
+test.describe("F04 portal menu at 390 px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("opens the drop-down menu with the keyboard", async ({ page }) => {
+    await simulateApi(page);
+    await page.goto("/clientes");
+
+    const toggle = page.getByRole("button", { name: "Menu" });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const menu = page.getByRole("navigation", { name: "Menu principal" });
+    const item = menu.getByRole("link", { name: "Clientes" });
+    await expect(item).toBeVisible();
+
+    // The items are in the focus order: Tab reaches them after the header's
+    // remaining controls (Sair).
+    let reached = false;
+    for (let presses = 0; presses < 3 && !reached; presses++) {
+      await page.keyboard.press("Tab");
+      reached = await item.evaluate((link) => link === document.activeElement);
+    }
+    expect(reached).toBe(true);
+    await expectAccessible(page);
+  });
+});

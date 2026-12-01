@@ -1,3 +1,26 @@
+import { http, HttpResponse } from "msw";
 import type { HttpHandler } from "msw";
 
-export const handlers: HttpHandler[] = [];
+const API = "http://localhost:3001";
+
+const synced = {
+  lastSuccessAt: "2026-11-30T17:00:00.000Z",
+  lastAttemptAt: "2026-11-30T17:00:00.000Z",
+  lastResult: "SUCCESS",
+};
+
+/**
+ * Defaults for API calls every internal page makes (portal structure, F04),
+ * so route tests that do not care about them still run under
+ * `onUnhandledRequest: "error"`. Tests override them with `server.use`.
+ */
+export const handlers: HttpHandler[] = [
+  http.get(`${API}/sync/status`, () =>
+    HttpResponse.json({
+      customers: synced,
+      products: synced,
+      receivables: synced,
+    }),
+  ),
+  http.get(`${API}/customers`, () => HttpResponse.json({ items: [] })),
+];

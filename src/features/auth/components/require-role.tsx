@@ -22,12 +22,12 @@ export function RequireRole({ page, children }: RequireRoleProps) {
   if (!canAccess(user.role, page))
     return (
       <section className="mx-auto max-w-xl">
-        <h1 className="text-xl font-semibold text-zinc-900">
+        <h1 className="font-heading text-xl font-semibold">
           Você não tem acesso a esta página
         </h1>
         <Link
           to={homePathFor(user.role)}
-          className="mt-4 inline-block text-blue-800 underline"
+          className="text-text-accent mt-4 inline-block underline"
         >
           Ir para a página inicial
         </Link>

@@ -9,7 +9,7 @@ export function SignOutButton() {
       type="button"
       disabled={signOut.isPending}
       onClick={() => signOut.mutate()}
-      className="rounded-md border border-zinc-400 px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-zinc-100 focus:ring-2 focus:ring-blue-700 focus:outline-none"
+      className="rounded-control border-control-border text-text hover:bg-surface-interactive min-h-11 border px-3 text-sm font-semibold"
     >
       Sair
     </button>

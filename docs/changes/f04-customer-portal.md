@@ -1,0 +1,96 @@
+---
+change_id: f04-customer-portal
+date: 2026-11-30
+status: in-progress
+owners: [thiagoac07]
+tags: [f04, us-004, us-002, rn-01, rn-02, rn-08, rn-13, portal, customers]
+related_adrs: []
+openspec_change: openspec/changes/f04-customer-portal/
+---
+
+# Portal structure and customer search and record screens
+
+## Objective
+
+Let a seller find a customer from a phone or a computer and see at once whether the customer can buy and how much (F04, US-004, RN-01, RN-02, RN-13), inside a common portal structure that shows when the ERP data was last synchronized and warns when the ERP is down (US-002).
+
+## Change made
+
+- **New feature `sync-status`** (`src/features/sync-status`): Zod schema and call for `GET /sync/status`, a query refetched every 5 minutes, `summarizeSync` (oldest `lastSuccessAt`, ERP down when any `lastResult` is `FAILURE`), the header `SyncIndicator`, and the `ErpDownBanner`. Both components share one query through `useSyncSummary`.
+- **Feature `customer-lookup` extended** without touching the fixture preview files:
+  - Zod schemas and calls for `GET /customers?q=` and `GET /customers/:code`, and query options keyed by the signed-in user id plus the term or code, with `retry: false`;
+  - view rules in `lib/customer-view.ts` (status labels and tones, the Novo pedido restriction, usage percent with the real value above 100 or "Sem limite de crédito" for a zero limit with debt, while only the bar is capped, CNPJ formatting);
+  - `CustomerSearchPage`, `CustomerResults` (a semantic table from 1280 px, labelled cards below, chosen with the new shared `useMediaQuery`), `CustomerRecordPage`, `CustomerCreditBox`, `OverdueReceivables`, and a small `FieldList` for label and value pairs.
+- **Portal structure in `src/app/portal`**: `PortalLayout` (header with sync indicator, user name, and Sair; ERP banner; menu; page) and `PortalMenu` (items filtered with `canAccess`, a "Menu" button with `aria-expanded` below `md`).
+- **Auth (F01) adjustments**:
+  - `ProtectedLayout` now takes a required render prop `children(user)` and no longer renders its own header;
+  - `role-access.ts` gains the `new-order` page (SELLER, MANAGER);
+  - `SignOutButton`, `RequireRole`, and `UnderConstructionPage` use Midnight Radiance tokens instead of `zinc` colors, which failed AA contrast on the dark canvas.
+- **Router**:
+  - `/clientes` and `/clientes/:code` under `RequireRole page="customers"`, through `src/app/routes/customer-routes.tsx`, which reads `?q=`, `:code`, and the session user and passes `viewerId`, `showSeller`, and `canOrder` as props, so the customer feature never imports auth;
+  - provisional `/pedidos/novo` (new-order page);
+  - the fixture preview moves from `/clientes/C0016` to `/design-system/ficha`.
+- `src/shared/lib/format-recife.ts`: date and time in America/Recife (`30/11/2026 às 14:00`, `20/11/2026`).
+- Default MSW handlers for `/sync/status` and `/customers`, so route tests that do not care about them run under `onUnhandledRequest: "error"`.
+
+## Resulting behavior
+
+- Every internal page shows "Sincronizado com o ERP em [data e hora]" with the oldest successful sync; "Ainda não sincronizado com o ERP" when an entity never synced; "Sincronização indisponível" when the status cannot be read, without blocking the page.
+- When the latest attempt of any entity failed, the header shows an alert icon named "ERP fora do ar" and the page shows "O ERP está fora do ar. Você está vendo os dados de [data e hora]". Before any successful sync, the banner reads "O ERP está fora do ar. Ainda não há dados sincronizados do ERP."
+- The menu shows only the role's pages (seller: Clientes; manager: Painel, Clientes, Contratos; finance: Painel, Clientes; admin: Administração). At 390 px it is a drop-down opened by the "Menu" button; Sair stays visible in the header at every width.
+- `/clientes` opens with the whole portfolio; a search by name, code, or CNPJ (with or without punctuation) sends the term unchanged and keeps it in `?q=`. Each result shows code, legal name, CNPJ, city/UF, status, and available limit; Vendedor appears only for manager and finance. From 1280 px the results are a table with column headers (the legal name links to the record); below 1280 px they are labelled cards with the same fields. No width scrolls the page horizontally.
+- `/clientes/:code` shows the status badge, code and CNPJ, segment, city/UF, seller, the credit box (available limit, "Limite − em aberto − vencido = disponível", the visible "N% do limite utilizado" with its usage bar, the four amounts in reais), and the overdue receivables (number, installment, due date, days overdue, amount) or "Nenhum título vencido".
+- A negative available limit shows "Cliente acima do limite". The usage text keeps the real value (for example "120% do limite utilizado") while the bar is full; a zero limit with debt shows "Sem limite de crédito".
+- Finance sees no Novo pedido (it does not create orders, PRD 4.2).
+- Novo pedido is a link to `/pedidos/novo?cliente=<code>` for Ativo; for Bloqueado or Inativo it is a disabled button described by the reason ("Cliente bloqueado: novos pedidos não são permitidos.", "Cliente inativo: novos pedidos não são permitidos.").
+- Search results and records are cached per signed-in user, so another user who signs in on the same tab gets a fresh request instead of the previous user's customers (RN-08).
+- Loading shows "Carregando…"; no results shows "Nenhum cliente encontrado"; 403 shows "Você não tem acesso a este cliente"; 404 shows "Cliente não encontrado"; network or 5xx shows an error with "Tentar de novo", which repeats the request.
+
+## Impact
+
+- **Routes**: new `/clientes` (search, replacing the provisional page), `/clientes/:code`, and `/pedidos/novo` (provisional until the new-order task). The fixture preview is now at `/design-system/ficha`; `/clientes/C0016` opens the real record.
+- **Session shell**: every internal page renders `PortalLayout`. The F01 header is gone; Sair keeps its behavior and position in the header.
+- **API calls**: every internal page reads `GET /sync/status` every 5 minutes; the customer pages read `GET /customers` and `GET /customers/:code`. These require the backend F04 change (PR #11, merged); no backend change here.
+- **Tests**: route tests now receive default `/sync/status` and `/customers` handlers; `e2e/auth.spec.ts` also answers them. The fixture preview tests only changed their URL.
+- **Bundle**: about 17 kB more minified JavaScript; the existing warning about a chunk over 500 kB was already present on `main` (530.50 kB before, 547.44 kB after).
+- **Environment and compatibility**: no new environment variable or dependency.
+
+## Validations executed
+
+- `pnpm exec openspec validate f04-customer-portal --strict` → `Change 'f04-customer-portal' is valid`.
+- `pnpm verify` (typecheck, lint, test, `openspec validate --all --strict`, skills check) → exit 0; `Test Files 30 passed (30)`, `Tests 188 passed (188)`; `Totals: 4 passed, 0 failed (4 items)`.
+- `pnpm test:coverage --maxWorkers=2` → exit 0; `Tests 188 passed (188)`; `All files | 97.53 | 95.35 | 97.15 | 98.35`. With the default worker count the last local runs had 5 tests time out (in auth-flow, customer-portal, and commercial-workspace) while the machine was loaded by other applications (about 4× the usual duration); the same files pass in isolation and the full suite passes with two workers. It was also run twice in a row before the review fixes, both green, to confirm the timeout fix below.
+- `pnpm test:e2e` → `13 passed`, including `e2e/customer-portal.spec.ts` (keyboard search by CNPJ and record at 390 px with cards and at 1280 px with the table, with axe and no horizontal scroll; drop-down menu at 390 px opened with Enter and its items reached with Tab).
+- `pnpm build` → `tsc --noEmit` and `vite build` succeeded (`✓ built in 943ms`).
+- `prettier --check` on every changed and new file → `All matched files use Prettier code style!`. The repository-wide `pnpm format:check` flags 52 files that are not part of this change; they only have CRLF line endings from the local Windows checkout (`core.autocrlf=true`), and none of this change's files is among them.
+- **Manual check against the real local API** (backend `main` in Docker, seeded users, 120 synchronized customers), scripted with Playwright at 390 px using only the keyboard, plus desktop for manager and finance:
+  - seller lands on `/clientes` with her 28 customers; the header shows "Sincronizado com o ERP em 28/11/2026 às 13:52"; no Vendedor; no axe violation; no horizontal scroll;
+  - search by masked CNPJ, by code, and by name finds the customer and keeps `?q=`; a term without matches shows "Nenhum cliente encontrado";
+  - Tab reaches the result and Enter opens the record; credit equation, usage bar, overdue section, and an enabled Novo pedido that opens `/pedidos/novo?cliente=C0076`; no axe violation; no horizontal scroll;
+  - another seller's customer shows the 403 text; `C9999` shows the 404 text; an aborted request shows "Tentar de novo", which reloads the record;
+  - the Menu button opens with Enter (`aria-expanded="true"`), the seller menu is `["Clientes"]`, Sair is visible at 390 px;
+  - manager menu `["Painel","Clientes","Contratos"]` and finance menu `["Painel","Clientes"]`, both see Vendedor and all 120 customers;
+  - a Bloqueado (C0088) and an Inativo (C0096) customer show a disabled Novo pedido described by the exact reason; a negative limit (C0074) shows "Cliente acima do limite".
+  - Results layout measured with the real portfolio for the manager (Playwright, `scrollWidth - innerWidth`): cards at 768, 1024, and 1279 px and a table at 1280 and 1440 px, all with 0 px of horizontal page overflow. The first table attempt from 768 px overflowed by 327 px, which set the 1280 px breakpoint.
+  - The ERP-down banner and the never-synchronized text cannot be produced against a healthy ERP; they are covered by the component tests with MSW.
+
+## Related artifacts
+
+- Proposal: [`proposal.md`](../../openspec/changes/f04-customer-portal/proposal.md)
+- Specs: [`portal-shell`](../../openspec/changes/f04-customer-portal/specs/portal-shell/spec.md), [`customer-lookup`](../../openspec/changes/f04-customer-portal/specs/customer-lookup/spec.md)
+- Design: [`design.md`](../../openspec/changes/f04-customer-portal/design.md)
+- Tasks: [`tasks.md`](../../openspec/changes/f04-customer-portal/tasks.md)
+- ADR: Not applicable. The change composes a layout and displays API data inside the existing boundaries (`src/app` → `src/features` → `src/shared`, Zod at each feature endpoint, Midnight Radiance per ADR 0001). It adds no dependency or provider, changes no data contract (it consumes the backend contracts as they are), and sets no new security or compatibility invariant: authorization stays enforced by the API (RN-08), and the role menu only reflects the existing PRD 4.2 matrix. The local choices (cards instead of a table, Sair in the header, `retry: false`, the provisional new-order page) are reversible and recorded in `design.md`.
+
+## Usage
+
+1. Sign in at `/entrar`; a seller lands on `/clientes`, manager and finance reach it from the menu.
+2. Type part of the name, the code, or the CNPJ and press Enter or Buscar; open a result with Enter or a click.
+3. The fixture-only visual preview remains at `/design-system/ficha` without a session.
+
+## Implementation notes
+
+- `reais()` uses a no-break space; Testing Library collapses whitespace on screen but not in a string matcher, so `src/app/customer-portal.test.tsx` normalizes expected amounts with a local `money()` helper.
+- `src/app/customer-portal.test.tsx` raises Testing Library's `asyncUtilTimeout` to 5 s for that file: each page waits for the session, the sync status, and its data through the real router, and under coverage instrumentation the first render exceeded the 1 s default.
+- The login rate limit of the backend (F01) answers 429 after repeated sign-ins; scripted manual checks must pace their logins.
+- The ERP sync time shown is the oldest of the three entities, which can be older than the customer data itself; it is the honest bound required by US-002.

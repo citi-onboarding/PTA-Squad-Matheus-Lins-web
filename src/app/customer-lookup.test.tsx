@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { routes } from "./router";
 
-const customerPath = "/clientes/C0016";
+const customerPath = "/design-system/ficha";
 
 function renderCustomer(scenario = "") {
   const router = createMemoryRouter(routes, {

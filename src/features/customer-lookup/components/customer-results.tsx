@@ -1,0 +1,137 @@
+import { Link } from "react-router-dom";
+
+import { StatusBadge } from "@/shared/components/workspace-controls";
+import { reais } from "@/shared/lib/brl";
+import { useMediaQuery } from "@/shared/lib/use-media-query";
+
+import { formatCnpj, statusLabel, statusTone } from "../lib/customer-view";
+import type { CustomerSummary } from "../types/customer";
+import { FieldList } from "./field-list";
+import type { Field } from "./field-list";
+
+type ResultsProps = {
+  customers: CustomerSummary[];
+  /** Manager and finance see every portfolio, so they see the seller. */
+  showSeller: boolean;
+};
+
+const LABEL = "Resultados da busca";
+
+// The seven columns fit beside the 248 px sidebar from 1280 px (measured with
+// the real portfolio); DESIGN.md lets the 768 px start point follow content.
+const WIDE_SCREEN = "(min-width: 1280px)";
+
+const recordPath = (customer: CustomerSummary) =>
+  `/clientes/${encodeURIComponent(customer.code)}`;
+
+/**
+ * DESIGN.md "Responsive table/list": a semantic table on wide screens and
+ * labelled cards with the same fields below them.
+ */
+export function CustomerResults(props: ResultsProps) {
+  const wide = useMediaQuery(WIDE_SCREEN);
+  return wide ? <ResultsTable {...props} /> : <ResultCards {...props} />;
+}
+
+function ResultsTable({ customers, showSeller }: ResultsProps) {
+  const headers = [
+    "Razão social",
+    "Código",
+    "CNPJ",
+    "Cidade/UF",
+    "Status",
+    "Limite disponível",
+    ...(showSeller ? ["Vendedor"] : []),
+  ];
+
+  return (
+    <div className="rounded-card border-divider bg-surface min-w-0 overflow-x-auto border">
+      <table aria-label={LABEL} className="w-full text-left text-sm">
+        <thead className="border-divider border-b">
+          <tr>
+            {headers.map((header) => (
+              <th
+                key={header}
+                scope="col"
+                className={`text-text-secondary px-4 py-3 font-semibold whitespace-nowrap ${header === "Limite disponível" ? "text-right" : ""}`}
+              >
+                {header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-divider divide-y">
+          {customers.map((customer) => (
+            <tr key={customer.code} className="hover:bg-surface-interactive">
+              <td className="px-4 py-3">
+                <Link
+                  to={recordPath(customer)}
+                  className="text-text-accent font-semibold wrap-anywhere underline-offset-2 hover:underline"
+                >
+                  {customer.legalName}
+                </Link>
+              </td>
+              <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                {customer.code}
+              </td>
+              <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                {formatCnpj(customer.cnpj)}
+              </td>
+              <td className="px-4 py-3">{`${customer.city}/${customer.state}`}</td>
+              <td className="px-4 py-3">
+                <StatusBadge
+                  label={statusLabel(customer.status)}
+                  tone={statusTone(customer.status)}
+                />
+              </td>
+              <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                {reais(customer.availableLimitCents)}
+              </td>
+              {showSeller && (
+                <td className="px-4 py-3">{customer.sellerCode}</td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ResultCards({ customers, showSeller }: ResultsProps) {
+  return (
+    <ul aria-label={LABEL} className="grid min-w-0 gap-3">
+      {customers.map((customer) => {
+        const fields: Field[] = [
+          ["Código", customer.code],
+          ["CNPJ", formatCnpj(customer.cnpj)],
+          ["Cidade/UF", `${customer.city}/${customer.state}`],
+          ["Limite disponível", reais(customer.availableLimitCents)],
+          ...(showSeller ? [["Vendedor", customer.sellerCode] as const] : []),
+        ];
+        return (
+          <li key={customer.code} className="min-w-0">
+            <Link
+              to={recordPath(customer)}
+              className="rounded-card border-control-border bg-surface hover:bg-surface-interactive grid min-w-0 gap-3 border p-4 transition-colors"
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-heading font-semibold wrap-anywhere">
+                  {customer.legalName}
+                </span>
+                <StatusBadge
+                  label={statusLabel(customer.status)}
+                  tone={statusTone(customer.status)}
+                />
+              </div>
+              <FieldList
+                fields={fields}
+                className="grid-cols-2 gap-y-2 sm:grid-cols-3 lg:grid-cols-5"
+              />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
