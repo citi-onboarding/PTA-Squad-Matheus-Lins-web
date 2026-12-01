@@ -74,6 +74,13 @@ Let a seller find a customer from a phone or a computer and see at once whether 
   - a Bloqueado (C0088) and an Inativo (C0096) customer show a disabled Novo pedido described by the exact reason; a negative limit (C0074) shows "Cliente acima do limite".
   - Results layout measured with the real portfolio for the manager (Playwright, `scrollWidth - innerWidth`): cards at 768, 1024, and 1279 px and a table at 1280 and 1440 px, all with 0 px of horizontal page overflow. The first table attempt from 768 px overflowed by 327 px, which set the 1280 px breakpoint.
   - The ERP-down banner and the never-synchronized text cannot be produced against a healthy ERP; they are covered by the component tests with MSW.
+- **Manual check repeated after the PR review fixes** (commit `ce25fa4`, same local API and seeded users, scripted with Playwright): 22 of 22 checks passed:
+  - at 390 px the results are cards; a search by code keeps `?q=`, the focus stays in the search field after Enter, Tab reaches the result, and Enter opens the record;
+  - the credit box shows the usage text ("23% do limite utilizado"); no axe violation and no horizontal scroll at 390 px;
+  - after Sair, the next user's search is requested again (search requests 2 → 3), and the manager sees Vendedor;
+  - at 1280 px the results are a semantic table with the seven headers and 120 rows, with no axe violation and no horizontal scroll;
+  - C0088 and C0096 show Novo pedido disabled with the exact reasons; C0074 shows "Cliente acima do limite" and the uncapped "139% do limite utilizado";
+  - finance sees no Novo pedido and the menu `["Painel","Clientes"]`.
 
 ## Related artifacts
 
