@@ -36,7 +36,7 @@ Alternatives considered:
 
 ### D3. OpenSpec placement
 
-A separate change in capability `auth` with an ADDED requirement that refines the F01 one. When both changes are archived, the F01 requirement text "any API call answers 401" is reconciled with this one in `openspec/specs/auth/spec.md` (archive `f01-login` first, then this change, adjusting the F01 wording if both remain).
+A separate change in capability `auth` with an ADDED requirement that refines the F01 one. Because `f01-login` is not archived yet, its requirement "Any unauthorized API answer ends the session" is reworded in this change to "An unauthorized answer for the current session ends it", and its D2 now describes the refined hook, so the two active changes never contradict each other. Archive `f01-login` first, then this change; both requirements then hold in `openspec/specs/auth/spec.md` without editing. Rejected: leaving the F01 wording until the archive, which kept two contradictory active requirements and depended on someone remembering to reconcile them.
 
 ### D4. Tests
 

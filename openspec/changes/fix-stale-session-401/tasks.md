@@ -24,3 +24,15 @@
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`
 - [x] 5.2 Write `docs/changes/fix-stale-session-401.md`, evaluate the ADR, and update the index
 - [x] 5.3 Review with `citi-review-change`, fix findings spec-first, and re-review
+
+## 6. Review round (PR #7)
+
+### SDD
+
+- [x] 6.1 Reword the `f01-login` requirement to "An unauthorized answer for the current session ends it" and update its design D2, so no active change contradicts this one; update design D3
+- [x] 6.2 Run `pnpm exec openspec validate --all --strict`
+
+### Consolidation
+
+- [x] 6.3 Point the known limitation in `docs/changes/f04-customer-portal.md` to this change; update this change summary
+- [x] 6.4 Run `pnpm verify`

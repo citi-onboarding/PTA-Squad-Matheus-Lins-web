@@ -18,6 +18,7 @@ A request sent with a previous session's token could answer 401 after a new sign
 
 - `src/shared/lib/api/create-client.ts`: `onUnauthorized` receives a second argument, `{ headers }`, with the headers the request was actually sent with. The transport core still knows nothing about tokens, and hooks that read only the response keep working.
 - `src/shared/lib/api/client.ts`: `onUnauthorized: clearSessionToken` became `endSessionIfCurrent`, which clears the token only when the sent `Authorization` header equals the current `Bearer <token>`. A shared `bearer(token)` helper builds the header for sending and for comparing, so the two cannot drift apart.
+- OpenSpec alignment (PR #7 review): the `f01-login` requirement "Any unauthorized API answer ends the session" now reads "An unauthorized answer for the current session ends it", and its design D2 describes the refined hook, so the two active changes do not contradict each other (design D3). The known limitation in `docs/changes/f04-customer-portal.md` now points to this change.
 
 ## Resulting behavior
 
@@ -43,7 +44,8 @@ A request sent with a previous session's token could answer 401 after a new sign
 - `pnpm test:e2e` → `10 passed`.
 - `pnpm build` → `tsc --noEmit` and `vite build` succeeded (`✓ built in 385ms`).
 - `prettier --check` on every changed and new file → `All matched files use Prettier code style!`. The repository-wide `pnpm format:check` flags 52 files that are not part of this change; they only have CRLF line endings from the local Windows checkout (`core.autocrlf=true`).
-- Manual browser check: Not applicable. No screen changes, and a late 401 from a previous session cannot be produced on demand against the real API; the router-level test in `src/app/auth-flow.test.tsx` covers the flow with MSW.
+- After merging `main` (with #6) into this branch on 2026-12-01: `pnpm verify` → `Tests 211 passed (211)`, `Totals: 5 passed, 0 failed (5 items)`; `pnpm test:coverage` → `All files | 97.33 | 95.53 | 97.32 | 98.47`, `shared/lib/api | 100 | 98.41 | 100 | 100`; `pnpm test:e2e` → `22 passed`; `pnpm build` and `pnpm format:check` passed.
+- Manual browser check against the local API (Playwright): the seller signs in and her `/customers` request is held; she clicks Sair (the backend revokes her token) and the manager signs in; the held request is then released and the API answers a real 401. On `main` the manager was sent to `/entrar` and her token was discarded; on this branch she stayed on `/painel` with her token. A 401 for the current session (the manager token revoked through `POST /auth/logout`) still led to `/entrar`.
 
 ## Related artifacts
 
