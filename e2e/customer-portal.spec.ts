@@ -28,6 +28,7 @@ const record = {
   creditLimitCents: 1_000_000,
   openAmountCents: 500_000,
   overdueAmountCents: 250_000,
+  lastUpdatedAt: "2026-11-30T17:00:00.000Z",
   overdueReceivables: [
     {
       number: 9001,
@@ -77,6 +78,11 @@ async function simulateApi(page: Page) {
       });
     if (path === "/customers") return answer(route, 200, { items: [customer] });
     if (path === "/customers/C0016") return answer(route, 200, record);
+    if (path === "/customers/C0016/refresh" && request.method() === "POST")
+      return answer(route, 200, {
+        ...record,
+        lastUpdatedAt: "2026-12-02T15:08:00.000Z",
+      });
     return answer(route, 404, { status: 404 });
   });
 }
@@ -309,6 +315,36 @@ test.describe("F04 portal structure across widths", () => {
         ),
       );
       expect(lines).toBe(1);
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+    });
+  }
+});
+
+test.describe("F03 / US-003 refreshable customer record", () => {
+  for (const width of [390, 768, 1280]) {
+    test(`fits at ${width} px with the data time and Atualizar`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await simulateApi(page);
+      await page.goto("/clientes/C0016");
+
+      await expect(
+        page.getByText("Dados de 30/11/2026 às 14:00"),
+      ).toBeVisible();
+      const refresh = page.getByRole("button", { name: "Atualizar" });
+      await expect(refresh).toBeVisible();
+      const box = await refresh.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+
+      await refresh.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByText("Atualizado em 02/12/2026 às 12:08"),
+      ).toBeVisible();
       await expectNoHorizontalScroll(page);
       await expectAccessible(page);
     });
