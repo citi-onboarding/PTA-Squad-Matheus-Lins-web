@@ -98,6 +98,7 @@ old the record data is (F03, US-003).
   already govern the cache removal and the 401); and no recurring disagreement
   is resolved. Reverting this PR undoes it.
 - Backend: PR #14, change `f03-customer-refresh`.
+- Rendered evidence (synthetic data, final implementation): [record at 390 px before the refresh](assets/f03-customer-refresh/record-390-before.png), [record at 1280 px after the refresh](assets/f03-customer-refresh/record-1280-after.png), and [ERP unavailable at 390 px](assets/f03-customer-refresh/record-390-erp-unavailable.png).
 
 ## Usage
 
