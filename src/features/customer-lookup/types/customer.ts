@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-// Matches the backend `GET /customers` and `GET /customers/:code` contracts.
+// Matches the backend `GET /customers`, `GET /customers/:code`, and
+// `POST /customers/:code/refresh` contracts.
 const cents = z.number().int();
 
 export const customerSummarySchema = z.object({
@@ -32,7 +33,14 @@ export const customerDetailSchema = customerSummarySchema.extend({
   creditLimitCents: cents,
   openAmountCents: cents,
   overdueAmountCents: cents,
+  lastUpdatedAt: z.iso.datetime({ offset: true }),
   overdueReceivables: z.array(overdueReceivableSchema),
+});
+
+// The 503 problem of `POST /customers/:code/refresh` keeps the time of the
+// stored data (F03).
+export const refreshUnavailableSchema = z.object({
+  lastUpdatedAt: z.iso.datetime({ offset: true }),
 });
 
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;

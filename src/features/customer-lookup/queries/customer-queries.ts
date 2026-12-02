@@ -1,9 +1,16 @@
-import { queryOptions } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useState } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { getCustomer } from "../api/get-customer";
+import { refreshCustomer } from "../api/refresh-customer";
 import { searchCustomers } from "../api/search-customers";
+import { finalRecordError } from "../lib/customer-view";
 
 // Keyed by the session: the API answers each session with the portfolio of
 // its user and role (RN-08), so a new sign-in in the same tab, even by the
@@ -37,3 +44,33 @@ export function customerDetailQueryOptions(
     retry: false,
   });
 }
+
+/**
+ * Refreshes the record from the ERP (F03, US-003). The answer is the whole
+ * record, so it is written straight into the record cache with no second GET;
+ * a customer no longer accessible or gone leaves no data behind (RN-08).
+ * `refreshed` stays true for the rest of the visit after the first success,
+ * also while or after a later refresh runs or fails (design D3).
+ */
+export function useCustomerRefresh(
+  client: ApiClient,
+  sessionKey: string,
+  code: string,
+) {
+  const queryClient = useQueryClient();
+  const { queryKey } = customerDetailQueryOptions(client, sessionKey, code);
+  const [refreshed, setRefreshed] = useState(false);
+  const mutation = useMutation({
+    mutationFn: () => refreshCustomer(client, code),
+    onSuccess: (customer) => {
+      queryClient.setQueryData(queryKey, customer);
+      setRefreshed(true);
+    },
+    onError: (error) => {
+      if (finalRecordError(error)) queryClient.removeQueries({ queryKey });
+    },
+  });
+  return { ...mutation, refreshed };
+}
+
+export type CustomerRefresh = ReturnType<typeof useCustomerRefresh>;
