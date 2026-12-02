@@ -21,7 +21,9 @@ export function CustomerSearchRoute() {
     <CustomerSearchPage
       sessionKey={token}
       term={term}
-      onSearch={(next) => setParams(next ? { q: next } : {})}
+      // Replace, not push: the search runs while typing, one entry per pause
+      // would fill the browser history.
+      onSearch={(next) => setParams(next ? { q: next } : {}, { replace: true })}
       showSeller={user.role === "MANAGER" || user.role === "FINANCE"}
     />
   );

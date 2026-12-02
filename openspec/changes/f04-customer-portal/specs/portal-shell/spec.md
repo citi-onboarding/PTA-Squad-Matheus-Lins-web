@@ -45,7 +45,7 @@ When the latest synchronization attempt of any entity failed, every internal pag
 
 ### Requirement: The menu shows only the pages of the user's role
 
-The portal SHALL show a menu with only the pages the user's role may open, and a Sair button that stays visible in the header at every width: seller → Clientes; manager → Painel, Clientes, Contratos; finance → Painel, Clientes; admin → Administração. At 390 px the menu MUST be a drop-down list opened by a labelled button and usable with the keyboard; while open, Escape MUST close it and return the focus to the menu button, and a click outside the menu MUST close it.
+The portal SHALL show a menu with only the pages the user's role may open, and a Sair button that stays visible in the header at every width: seller → Clientes; manager → Painel, Clientes, Contratos; finance → Painel, Clientes; admin → Administração. Below 1024 px wide (phones and tablets) the menu MUST be a drop-down list opened by a labelled button and usable with the keyboard, so the page content uses the full width; from 1024 px it MUST be a side menu; while open, Escape MUST close it and return the focus to the menu button, and a click outside the menu MUST close it.
 
 #### Scenario: Seller menu
 
@@ -67,6 +67,12 @@ The portal SHALL show a menu with only the pages the user's role may open, and a
 - **WHEN** an admin opens any internal page
 - **THEN** the menu offers Administração and the header offers Sair
 
+#### Scenario: Tablet width
+
+- **WHEN** a user opens an internal page at 768 px wide
+- **THEN** the menu is the drop-down behind the "Menu" button and the page content starts at the left margin of the screen
+- **AND** at 1024 px the side menu is shown and the "Menu" button is not
+
 #### Scenario: Drop-down at 390 px
 
 - **WHEN** a user at 390 px wide activates the menu button with the keyboard
@@ -81,6 +87,15 @@ The portal SHALL show a menu with only the pages the user's role may open, and a
 
 - **WHEN** the drop-down is open and the user clicks outside the menu
 - **THEN** the menu closes
+
+### Requirement: The portal structure fills the screen
+
+On every screen width, the header and the side menu MUST reach the edges of the screen: the side menu MUST start at the left edge and run the full height below the header, and the header background and its content MUST span the full width with the page margins of DESIGN.md. The page content MUST stay fluid with a reading-friendly maximum width in the area beside the menu.
+
+#### Scenario: Wide monitor
+
+- **WHEN** a user opens an internal page at 1920 px and at 2560 px wide
+- **THEN** the side menu starts at the left edge of the screen and reaches the bottom of the viewport, and the brand in the header is within 32 px of the left edge
 
 ### Requirement: Portal pages follow the design system with a readable width
 

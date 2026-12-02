@@ -49,14 +49,14 @@ export function PortalLayout({ user }: { user: AuthUser }) {
   return (
     <div className="bg-canvas text-text flex min-h-dvh flex-col">
       <header className="border-divider bg-canvas-secondary border-b">
-        <div className="mx-auto flex max-w-[100rem] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:px-6">
           <button
             ref={toggleRef}
             type="button"
             aria-expanded={menuOpen}
             aria-controls={menuId}
             onClick={() => setMenuOpen((open) => !open)}
-            className={`${buttonClassName("secondary")} text-sm md:hidden`}
+            className={`${buttonClassName("secondary")} text-sm lg:hidden`}
           >
             <Menu aria-hidden="true" className="size-4" />
             Menu
@@ -64,10 +64,10 @@ export function PortalLayout({ user }: { user: AuthUser }) {
           <span className="font-heading text-xl font-bold tracking-tight">
             DistriLux<span className="text-primary">.</span>
           </span>
-          <div className="order-last w-full min-w-0 md:order-0 md:ms-auto md:w-auto">
+          <div className="order-last w-full min-w-0 lg:order-0 lg:ms-auto lg:w-auto">
             <SyncIndicator />
           </div>
-          <div className="ms-auto flex items-center gap-3 md:ms-0">
+          <div className="ms-auto flex items-center gap-3 lg:ms-0">
             <span className="text-sm font-semibold wrap-anywhere">
               {user.name}
             </span>
@@ -75,7 +75,7 @@ export function PortalLayout({ user }: { user: AuthUser }) {
           </div>
         </div>
       </header>
-      <div className="mx-auto grid w-full max-w-[100rem] flex-1 grid-cols-1 content-start md:grid-cols-[15.5rem_minmax(0,1fr)] md:content-stretch">
+      <div className="grid w-full flex-1 grid-cols-1 content-start lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:content-stretch">
         <PortalMenu
           ref={menuRef}
           id={menuId}

@@ -19,6 +19,10 @@ export function customerSearchQueryOptions(
     queryKey: ["customers", sessionKey, "search", term],
     queryFn: () => searchCustomers(client, term || undefined),
     retry: false,
+    // While the next term loads, keep the previous results of the same
+    // session on screen; never show another session's customers (RN-08).
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === sessionKey ? previous : undefined,
   });
 }
 

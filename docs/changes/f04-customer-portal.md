@@ -39,6 +39,10 @@ Let a seller find a customer from a phone or a computer and see at once whether 
   - the sign-in page (F01) renders the design system (`Card`, `Input`, `Button`, `Alert`) on the dark canvas, with the same fields, messages, and redirects;
   - `scripts/sync-design-tokens.mjs` writes the spacing tokens as `--space-*` in `:root`, outside `@theme`, and `tokens.generated.css` is regenerated at the same pinned mobile commit (ADR 0002);
   - `src/app/customer-portal.test.tsx` allows 15 s per test, above the 5 s Testing Library wait.
+- **Third review round** (design D8):
+  - `CustomerSearchPage` searches 300 ms after the last change of the field and at once on Enter or Buscar; `CustomerSearchRoute` replaces `?q=` instead of pushing a history entry; the search query keeps the previous results of the same session as placeholder data while the next load, with the status "Atualizando resultados…";
+  - `PortalLayout` drops its centred `max-w-[100rem]` box, so the header and the side menu reach the screen edges; the side menu becomes the drop-down below `lg` (1024 px) instead of `md` (768 px);
+  - the result cards lay their fields out with `repeat(auto-fit, minmax(9.5rem, 1fr))` and keep the CNPJ on one line.
 
 ## Resulting behavior
 
@@ -57,6 +61,9 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 - The sign-in page uses the portal design system; its form is 384 px wide on a desktop and fills the 390 px screen minus its margins.
 - `max-w-sm` and `max-w-xl` have Tailwind sizes again (24 rem and 36 rem instead of 12 px and 32 px), so the sign-in form and the provisional and access-denied pages are no longer squeezed.
 - Loading shows "Carregando…"; no results shows "Nenhum cliente encontrado"; 403 shows "Você não tem acesso a este cliente"; 404 shows "Cliente não encontrado"; network or 5xx shows an error with "Tentar de novo", which repeats the request.
+- The search runs while typing, 300 ms after the last change, and lists the whole portfolio again when the field is cleared, without Enter; Enter and Buscar still search at once. The previous results stay on screen with "Atualizando resultados…" while the next load, and the focus stays in the field. The URL keeps the term without one history entry per pause.
+- The side menu starts at the left edge of the screen and reaches its bottom at every width from 1024 px; the header spans the full width. Below 1024 px, phones and tablets get the drop-down menu and use the full width.
+- The cards show their fields in one column at 320 px and in four or five on wide cards, and no CNPJ is split across lines.
 
 ## Impact
 
@@ -66,6 +73,8 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 - **Tests**: route tests now receive default `/sync/status` and `/customers` handlers; `e2e/auth.spec.ts` also answers them. The fixture preview tests only changed their URL.
 - **Bundle**: about 17 kB more minified JavaScript; the existing warning about a chunk over 500 kB was already present on `main` (530.50 kB before, 547.55 kB after).
 - **Design tokens**: the spacing tokens move from `--spacing-*` in `@theme` to `--space-*` in `:root` (ADR 0002). No web code used the named spacing utilities; the mobile JSON and the web snapshot are unchanged. The 404 and route-error pages keep their colors; another task moves them to the design system.
+- **Search requests**: one request per pause in typing, not per character; an empty field reuses the cached portfolio while it is fresh (60 s).
+- **Layout breakpoints**: the side menu appears from 1024 px instead of 768 px; tablets in landscape at 1024 px keep it.
 - **Environment and compatibility**: no new environment variable or dependency.
 
 ## Validations executed
@@ -98,6 +107,10 @@ Let a seller find a customer from a phone or a computer and see at once whether 
   - Green and Refactor: `pnpm typecheck` and `pnpm lint` clean; `vitest --maxWorkers=2` → `Tests 204 passed (204)`; `pnpm test:e2e` → `16 passed`; `pnpm build` passed; `pnpm format:check` → `All matched files use Prettier code style!`; `node scripts/sync-design-tokens.mjs --check` passed.
   - `pnpm test:coverage` → `Tests 204 passed (204)`, `All files | 97.43 | 95.37 | 97.22 | 98.42`. With the default worker count on a loaded machine, a second run timed out 2 sign-in tests in `auth-flow.test.tsx` (F01, 1 s Testing Library wait), and `pnpm verify` timed out `CW-02` in `commercial-workspace.test.tsx` (from PR #5); both files pass 5 of 5 in isolation and with `--maxWorkers=2`.
   - Manual check with Playwright and axe against the real local API: sign-in card 384 px wide (12 px before) with no axe violation, also with the wrong-password alert at 390 px; C0074 shows "-R$ 5.085,96" in red with "Acima do limite" in its card and table row (C0039 is the other negative customer), and the record shows the large amount in red; Escape and a click outside close the drop-down; "Painel" and "Você não tem acesso a esta página" fit on one line; the 1280 px table with 120 rows and the 390 px pages have no horizontal scroll and no axe violation; the ERP-down banner appeared with a simulated ERP outage (`ERP_BASE_URL` pointed to a closed port) and disappeared after the next sync.
+- **Third review round** (2026-12-01, same machine and local API):
+  - Red: the 3 new component tests (no search without Enter, no "Atualizando resultados…") and the 6 new e2e tests (URL unchanged without Enter; side menu at x = 160 and 480 px at 1920 and 2560 px; no drop-down at 768 px; CNPJ on 2 lines at 320 and 768 px) failed for the expected reasons.
+  - Green and Refactor: `pnpm verify` → exit 0, `Tests 207 passed (207)`, `Totals: 4 passed, 0 failed (4 items)`; `pnpm test:e2e` → `22 passed`; `pnpm build` passed; `pnpm format:check` passed; `pnpm test:coverage` → `Tests 207 passed (207)`, `All files | 97.3 | 95.48 | 97.29 | 98.45` (one earlier run timed out `CW-02` from PR #5 on the loaded machine).
+  - Manual check with Playwright and axe against the real local API at 320, 390, 600, 768, 1024, 1280, 1440, 1920, and 2560 px as manager: no horizontal scroll, no CNPJ on two lines, no card overflow, and no axe violation at any width; drop-down menu up to 768 px and side menu at x = 0 from 1024 px; cards up to 1024 px and the table from 1280 px. Typing "Recife" one key at a time sent one request and listed 3 customers with the focus kept in the field; clearing the field listed the 120 customers again from the fresh cache without a request.
 
 ## Related artifacts
 

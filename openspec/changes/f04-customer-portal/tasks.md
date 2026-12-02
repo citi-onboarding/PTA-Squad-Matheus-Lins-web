@@ -60,3 +60,30 @@
 
 - [x] 6.13 Write ADR 0002 and update `docs/changes/f04-customer-portal.md` and the ADR index
 - [x] 6.14 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, `pnpm build`, and the manual check against the local API
+
+## 7. Third review round: search while typing and layout across widths
+
+### SDD
+
+- [x] 7.1 Measure the portal at nine widths and update the specs (search while typing, clearing, previous results while loading, CNPJ on one line, tablet drop-down, structure filling the screen), proposal, and design D8
+- [x] 7.2 Run `pnpm exec openspec validate f04-customer-portal --strict`
+
+### Red
+
+- [x] 7.3 Developer writes component tests: search while typing with a replaced URL and fewer calls than characters, clearing without Enter, previous results with "Atualizando resultados…" while the next load
+- [x] 7.4 Developer writes e2e tests with axe: search without Enter at 390 px; side menu at the left edge and full height at 1920 and 2560 px; drop-down at 768 px and side menu at 1024 px; CNPJ on one line in the cards at 320 and 768 px
+- [x] 7.5 Run the new tests and confirm they fail for the right reason
+
+### Green
+
+- [x] 7.6 Implement the debounced search, the replaced URL, and the kept previous results
+- [x] 7.7 Make the shell full width with the drop-down below 1024 px and a full-height side menu at the left edge; make the card fields flow and keep the CNPJ on one line
+- [x] 7.8 Run `pnpm test` and `pnpm test:e2e` and confirm every test passes
+
+### Refactor
+
+- [x] 7.9 Clarify names and remove duplication without changing behavior; keep the suites green
+
+### Consolidation
+
+- [x] 7.10 Update `docs/changes/f04-customer-portal.md` and run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, `pnpm build`, and the manual check at the nine widths

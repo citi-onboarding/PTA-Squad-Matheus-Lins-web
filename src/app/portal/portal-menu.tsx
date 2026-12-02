@@ -16,7 +16,7 @@ type PortalMenuProps = {
   ref?: Ref<HTMLElement>;
   id: string;
   role: Role;
-  /** Below `md` the menu is a drop-down shown only while open. */
+  /** Below `lg` (1024 px) the menu is a drop-down shown only while open. */
   open: boolean;
   onNavigate: () => void;
 };
@@ -34,7 +34,7 @@ export function PortalMenu({
       ref={ref}
       id={id}
       aria-label="Menu principal"
-      className={`border-divider bg-canvas-secondary border-b px-4 py-3 md:block md:border-e md:border-b-0 md:py-7 ${open ? "block" : "hidden"}`}
+      className={`border-divider bg-canvas-secondary border-b px-4 py-3 lg:block lg:border-e lg:border-b-0 lg:py-7 ${open ? "block" : "hidden"}`}
     >
       <ul className="grid gap-1">
         {items

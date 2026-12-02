@@ -21,6 +21,11 @@ const LABEL = "Resultados da busca";
 // the real portfolio); DESIGN.md lets the 768 px start point follow content.
 const WIDE_SCREEN = "(min-width: 1280px)";
 
+// Card fields flow into as many columns as fit: one at 320 px, four or five on
+// wide cards. 9.5 rem holds a formatted CNPJ, which never wraps.
+const CARD_FIELD_GRID =
+  "grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-y-2";
+
 const recordPath = (customer: CustomerSummary) =>
   `/clientes/${encodeURIComponent(customer.code)}`;
 
@@ -117,7 +122,12 @@ function ResultCards({ customers, showSeller }: ResultsProps) {
       {customers.map((customer) => {
         const fields: Field[] = [
           ["Código", customer.code],
-          ["CNPJ", formatCnpj(customer.cnpj)],
+          [
+            "CNPJ",
+            <span key="cnpj" className="whitespace-nowrap">
+              {formatCnpj(customer.cnpj)}
+            </span>,
+          ],
           ["Cidade/UF", `${customer.city}/${customer.state}`],
           [
             "Limite disponível",
@@ -140,10 +150,7 @@ function ResultCards({ customers, showSeller }: ResultsProps) {
                   tone={statusTone(customer.status)}
                 />
               </div>
-              <FieldList
-                fields={fields}
-                className="grid-cols-2 gap-y-2 sm:grid-cols-3 lg:grid-cols-5"
-              />
+              <FieldList fields={fields} className={CARD_FIELD_GRID} />
             </Link>
           </li>
         );

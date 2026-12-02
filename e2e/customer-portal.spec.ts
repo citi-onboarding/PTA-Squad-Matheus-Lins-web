@@ -227,3 +227,90 @@ test.describe("F04 provisional and access-denied pages on desktop", () => {
     }
   });
 });
+
+test.describe("F04 search while typing at 390 px", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("searches and clears without Enter, keeping the focus", async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    await page.goto("/clientes");
+    const field = page.getByRole("searchbox", { name: "Buscar cliente" });
+    await expect(
+      page.getByRole("list", { name: "Resultados da busca" }),
+    ).toBeVisible();
+
+    await field.pressSequentially("Garanhuns");
+    await expect(page).toHaveURL(/\/clientes\?q=Garanhuns$/);
+    await expect(field).toBeFocused();
+
+    await field.fill("");
+    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(field).toBeFocused();
+    await expectAccessible(page);
+  });
+});
+
+test.describe("F04 portal structure across widths", () => {
+  for (const width of [1920, 2560]) {
+    test(`reaches the screen edges at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await simulateApi(page);
+      await page.goto("/clientes");
+
+      const menu = page.getByRole("navigation", { name: "Menu principal" });
+      await expect(menu).toBeVisible();
+      const box = await menu.boundingBox();
+      expect(box?.x).toBe(0);
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThanOrEqual(899);
+      const brand = await page
+        .locator("header")
+        .getByText(/^DistriLux/)
+        .boundingBox();
+      expect(brand?.x ?? Infinity).toBeLessThanOrEqual(32);
+      await expectNoHorizontalScroll(page);
+    });
+  }
+
+  test("uses the drop-down on a tablet and the side menu from 1024 px", async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    const menuButton = page.getByRole("button", { name: "Menu" });
+    const menu = page.getByRole("navigation", { name: "Menu principal" });
+
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto("/clientes");
+    await expect(menuButton).toBeVisible();
+    await expect(menu).toBeHidden();
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(menu).toBeVisible();
+    await expect(menuButton).toBeHidden();
+  });
+
+  for (const width of [320, 768]) {
+    test(`keeps the CNPJ on one line in the cards at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await simulateApi(page);
+      await page.goto("/clientes");
+
+      const cnpj = page
+        .getByRole("list", { name: "Resultados da busca" })
+        .getByText("46.042.350/0001-11");
+      await expect(cnpj).toBeVisible();
+      const lines = await cnpj.evaluate((element) =>
+        Math.round(
+          element.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(element).lineHeight),
+        ),
+      );
+      expect(lines).toBe(1);
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+    });
+  }
+});

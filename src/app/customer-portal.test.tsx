@@ -287,6 +287,80 @@ describe("F04 / US-004 customer search", { timeout: 15_000 }, () => {
     await waitFor(() => expect(customerCalls).toContain("46.042.350/0001-11"));
   });
 
+  it("searches while the user types, without Enter, replacing the URL", async () => {
+    const { router, user } = renderPortal("/clientes");
+    const field = await screen.findByRole("searchbox", {
+      name: "Buscar cliente",
+    });
+    await screen.findByRole("link", { name: /Instaladora Garanhuns Ltda/ });
+
+    await user.type(field, "Garanhuns");
+
+    await waitFor(() =>
+      expect(router.state.location.search).toBe("?q=Garanhuns"),
+    );
+    expect(router.state.historyAction).toBe("REPLACE");
+    await waitFor(() => expect(customerCalls.at(-1)).toBe("Garanhuns"));
+    // One request after the pause, not one per typed character.
+    expect(customerCalls.length).toBeLessThan(1 + "Garanhuns".length);
+    expect(field).toHaveFocus();
+  });
+
+  it("lists the whole portfolio again when the field is cleared, without Enter", async () => {
+    const { router, user } = renderPortal("/clientes?q=Garanhuns");
+    const field = await screen.findByRole("searchbox", {
+      name: "Buscar cliente",
+    });
+    await screen.findByRole("link", { name: /Instaladora Garanhuns Ltda/ });
+    customerCalls = [];
+
+    await user.clear(field);
+
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    await waitFor(() => expect(customerCalls).toContain(null));
+    expect(
+      await screen.findByRole("link", { name: /Construtora Negativa Ltda/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the previous results while the next search loads", async () => {
+    let answer = () => undefined as void;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.get(`${API}/customers`, async ({ request }) => {
+        if (new URL(request.url).searchParams.get("q") !== "Recife") return;
+        await answered;
+        return HttpResponse.json({
+          items: [
+            summary({
+              code: "C0077",
+              legalName: "Recife Elétrica Ltda",
+              city: "Recife",
+            }),
+          ],
+        });
+      }),
+    );
+    const { user } = renderPortal("/clientes");
+    await screen.findByRole("link", { name: /Instaladora Garanhuns Ltda/ });
+
+    await search(user, "Recife");
+
+    expect(
+      await screen.findByText("Atualizando resultados…"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Instaladora Garanhuns Ltda/ }),
+    ).toBeInTheDocument();
+    answer();
+    expect(
+      await screen.findByRole("link", { name: /Recife Elétrica Ltda/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Atualizando resultados…")).toBeNull();
+  });
+
   it("hides the seller from sellers", async () => {
     renderPortal("/clientes?q=Garanhuns", "seller");
     const sellerResult = await screen.findByRole("link", {

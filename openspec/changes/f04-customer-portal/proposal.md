@@ -23,6 +23,9 @@ The seller must find a customer from a phone or a computer and see at once wheth
   - the drop-down menu closes with Escape (returning the focus to its button) and with a click outside;
   - the sign-in page (F01) moves to the design system, so every portal page shares it;
   - the web projection of the design tokens stops overriding Tailwind's named widths: `--spacing-sm` and `--spacing-xl` turned `max-w-sm` into 12 px and `max-w-xl` into 32 px, which squeezed the sign-in form and the provisional and access-denied pages. The canonical mobile `tokens.json` does not change.
+- Third review round (product feedback on the running portal):
+  - the search runs as the user types (300 ms after the last change) and lists the whole portfolio again when the field is cleared, keeping the previous results on screen while the next load; Enter and Buscar still search at once;
+  - the portal structure fills the screen: the header and the side menu reach the screen edges on wide monitors, the side menu becomes the drop-down below 1024 px so tablets use the full width, and the cards keep each CNPJ on one line from 320 px.
 
 ### Out of scope
 
