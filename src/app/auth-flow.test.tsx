@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import { ApiClientProvider } from "@/shared/lib/api/api-client-context";
 import { createBrowserApiClient } from "@/shared/lib/api/client";
@@ -125,7 +126,7 @@ function renderApp(path: string) {
       </ApiClientProvider>
     </QueryClientProvider>,
   );
-  return { router, user: userEvent.setup() };
+  return { router, client, user: userEvent.setup() };
 }
 
 async function signIn(
@@ -316,6 +317,41 @@ describe("F01 / US-001 session end", () => {
 
     await expectPath(router, "/entrar");
     expect(getSessionToken()).toBeNull();
+  });
+
+  it("RN-08 keeps the new session when a late 401 answers a request of the previous one", async () => {
+    let received = () => {};
+    const requestReceived = new Promise<void>((resolve) => {
+      received = resolve;
+    });
+    let answer = () => {};
+    const answerReleased = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.get(`${API}/slow`, async () => {
+        received();
+        await answerReleased;
+        return HttpResponse.json({ status: 401 }, { status: 401 });
+      }),
+    );
+    setSessionToken(tokenFor("SELLER"));
+    const { router, client } = renderApp("/clientes");
+    await screen.findByRole("heading", { level: 1, name: "Clientes" });
+
+    // A request leaves with the seller token and answers only after the
+    // manager has signed in on the same tab.
+    const late = client.request("slow", { schema: z.unknown() });
+    await requestReceived;
+    act(() => setSessionToken(tokenFor("MANAGER")));
+    answer();
+
+    await expect(late).rejects.toMatchObject({ status: 401 });
+    expect(getSessionToken()).toBe(tokenFor("MANAGER"));
+    expect(router.state.location.pathname).toBe("/clientes");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Clientes" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps the token and shows an alert when the session check fails without a 401", async () => {

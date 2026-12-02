@@ -133,4 +133,4 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 - `src/app/customer-portal.test.tsx` raises Testing Library's `asyncUtilTimeout` to 5 s for that file: each page waits for the session, the sync status, and its data through the real router, and under coverage instrumentation the first render exceeded the 1 s default.
 - The login rate limit of the backend (F01) answers 429 after repeated sign-ins; scripted manual checks must pace their logins.
 - The ERP sync time shown is the oldest of the three entities, which can be older than the customer data itself; it is the honest bound required by US-002.
-- Known limitation from F01, out of this change: `createBrowserApiClient` clears the current token on any 401, so a late 401 from a request of a previous session can end a new session. It was found in the PR #6 review and will be fixed separately.
+- Known limitation from F01, out of this change: `createBrowserApiClient` clears the current token on any 401, so a late 401 from a request of a previous session can end a new session. It was found in the PR #6 review and is fixed by the `fix-stale-session-401` change (PR #7).

@@ -91,9 +91,9 @@ The portal SHALL allow `/clientes` to seller, manager, and finance; `/painel` to
 - **WHEN** a signed-in manager opens `/contratos`
 - **THEN** the portal shows the contracts page
 
-### Requirement: Any unauthorized API answer ends the session
+### Requirement: An unauthorized answer for the current session ends it
 
-When any API call answers 401, the portal MUST discard the session and show `/entrar`.
+When an API call sent with the current session token answers 401, the portal MUST discard the session and show `/entrar`. A 401 for a call sent with another token or without a token MUST NOT end the current session.
 
 #### Scenario: Expired session on page load
 

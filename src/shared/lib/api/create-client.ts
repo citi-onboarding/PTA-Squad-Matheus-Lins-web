@@ -11,7 +11,11 @@ export type ApiClientConfig = {
   timeoutMs?: number;
   credentials?: RequestCredentials;
   getAuthHeaders?: () => HeadersInit | Promise<HeadersInit>;
-  onUnauthorized?: (response: Response) => void | Promise<void>;
+  /** Runs on a 401 with the response and the headers the request was sent with. */
+  onUnauthorized?: (
+    response: Response,
+    request: { headers: Headers },
+  ) => void | Promise<void>;
   fetch?: typeof globalThis.fetch;
 };
 
@@ -177,7 +181,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 
       if (unauthorizedResponse && config.onUnauthorized) {
         try {
-          await config.onUnauthorized(unauthorizedResponse);
+          await config.onUnauthorized(unauthorizedResponse, { headers });
         } catch (error) {
           unauthorizedCause = error;
         }

@@ -33,7 +33,7 @@ A small external store: `getSessionToken`, `setSessionToken`, `clearSessionToken
 
 ### D2. Transport wiring in `client.ts`
 
-`createBrowserApiClient` defaults `getAuthHeaders` to `{ Authorization: "Bearer <token>" }` when a token exists, and `onUnauthorized` to `clearSessionToken()`. Callers can still override both. Clearing the token notifies subscribers, which is how the UI learns the session ended (D4), so the transport never touches the router.
+`createBrowserApiClient` defaults `getAuthHeaders` to `{ Authorization: "Bearer <token>" }` when a token exists, and `onUnauthorized` to a hook that clears the token only when the 401 answers a request sent with the current token (refined by the `fix-stale-session-401` change, so a late 401 from a previous session cannot end a newer one). Callers can still override both. Clearing the token notifies subscribers, which is how the UI learns the session ended (D4), so the transport never touches the router.
 
 ### D3. API client provided by context
 
