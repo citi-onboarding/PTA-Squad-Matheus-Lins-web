@@ -18,6 +18,11 @@ The seller must find a customer from a phone or a computer and see at once wheth
   - Novo pedido enabled only for an Ativo customer, disabled with the reason for Bloqueado or Inativo; the enabled button opens a provisional `/pedidos/novo?cliente=<code>` page until the new-order task.
 - Loading, empty ("Nenhum cliente encontrado"), 403 ("Você não tem acesso a este cliente"), 404 ("Cliente não encontrado"), and network ("Tentar de novo") states.
 - The fixture-only record preview moves from `/clientes/C0016` to `/design-system/ficha`, next to the design system catalog, because it would shadow the real `/clientes/:code`.
+- Second review round:
+  - a negative available limit is highlighted in the results (cards and table) with "Acima do limite", and in the record's credit box;
+  - the drop-down menu closes with Escape (returning the focus to its button) and with a click outside;
+  - the sign-in page (F01) moves to the design system, so every portal page shares it;
+  - the web projection of the design tokens stops overriding Tailwind's named widths: `--spacing-sm` and `--spacing-xl` turned `max-w-sm` into 12 px and `max-w-xl` into 32 px, which squeezed the sign-in form and the provisional and access-denied pages. The canonical mobile `tokens.json` does not change.
 
 ### Out of scope
 
@@ -42,4 +47,5 @@ None.
 - **Security:** pages stay behind the F01 protected routes; portfolio rules stay in the API (RN-08); the screen only shows the API's 403.
 - **Accessibility:** 390 px without horizontal scroll, keyboard navigation, labelled controls, status never shown by color alone, and axe checks in Playwright.
 - **Repository:** extends `src/features/customer-lookup`, adds `src/features/sync-status`, composes the portal layout in `src/app`, reuses the Midnight Radiance components in `src/shared/components`, and adds default MSW handlers for the new routes.
+- **Design system:** `scripts/sync-design-tokens.mjs` projects the spacing tokens as plain CSS variables outside Tailwind's `@theme` (ADR 0002); the shared `Input` and `Button` gain the props a real form needs, and the search, Novo pedido, and sign-in use them instead of copied styles.
 - **Dependencies:** none added.

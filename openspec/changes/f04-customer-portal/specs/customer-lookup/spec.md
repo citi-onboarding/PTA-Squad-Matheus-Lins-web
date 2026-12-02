@@ -6,7 +6,7 @@ Lets the seller find a customer of their portfolio and see at once whether the c
 
 ### Requirement: Customers are searched by name, code, or CNPJ
 
-The portal SHALL offer at `/clientes` a labelled search field for part of the legal name, the code, or the CNPJ with or without punctuation. It MUST open with the whole portfolio the API returns, MUST send the typed term to the API on submit, and MUST keep the term in the URL as `q`. Each result MUST show code, legal name, CNPJ, city/state, status, and available limit in reais; the Vendedor column MUST appear only for manager and finance. From 1280 px wide the results MUST be a semantic table with column headers and the legal name as the link to the record; below 1280 px they MUST be labelled cards with the same fields (DESIGN.md "Responsive table/list"; the seven columns need that width beside the sidebar). Neither layout may scroll the page horizontally.
+The portal SHALL offer at `/clientes` a labelled search field for part of the legal name, the code, or the CNPJ with or without punctuation. It MUST open with the whole portfolio the API returns, MUST send the typed term to the API on submit, and MUST keep the term in the URL as `q`. Each result MUST show code, legal name, CNPJ, city/state, status, and available limit in reais; the Vendedor column MUST appear only for manager and finance. From 1280 px wide the results MUST be a semantic table with column headers and the legal name as the link to the record; below 1280 px they MUST be labelled cards with the same fields (DESIGN.md "Responsive table/list"; the seven columns need that width beside the sidebar). Neither layout may scroll the page horizontally. A negative available limit MUST be highlighted as an alert in both layouts, with the visible text "Acima do limite" next to the amount, so it is not conveyed by color alone.
 
 #### Scenario: Initial portfolio
 
@@ -35,6 +35,12 @@ The portal SHALL offer at `/clientes` a labelled search field for part of the le
 - **WHEN** a manager sees the results on a screen at least 1280 px wide
 - **THEN** they are a table with the headers Razão social, Código, CNPJ, Cidade/UF, Status, Limite disponível, and Vendedor, one row per customer
 - **AND** for a seller the table has no Vendedor header
+
+#### Scenario: Negative available limit in the results
+
+- **WHEN** the results include a customer whose available limit is -200000 cents, as cards or as a table
+- **THEN** its available limit "-R$ 2.000,00" is shown in the alert color with the text "Acima do limite"
+- **AND** a customer with a positive available limit has neither the alert color nor that text
 
 #### Scenario: No match
 
@@ -67,7 +73,7 @@ The record SHALL show the legal name, the status highlighted as Ativo, Bloqueado
 #### Scenario: Negative available limit
 
 - **WHEN** the record of a customer with limit 1000000, open 900000, and overdue 300000 cents loads
-- **THEN** the available amount "-R$ 2.000,00" is shown with an alert that the customer is above the limit
+- **THEN** the available amount "-R$ 2.000,00" is shown in the alert color with an alert that the customer is above the limit
 - **AND** the usage reads "120% do limite utilizado" while the bar is full
 
 #### Scenario: Zero credit limit with debt

@@ -45,7 +45,7 @@ When the latest synchronization attempt of any entity failed, every internal pag
 
 ### Requirement: The menu shows only the pages of the user's role
 
-The portal SHALL show a menu with only the pages the user's role may open, and a Sair button that stays visible in the header at every width: seller → Clientes; manager → Painel, Clientes, Contratos; finance → Painel, Clientes; admin → Administração. At 390 px the menu MUST be a drop-down list opened by a labelled button and usable with the keyboard.
+The portal SHALL show a menu with only the pages the user's role may open, and a Sair button that stays visible in the header at every width: seller → Clientes; manager → Painel, Clientes, Contratos; finance → Painel, Clientes; admin → Administração. At 390 px the menu MUST be a drop-down list opened by a labelled button and usable with the keyboard; while open, Escape MUST close it and return the focus to the menu button, and a click outside the menu MUST close it.
 
 #### Scenario: Seller menu
 
@@ -71,3 +71,27 @@ The portal SHALL show a menu with only the pages the user's role may open, and a
 
 - **WHEN** a user at 390 px wide activates the menu button with the keyboard
 - **THEN** the menu items become visible and reachable with Tab
+
+#### Scenario: Escape closes the drop-down
+
+- **WHEN** the drop-down is open and the user presses Escape
+- **THEN** the menu closes and the focus returns to the menu button
+
+#### Scenario: A click outside closes the drop-down
+
+- **WHEN** the drop-down is open and the user clicks outside the menu
+- **THEN** the menu closes
+
+### Requirement: Portal pages follow the design system with a readable width
+
+The sign-in page and every internal page, including the provisional pages and the access-denied page, MUST use the portal's design system (DESIGN.md: dark canvas, labelled fields, primary button, error banner) and MUST keep their content at a readable width: at 390 px they fill the screen minus its side margins without horizontal scroll, and on a desktop screen the sign-in form is at least 320 px wide and the text of a provisional or access-denied page is not wrapped word by word. The sign-in behavior of F01 (labels, messages, and redirects) MUST stay the same.
+
+#### Scenario: Sign-in form width
+
+- **WHEN** a visitor opens `/entrar` on a desktop screen and at 390 px
+- **THEN** the sign-in form is at least 320 px wide on the desktop, fills the 390 px screen minus its margins, and has no horizontal scroll and no automatically detectable accessibility violation
+
+#### Scenario: Provisional and access-denied pages width
+
+- **WHEN** a seller opens the provisional Novo pedido page and the Painel page they cannot access on a desktop screen
+- **THEN** each page title is on a single line

@@ -24,6 +24,19 @@ const WIDE_SCREEN = "(min-width: 1280px)";
 const recordPath = (customer: CustomerSummary) =>
   `/clientes/${encodeURIComponent(customer.code)}`;
 
+/** A negative available limit is an alert, with text, not color alone. */
+function AvailableLimit({ cents }: { cents: number }) {
+  if (cents >= 0) return reais(cents);
+  return (
+    <>
+      <span className="text-error">{reais(cents)}</span>
+      <span className="text-error block text-xs font-semibold">
+        Acima do limite
+      </span>
+    </>
+  );
+}
+
 /**
  * DESIGN.md "Responsive table/list": a semantic table on wide screens and
  * labelled cards with the same fields below them.
@@ -85,7 +98,7 @@ function ResultsTable({ customers, showSeller }: ResultsProps) {
                 />
               </td>
               <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
-                {reais(customer.availableLimitCents)}
+                <AvailableLimit cents={customer.availableLimitCents} />
               </td>
               {showSeller && (
                 <td className="px-4 py-3">{customer.sellerCode}</td>
@@ -106,7 +119,10 @@ function ResultCards({ customers, showSeller }: ResultsProps) {
           ["Código", customer.code],
           ["CNPJ", formatCnpj(customer.cnpj)],
           ["Cidade/UF", `${customer.city}/${customer.state}`],
-          ["Limite disponível", reais(customer.availableLimitCents)],
+          [
+            "Limite disponível",
+            <AvailableLimit key="limit" cents={customer.availableLimitCents} />,
+          ],
           ...(showSeller ? [["Vendedor", customer.sellerCode] as const] : []),
         ];
         return (

@@ -120,6 +120,22 @@ for (const viewport of [
   test.describe(`F01 / US-001 sign-in and sign-out at ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
+    test("F04 shows the sign-in form at a readable width in the design system", async ({
+      page,
+    }) => {
+      await page.goto("/entrar");
+
+      const form = page.locator("form");
+      await expect(page.getByLabel("E-mail")).toBeVisible();
+      const box = await form.boundingBox();
+      // 390 px minus the page margins and the card padding; 320 px on desktop.
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(
+        viewport.width < 768 ? 300 : 320,
+      );
+      await expectNoAccessibilityViolations(page);
+      await expectNoHorizontalScroll(page);
+    });
+
     test("signs in and out with the keyboard without accessibility violations", async ({
       page,
     }) => {

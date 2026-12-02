@@ -202,3 +202,28 @@ test.describe("F04 portal menu at 390 px", () => {
     await expectAccessible(page);
   });
 });
+
+test.describe("F04 provisional and access-denied pages on desktop", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("keeps each page title on a single line", async ({ page }) => {
+    await simulateApi(page);
+
+    for (const [path, title] of [
+      ["/pedidos/novo", "Novo pedido"],
+      ["/painel", "Você não tem acesso a esta página"],
+    ] as const) {
+      await page.goto(path);
+      const heading = page.getByRole("heading", { level: 1, name: title });
+      await expect(heading).toBeVisible();
+      const lines = await heading.evaluate((element) =>
+        Math.round(
+          element.getBoundingClientRect().height /
+            parseFloat(getComputedStyle(element).lineHeight),
+        ),
+      );
+      expect(lines, `${path} title lines`).toBe(1);
+      await expectAccessible(page);
+    }
+  });
+});

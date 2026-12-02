@@ -3,6 +3,7 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 
 import { CreditProgress } from "@/shared/components/credit-progress";
+import { buttonClassName } from "@/shared/components/button-styles";
 import { Alert, Button } from "@/shared/components/workspace-controls";
 import { Card } from "@/shared/components/workspace-records";
 import { reais } from "@/shared/lib/brl";
@@ -43,7 +44,9 @@ export function CustomerCreditBox({
               Limite disponível
             </h2>
           </div>
-          <p className="font-heading text-primary mt-4 text-3xl leading-tight font-bold tracking-tight wrap-anywhere tabular-nums">
+          <p
+            className={`font-heading mt-4 text-3xl leading-tight font-bold tracking-tight wrap-anywhere tabular-nums ${customer.availableLimitCents < 0 ? "text-error" : "text-primary"}`}
+          >
             {reais(customer.availableLimitCents)}
           </p>
           {customer.availableLimitCents < 0 && (
@@ -89,7 +92,7 @@ export function CustomerCreditBox({
       ) : (
         <Link
           to={`/pedidos/novo?cliente=${encodeURIComponent(customer.code)}`}
-          className="rounded-control bg-primary text-on-primary hover:bg-primary-hover inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 font-semibold"
+          className={buttonClassName("primary")}
         >
           <Plus aria-hidden="true" className="size-5 shrink-0" />
           Novo pedido

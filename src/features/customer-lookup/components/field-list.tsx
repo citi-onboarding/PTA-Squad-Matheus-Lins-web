@@ -1,4 +1,6 @@
-export type Field = readonly [label: string, value: string];
+import type { ReactNode } from "react";
+
+export type Field = readonly [label: string, value: ReactNode];
 
 /** Label and value pairs as a description list in a responsive grid. */
 export function FieldList({

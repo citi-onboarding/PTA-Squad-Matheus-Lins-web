@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 
 import {
   Alert,
   Button,
+  Input,
   LoadingIndicator,
 } from "@/shared/components/workspace-controls";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
@@ -40,7 +40,6 @@ export function CustomerSearchPage({
     setShownTerm(term);
     setDraft(term);
   }
-  const fieldId = useId();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,34 +56,17 @@ export function CustomerSearchPage({
         onSubmit={submit}
         className="flex min-w-0 flex-wrap items-end gap-3"
       >
-        <div className="grid min-w-0 flex-1 basis-60 gap-2">
-          <label
-            htmlFor={fieldId}
-            className="text-text-secondary text-sm font-semibold"
-          >
-            Buscar cliente
-          </label>
-          <div className="relative min-w-0">
-            <Search
-              aria-hidden="true"
-              className="text-text-accent pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2"
-            />
-            <input
-              id={fieldId}
-              type="search"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder="Nome, código ou CNPJ"
-              className="rounded-control border-control-border bg-canvas-secondary min-h-11 w-full min-w-0 border py-2 ps-10 pe-3"
-            />
-          </div>
+        <div className="min-w-0 flex-1 basis-60">
+          <Input
+            label="Buscar cliente"
+            type="search"
+            leadingIcon="search"
+            value={draft}
+            onChange={setDraft}
+            placeholder="Nome, código ou CNPJ"
+          />
         </div>
-        <button
-          type="submit"
-          className="rounded-control bg-primary text-on-primary hover:bg-primary-hover min-h-11 px-4 py-2 font-semibold"
-        >
-          Buscar
-        </button>
+        <Button type="submit">Buscar</Button>
       </form>
       {search.isPending ? (
         <LoadingIndicator />

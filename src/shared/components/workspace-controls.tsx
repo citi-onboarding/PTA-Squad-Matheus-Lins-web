@@ -3,6 +3,9 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { CircleAlert, CircleCheck, Info, Search, X } from "lucide-react";
 import { type ReactNode, useId, useRef } from "react";
 
+import { buttonClassName } from "./button-styles";
+import type { ButtonVariant } from "./button-styles";
+
 export function Button({
   children,
   onClick,
@@ -10,18 +13,20 @@ export function Button({
   disabled = false,
   describedBy,
   variant = "primary",
+  type = "button",
 }: {
   children: ReactNode;
   onClick?: () => void;
   busy?: boolean;
   disabled?: boolean;
   describedBy?: string;
-  variant?: "primary" | "secondary" | "tertiary";
+  variant?: ButtonVariant;
+  type?: "button" | "submit";
 }) {
   return (
     <button
-      type="button"
-      className={`rounded-control duration-feedback disabled:bg-neutral-surface disabled:text-text-secondary inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 font-semibold transition-colors ${variant === "primary" ? "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-pressed" : variant === "secondary" ? "border-control-border bg-canvas-secondary text-text hover:bg-surface-interactive border" : "text-text-accent hover:bg-surface-interactive bg-transparent"}`}
+      type={type}
+      className={buttonClassName(variant)}
       disabled={busy || disabled}
       aria-describedby={describedBy}
       aria-busy={busy}
@@ -39,6 +44,12 @@ export function Input({
   disabled,
   readOnly,
   hint,
+  value,
+  onChange,
+  type = "text",
+  autoComplete,
+  required,
+  placeholder,
 }: {
   label: string;
   error?: string;
@@ -46,6 +57,13 @@ export function Input({
   disabled?: boolean;
   readOnly?: boolean;
   hint?: string;
+  /** With `onChange`, a form controls the value; without, the field keeps its own. */
+  value?: string;
+  onChange?: (value: string) => void;
+  type?: "text" | "search" | "email" | "password";
+  autoComplete?: string;
+  required?: boolean;
+  placeholder?: string;
 }) {
   const id = useId();
   return (
@@ -62,6 +80,12 @@ export function Input({
         )}
         <input
           id={id}
+          type={type}
+          value={value}
+          onChange={onChange && ((event) => onChange(event.target.value))}
+          autoComplete={autoComplete}
+          required={required}
+          placeholder={placeholder}
           className={`rounded-control border-control-border bg-canvas-secondary duration-feedback min-h-11 w-full min-w-0 border py-2 pe-3 transition-colors ${leadingIcon ? "ps-10" : "ps-3"}`}
           aria-invalid={error ? true : undefined}
           disabled={disabled}

@@ -29,3 +29,34 @@
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, and `pnpm build`
 - [x] 5.3 Write `docs/changes/f04-customer-portal.md`, evaluate the ADR, and update the index
 - [x] 5.4 Review with `citi-review-change` and against the task text, fix findings, and re-review
+
+## 6. Second review round
+
+### SDD
+
+- [x] 6.1 Update the specs (negative limit in the results, Escape and outside click on the drop-down, design system and readable width on every page), proposal, and design D7
+- [x] 6.2 Run `pnpm exec openspec validate f04-customer-portal --strict`
+
+### Red
+
+- [x] 6.3 Developer writes component tests: negative limit in cards, table, and record; Escape and outside click on the drop-down
+- [x] 6.4 Developer writes shared component tests: controlled `Input` with type and autocomplete, `Button` with `type="submit"`
+- [x] 6.5 Developer writes a generator test: the web token projection defines no named `--spacing-*` inside `@theme` and still matches its snapshot
+- [x] 6.6 Developer writes e2e tests with axe: sign-in form width at 390 px and desktop, provisional and access-denied titles on one line
+- [x] 6.7 Raise the `customer-portal.test.tsx` test timeout above the Testing Library wait; run the new tests and confirm they fail for the right reason
+
+### Green
+
+- [x] 6.8 Highlight the negative limit; close the drop-down with Escape and outside click
+- [x] 6.9 Extend `Input` and `Button`, add `buttonClassName`; regenerate the token projection with `--sync` at the pinned mobile commit
+- [x] 6.10 Move the sign-in page to the design system; use the shared components in the search and Novo pedido
+- [x] 6.11 Run `pnpm test` and `pnpm test:e2e` and confirm every test passes
+
+### Refactor
+
+- [x] 6.12 Remove leftover copied styles and the incorrect "memory only" comment; keep the suites green
+
+### Consolidation
+
+- [x] 6.13 Write ADR 0002 and update `docs/changes/f04-customer-portal.md` and the ADR index
+- [x] 6.14 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm test:e2e`, `pnpm build`, and the manual check against the local API

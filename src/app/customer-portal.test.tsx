@@ -131,7 +131,9 @@ const syncOk = {
 
 // Each page here waits for the session, the sync status, and its own data
 // through the real router; under coverage instrumentation the first render can
-// exceed the 1 s default.
+// exceed the 1 s default. The describe blocks allow 15 s per test, above this
+// 5 s wait, so a slow machine reports the missing element instead of a bare
+// test timeout.
 beforeAll(() => configure({ asyncUtilTimeout: 5_000 }));
 afterAll(() => configure({ asyncUtilTimeout: 1_000 }));
 
@@ -248,7 +250,7 @@ async function search(user: ReturnType<typeof userEvent.setup>, term: string) {
   await user.click(screen.getByRole("button", { name: "Buscar" }));
 }
 
-describe("F04 / US-004 customer search", () => {
+describe("F04 / US-004 customer search", { timeout: 15_000 }, () => {
   it("opens with the whole portfolio", async () => {
     renderPortal("/clientes");
 
@@ -357,6 +359,45 @@ describe("F04 / US-004 customer search", () => {
     expect(
       within(table).queryByRole("columnheader", { name: "Vendedor" }),
     ).toBeNull();
+  });
+
+  it("highlights a negative available limit in the cards", async () => {
+    renderPortal("/clientes");
+
+    const negative = await screen.findByRole("link", {
+      name: /Construtora Negativa Ltda/,
+    });
+    expect(within(negative).getByText(money(-200_000))).toHaveClass(
+      "text-error",
+    );
+    expect(within(negative).getByText("Acima do limite")).toBeInTheDocument();
+    const positive = screen.getByRole("link", {
+      name: /Instaladora Garanhuns Ltda/,
+    });
+    expect(within(positive).getByText(money(250_000))).not.toHaveClass(
+      "text-error",
+    );
+    expect(within(positive).queryByText("Acima do limite")).toBeNull();
+  });
+
+  it("highlights a negative available limit in the table on a wide screen", async () => {
+    useWideScreen();
+    renderPortal("/clientes");
+
+    const negative = await screen.findByRole("row", {
+      name: /Construtora Negativa Ltda/,
+    });
+    expect(within(negative).getByText(money(-200_000))).toHaveClass(
+      "text-error",
+    );
+    expect(within(negative).getByText("Acima do limite")).toBeInTheDocument();
+    const positive = screen.getByRole("row", {
+      name: /Instaladora Garanhuns Ltda/,
+    });
+    expect(within(positive).getByText(money(250_000))).not.toHaveClass(
+      "text-error",
+    );
+    expect(within(positive).queryByText("Acima do limite")).toBeNull();
   });
 
   it("shows the empty state when nothing matches", async () => {
@@ -480,166 +521,186 @@ describe("F04 / US-004 customer search", () => {
   });
 });
 
-describe("F04 / US-004 / RN-01 / RN-13 customer record", () => {
-  it("shows the active customer's status, details, and credit in reais", async () => {
-    renderPortal("/clientes/C0016");
+describe(
+  "F04 / US-004 / RN-01 / RN-13 customer record",
+  { timeout: 15_000 },
+  () => {
+    it("shows the active customer's status, details, and credit in reais", async () => {
+      renderPortal("/clientes/C0016");
 
-    await screen.findByRole("heading", {
-      level: 1,
-      name: "Instaladora Garanhuns Ltda",
-    });
-    expect(screen.getByText("Ativo")).toBeInTheDocument();
-    expect(screen.getByText("Instaladora")).toBeInTheDocument();
-    expect(screen.getByText("Garanhuns/PE")).toBeInTheDocument();
-    const credit = screen.getByRole("region", { name: "Limite disponível" });
-    expect(within(credit).getByText(money(1_000_000))).toBeInTheDocument();
-    expect(within(credit).getByText(money(500_000))).toBeInTheDocument();
-    expect(within(credit).getAllByText(money(250_000)).length).toBeGreaterThan(
-      0,
-    );
-    expect(
-      within(credit).getByText("Limite − em aberto − vencido = disponível"),
-    ).toBeInTheDocument();
-    expect(
-      within(credit).getByText("75% do limite utilizado"),
-    ).toBeInTheDocument();
-    expect(within(credit).getByRole("progressbar")).toHaveAttribute(
-      "aria-valuenow",
-      "75",
-    );
-  });
-
-  it("enables Novo pedido for an active customer and opens the provisional page", async () => {
-    const { router, user } = renderPortal("/clientes/C0016");
-
-    await user.click(await screen.findByRole("link", { name: "Novo pedido" }));
-
-    await waitFor(() =>
-      expect(
-        `${router.state.location.pathname}${router.state.location.search}`,
-      ).toBe("/pedidos/novo?cliente=C0016"),
-    );
-  });
-
-  it("shows no Novo pedido to finance (PRD 4.2)", async () => {
-    renderPortal("/clientes/C0016", "finance");
-
-    await screen.findByRole("heading", {
-      level: 1,
-      name: "Instaladora Garanhuns Ltda",
-    });
-    expect(screen.queryByRole("link", { name: "Novo pedido" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Novo pedido" })).toBeNull();
-  });
-
-  it.each([
-    [
-      "C0020",
-      "Bloqueado",
-      "Cliente bloqueado: novos pedidos não são permitidos.",
-    ],
-    ["C0030", "Inativo", "Cliente inativo: novos pedidos não são permitidos."],
-  ])(
-    "highlights %s as %s and disables Novo pedido with the reason",
-    async (code, label, reason) => {
-      renderPortal(`/clientes/${code}`);
-
-      const order = await screen.findByRole("button", { name: "Novo pedido" });
-      expect(order).toBeDisabled();
-      expect(order).toHaveAccessibleDescription(reason);
-      expect(screen.getByText(label)).toBeInTheDocument();
-    },
-  );
-
-  it("lists overdue receivables with amount, due date, and days overdue", async () => {
-    renderPortal("/clientes/C0016");
-
-    const list = await screen.findByRole("region", {
-      name: "Títulos vencidos",
-    });
-    const row = within(list).getByText("9001").closest("li");
-    expect(row).not.toBeNull();
-    const item = within(row as HTMLElement);
-    expect(item.getByText("1/3")).toBeInTheDocument();
-    expect(item.getByText("20/11/2026")).toBeInTheDocument();
-    expect(item.getByText("10 dias")).toBeInTheDocument();
-    expect(item.getByText(money(250_000))).toBeInTheDocument();
-  });
-
-  it("says when there is no overdue receivable", async () => {
-    renderPortal("/clientes/C0030");
-
-    expect(
-      await screen.findByText("Nenhum título vencido"),
-    ).toBeInTheDocument();
-  });
-
-  it("shows a negative available limit as an alert", async () => {
-    renderPortal("/clientes/C0040");
-
-    expect(
-      await screen.findByText("Cliente acima do limite"),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(money(-200_000)).length).toBeGreaterThan(0);
-    const credit = screen.getByRole("region", { name: "Limite disponível" });
-    expect(
-      within(credit).getByText("120% do limite utilizado"),
-    ).toBeInTheDocument();
-    expect(within(credit).getByRole("progressbar")).toHaveAttribute(
-      "aria-valuenow",
-      "100",
-    );
-  });
-
-  it("shows Sem limite de crédito for a zero limit with debt", async () => {
-    renderPortal("/clientes/C0050");
-
-    const credit = await screen.findByRole("region", {
-      name: "Limite disponível",
-    });
-    expect(
-      within(credit).getByText("Sem limite de crédito"),
-    ).toBeInTheDocument();
-    expect(within(credit).getByRole("progressbar")).toHaveAttribute(
-      "aria-valuenow",
-      "100",
-    );
-  });
-
-  it("explains a 403", async () => {
-    renderPortal("/clientes/C0099");
-
-    expect(
-      await screen.findByText("Você não tem acesso a este cliente"),
-    ).toBeInTheDocument();
-  });
-
-  it("explains a 404", async () => {
-    renderPortal("/clientes/C9999");
-
-    expect(
-      await screen.findByText("Cliente não encontrado"),
-    ).toBeInTheDocument();
-  });
-
-  it("offers Tentar de novo when the record fails and repeats it", async () => {
-    failNextRecord = true;
-    const { user } = renderPortal("/clientes/C0016");
-
-    await user.click(
-      await screen.findByRole("button", { name: "Tentar de novo" }),
-    );
-
-    expect(
       await screen.findByRole("heading", {
         level: 1,
         name: "Instaladora Garanhuns Ltda",
-      }),
-    ).toBeInTheDocument();
-  });
-});
+      });
+      expect(screen.getByText("Ativo")).toBeInTheDocument();
+      expect(screen.getByText("Instaladora")).toBeInTheDocument();
+      expect(screen.getByText("Garanhuns/PE")).toBeInTheDocument();
+      const credit = screen.getByRole("region", { name: "Limite disponível" });
+      // The large available amount is the first one in the credit box.
+      expect(within(credit).getAllByText(money(250_000))[0]).not.toHaveClass(
+        "text-error",
+      );
+      expect(within(credit).getByText(money(1_000_000))).toBeInTheDocument();
+      expect(within(credit).getByText(money(500_000))).toBeInTheDocument();
+      expect(
+        within(credit).getAllByText(money(250_000)).length,
+      ).toBeGreaterThan(0);
+      expect(
+        within(credit).getByText("Limite − em aberto − vencido = disponível"),
+      ).toBeInTheDocument();
+      expect(
+        within(credit).getByText("75% do limite utilizado"),
+      ).toBeInTheDocument();
+      expect(within(credit).getByRole("progressbar")).toHaveAttribute(
+        "aria-valuenow",
+        "75",
+      );
+    });
 
-describe("F04 / US-002 portal structure", () => {
+    it("enables Novo pedido for an active customer and opens the provisional page", async () => {
+      const { router, user } = renderPortal("/clientes/C0016");
+
+      await user.click(
+        await screen.findByRole("link", { name: "Novo pedido" }),
+      );
+
+      await waitFor(() =>
+        expect(
+          `${router.state.location.pathname}${router.state.location.search}`,
+        ).toBe("/pedidos/novo?cliente=C0016"),
+      );
+    });
+
+    it("shows no Novo pedido to finance (PRD 4.2)", async () => {
+      renderPortal("/clientes/C0016", "finance");
+
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Instaladora Garanhuns Ltda",
+      });
+      expect(screen.queryByRole("link", { name: "Novo pedido" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Novo pedido" })).toBeNull();
+    });
+
+    it.each([
+      [
+        "C0020",
+        "Bloqueado",
+        "Cliente bloqueado: novos pedidos não são permitidos.",
+      ],
+      [
+        "C0030",
+        "Inativo",
+        "Cliente inativo: novos pedidos não são permitidos.",
+      ],
+    ])(
+      "highlights %s as %s and disables Novo pedido with the reason",
+      async (code, label, reason) => {
+        renderPortal(`/clientes/${code}`);
+
+        const order = await screen.findByRole("button", {
+          name: "Novo pedido",
+        });
+        expect(order).toBeDisabled();
+        expect(order).toHaveAccessibleDescription(reason);
+        expect(screen.getByText(label)).toBeInTheDocument();
+      },
+    );
+
+    it("lists overdue receivables with amount, due date, and days overdue", async () => {
+      renderPortal("/clientes/C0016");
+
+      const list = await screen.findByRole("region", {
+        name: "Títulos vencidos",
+      });
+      const row = within(list).getByText("9001").closest("li");
+      expect(row).not.toBeNull();
+      const item = within(row as HTMLElement);
+      expect(item.getByText("1/3")).toBeInTheDocument();
+      expect(item.getByText("20/11/2026")).toBeInTheDocument();
+      expect(item.getByText("10 dias")).toBeInTheDocument();
+      expect(item.getByText(money(250_000))).toBeInTheDocument();
+    });
+
+    it("says when there is no overdue receivable", async () => {
+      renderPortal("/clientes/C0030");
+
+      expect(
+        await screen.findByText("Nenhum título vencido"),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a negative available limit as an alert", async () => {
+      renderPortal("/clientes/C0040");
+
+      expect(
+        await screen.findByText("Cliente acima do limite"),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText(money(-200_000)).length).toBeGreaterThan(0);
+      const credit = screen.getByRole("region", { name: "Limite disponível" });
+      // The large available amount is the first one in the credit box.
+      expect(within(credit).getAllByText(money(-200_000))[0]).toHaveClass(
+        "text-error",
+      );
+      expect(
+        within(credit).getByText("120% do limite utilizado"),
+      ).toBeInTheDocument();
+      expect(within(credit).getByRole("progressbar")).toHaveAttribute(
+        "aria-valuenow",
+        "100",
+      );
+    });
+
+    it("shows Sem limite de crédito for a zero limit with debt", async () => {
+      renderPortal("/clientes/C0050");
+
+      const credit = await screen.findByRole("region", {
+        name: "Limite disponível",
+      });
+      expect(
+        within(credit).getByText("Sem limite de crédito"),
+      ).toBeInTheDocument();
+      expect(within(credit).getByRole("progressbar")).toHaveAttribute(
+        "aria-valuenow",
+        "100",
+      );
+    });
+
+    it("explains a 403", async () => {
+      renderPortal("/clientes/C0099");
+
+      expect(
+        await screen.findByText("Você não tem acesso a este cliente"),
+      ).toBeInTheDocument();
+    });
+
+    it("explains a 404", async () => {
+      renderPortal("/clientes/C9999");
+
+      expect(
+        await screen.findByText("Cliente não encontrado"),
+      ).toBeInTheDocument();
+    });
+
+    it("offers Tentar de novo when the record fails and repeats it", async () => {
+      failNextRecord = true;
+      const { user } = renderPortal("/clientes/C0016");
+
+      await user.click(
+        await screen.findByRole("button", { name: "Tentar de novo" }),
+      );
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Instaladora Garanhuns Ltda",
+        }),
+      ).toBeInTheDocument();
+    });
+  },
+);
+
+describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
   it("shows the oldest successful sync in the header", async () => {
     renderPortal("/clientes");
 
@@ -757,5 +818,34 @@ describe("F04 / US-002 portal structure", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("closes the drop-down with Escape and returns the focus to its button", async () => {
+    const { user } = renderPortal("/clientes");
+
+    const toggle = await screen.findByRole("button", { name: "Menu" });
+    await user.click(toggle);
+    // The focus is inside the open menu, as after Tab from the button.
+    within(screen.getByRole("navigation", { name: "Menu principal" }))
+      .getByRole("link", { name: "Clientes" })
+      .focus();
+    await user.keyboard("{Escape}");
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
+
+  it("closes the drop-down when the user clicks outside it", async () => {
+    const { user } = renderPortal("/clientes");
+
+    const toggle = await screen.findByRole("button", { name: "Menu" });
+    await user.click(toggle);
+    await user.click(
+      await screen.findByRole("heading", { level: 1, name: "Clientes" }),
+    );
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });

@@ -4,7 +4,7 @@ date: 2026-11-30
 status: in-progress
 owners: [thiagoac07]
 tags: [f04, us-004, us-002, rn-01, rn-02, rn-08, rn-13, portal, customers]
-related_adrs: []
+related_adrs: [0002]
 openspec_change: openspec/changes/f04-customer-portal/
 ---
 
@@ -32,6 +32,13 @@ Let a seller find a customer from a phone or a computer and see at once whether 
   - the fixture preview moves from `/clientes/C0016` to `/design-system/ficha`.
 - `src/shared/lib/format-recife.ts`: date and time in America/Recife (`30/11/2026 às 14:00`, `20/11/2026`).
 - Default MSW handlers for `/sync/status` and `/customers`, so route tests that do not care about them run under `onUnhandledRequest: "error"`.
+- **Second review round** (design D7):
+  - `CustomerResults` shows a negative available limit in the `error` color with "Acima do limite"; `CustomerCreditBox` shows the large negative amount in the `error` color;
+  - `PortalLayout` closes the drop-down with Escape (focus back on "Menu") and with a press outside it;
+  - the shared `Input` accepts `value`, `onChange`, `type`, `autoComplete`, `required`, and `placeholder`; `Button` accepts `type="submit"`; `buttonClassName` in `src/shared/components/button-styles.ts` styles links and header buttons; the search, Novo pedido, Menu, Sair, and the sign-in page use them instead of copied classes;
+  - the sign-in page (F01) renders the design system (`Card`, `Input`, `Button`, `Alert`) on the dark canvas, with the same fields, messages, and redirects;
+  - `scripts/sync-design-tokens.mjs` writes the spacing tokens as `--space-*` in `:root`, outside `@theme`, and `tokens.generated.css` is regenerated at the same pinned mobile commit (ADR 0002);
+  - `src/app/customer-portal.test.tsx` allows 15 s per test, above the 5 s Testing Library wait.
 
 ## Resulting behavior
 
@@ -45,6 +52,10 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 - Novo pedido is a link to `/pedidos/novo?cliente=<code>` for Ativo; for Bloqueado or Inativo it is a disabled button described by the reason ("Cliente bloqueado: novos pedidos não são permitidos.", "Cliente inativo: novos pedidos não são permitidos.").
 - Search results and records are cached per session: a new sign-in in the same tab, even by the same user with another role, requests them again, and Sair discards every cached API response (RN-08).
 - Submitting a search keeps the focus in the search field, so Tab continues to the results.
+- A negative available limit reads "-R$ 5.085,96" in red with "Acima do limite" in the cards and the table, and the record shows its large amount in red next to "Cliente acima do limite".
+- Escape closes the drop-down menu and returns the focus to the "Menu" button; a click outside it closes it.
+- The sign-in page uses the portal design system; its form is 384 px wide on a desktop and fills the 390 px screen minus its margins.
+- `max-w-sm` and `max-w-xl` have Tailwind sizes again (24 rem and 36 rem instead of 12 px and 32 px), so the sign-in form and the provisional and access-denied pages are no longer squeezed.
 - Loading shows "Carregando…"; no results shows "Nenhum cliente encontrado"; 403 shows "Você não tem acesso a este cliente"; 404 shows "Cliente não encontrado"; network or 5xx shows an error with "Tentar de novo", which repeats the request.
 
 ## Impact
@@ -54,6 +65,7 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 - **API calls**: every internal page reads `GET /sync/status` every 5 minutes; the customer pages read `GET /customers` and `GET /customers/:code`. These require the backend F04 change (PR #11, merged); no backend change here.
 - **Tests**: route tests now receive default `/sync/status` and `/customers` handlers; `e2e/auth.spec.ts` also answers them. The fixture preview tests only changed their URL.
 - **Bundle**: about 17 kB more minified JavaScript; the existing warning about a chunk over 500 kB was already present on `main` (530.50 kB before, 547.55 kB after).
+- **Design tokens**: the spacing tokens move from `--spacing-*` in `@theme` to `--space-*` in `:root` (ADR 0002). No web code used the named spacing utilities; the mobile JSON and the web snapshot are unchanged. The 404 and route-error pages keep their colors; another task moves them to the design system.
 - **Environment and compatibility**: no new environment variable or dependency.
 
 ## Validations executed
@@ -81,6 +93,11 @@ Let a seller find a customer from a phone or a computer and see at once whether 
   - at 1280 px the results are a semantic table with the seven headers and 120 rows, with no axe violation and no horizontal scroll;
   - C0088 and C0096 show Novo pedido disabled with the exact reasons; C0074 shows "Cliente acima do limite" and the uncapped "139% do limite utilizado";
   - finance sees no Novo pedido and the menu `["Painel","Clientes"]`.
+- **Second review round** (2026-12-01, Windows, 8 cores; backend `main` at `b19a9f3` in Docker after `pnpm sync:erp` and the seed):
+  - Red: the 12 new component and unit tests and the 3 new e2e tests failed for the expected reasons (no alert color or "Acima do limite"; menu still open; missing `Input`/`Button` props and `buttonClassName`; `--spacing-sm` in `@theme`; sign-in form 0 px wide; "Novo pedido" title on 2 lines).
+  - Green and Refactor: `pnpm typecheck` and `pnpm lint` clean; `vitest --maxWorkers=2` → `Tests 204 passed (204)`; `pnpm test:e2e` → `16 passed`; `pnpm build` passed; `pnpm format:check` → `All matched files use Prettier code style!`; `node scripts/sync-design-tokens.mjs --check` passed.
+  - `pnpm test:coverage` → `Tests 204 passed (204)`, `All files | 97.43 | 95.37 | 97.22 | 98.42`. With the default worker count on a loaded machine, a second run timed out 2 sign-in tests in `auth-flow.test.tsx` (F01, 1 s Testing Library wait), and `pnpm verify` timed out `CW-02` in `commercial-workspace.test.tsx` (from PR #5); both files pass 5 of 5 in isolation and with `--maxWorkers=2`.
+  - Manual check with Playwright and axe against the real local API: sign-in card 384 px wide (12 px before) with no axe violation, also with the wrong-password alert at 390 px; C0074 shows "-R$ 5.085,96" in red with "Acima do limite" in its card and table row (C0039 is the other negative customer), and the record shows the large amount in red; Escape and a click outside close the drop-down; "Painel" and "Você não tem acesso a esta página" fit on one line; the 1280 px table with 120 rows and the 390 px pages have no horizontal scroll and no axe violation; the ERP-down banner appeared with a simulated ERP outage (`ERP_BASE_URL` pointed to a closed port) and disappeared after the next sync.
 
 ## Related artifacts
 
@@ -89,7 +106,7 @@ Let a seller find a customer from a phone or a computer and see at once whether 
 - Specs: [`portal-shell`](../../openspec/changes/f04-customer-portal/specs/portal-shell/spec.md), [`customer-lookup`](../../openspec/changes/f04-customer-portal/specs/customer-lookup/spec.md)
 - Design: [`design.md`](../../openspec/changes/f04-customer-portal/design.md)
 - Tasks: [`tasks.md`](../../openspec/changes/f04-customer-portal/tasks.md)
-- ADR: Not applicable. The change composes a layout and displays API data inside the existing boundaries (`src/app` → `src/features` → `src/shared`, Zod at each feature endpoint, Midnight Radiance per ADR 0001). It adds no dependency or provider, changes no data contract (it consumes the backend contracts as they are), and sets no new security or compatibility invariant: authorization stays enforced by the API (RN-08), and the role menu only reflects the existing PRD 4.2 matrix. The local choices (cards instead of a table, Sair in the header, `retry: false`, the provisional new-order page) are reversible and recorded in `design.md`.
+- ADR: [0002: Project the spacing tokens outside Tailwind's theme](../adr/0002-spacing-tokens-outside-tailwind-theme.md), because the token projection affects every page of the web client. The rest of the change composes a layout and displays API data inside the existing boundaries (`src/app` → `src/features` → `src/shared`, Zod at each feature endpoint, Midnight Radiance per ADR 0001); its local choices (cards instead of a table, Sair in the header, `retry: false`, the provisional new-order page) are reversible and recorded in `design.md`.
 
 ## Usage
 

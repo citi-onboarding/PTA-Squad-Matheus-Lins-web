@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { NavLink } from "react-router-dom";
 
 import { canAccess } from "@/features/auth/lib/role-access";
@@ -12,6 +13,7 @@ const items: { path: string; label: string; page: ProtectedPage }[] = [
 ];
 
 type PortalMenuProps = {
+  ref?: Ref<HTMLElement>;
   id: string;
   role: Role;
   /** Below `md` the menu is a drop-down shown only while open. */
@@ -20,9 +22,16 @@ type PortalMenuProps = {
 };
 
 /** The pages the user's role may open (PRD 4.2, RN-08). */
-export function PortalMenu({ id, role, open, onNavigate }: PortalMenuProps) {
+export function PortalMenu({
+  ref,
+  id,
+  role,
+  open,
+  onNavigate,
+}: PortalMenuProps) {
   return (
     <nav
+      ref={ref}
       id={id}
       aria-label="Menu principal"
       className={`border-divider bg-canvas-secondary border-b px-4 py-3 md:block md:border-e md:border-b-0 md:py-7 ${open ? "block" : "hidden"}`}

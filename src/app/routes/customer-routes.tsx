@@ -7,7 +7,8 @@ import { CustomerSearchPage } from "@/features/customer-lookup/components/custom
 
 // Both routes render inside RequireRole, so the session is loaded. The session
 // token keys the customer cache: each sign-in starts with fresh customer data,
-// even for the same user with another role (RN-08). It stays in memory only.
+// even for the same user with another role (RN-08). The token lives in memory
+// and in sessionStorage (F01, backend ADR 0005); it is never logged.
 
 /** `/clientes?q=`: the term lives in the URL; the seller is shown to managers and finance. */
 export function CustomerSearchRoute() {

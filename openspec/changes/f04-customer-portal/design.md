@@ -45,7 +45,7 @@ See `proposal.md` for motivation and the two specs for behavior. Current state:
 
 - `types/customer.ts`: Zod schemas for the search item and the detail, mirroring the backend contract (status enum `ACTIVE | BLOCKED | INACTIVE`, integer cents, ISO instants).
 - `api/search-customers.ts` and `api/get-customer.ts`.
-- `queries/customer-queries.ts` with keys `["customers", sessionKey, "search", q]` and `["customers", sessionKey, "detail", code]`. The API answers each session with the portfolio of its user and role (RN-08) and the app cache stays fresh for 60 s, so the key is the session token (memory only, never logged), not the user id: a new sign-in, even by the same user with another role, never reuses the previous results. `useSignOut` also calls `queryClient.clear()`, so Sair leaves no API response in memory;
+- `queries/customer-queries.ts` with keys `["customers", sessionKey, "search", q]` and `["customers", sessionKey, "detail", code]`. The API answers each session with the portfolio of its user and role (RN-08) and the app cache stays fresh for 60 s, so the key is the session token (kept in memory and in `sessionStorage` by F01, never logged), not the user id: a new sign-in, even by the same user with another role, never reuses the previous results. `useSignOut` also calls `queryClient.clear()`, so Sair leaves no API response in memory;
 - `lib/customer-view.ts`:
   - status labels (Ativo, Bloqueado, Inativo) and badge tones;
   - the Novo pedido restriction text per status;
@@ -96,7 +96,21 @@ See `proposal.md` for motivation and the two specs for behavior. Current state:
 
 ### D6. ADR
 
-Not expected: the layout composition and data display follow the existing architecture and `DESIGN.md` (web ADR 0001); no new boundary or dependency.
+Not expected for the layout composition and data display, which follow the existing architecture and `DESIGN.md` (web ADR 0001). The token projection change in D7 affects every page of the web client, so it gets ADR 0002.
+
+### D7. Second review round
+
+- **Negative available limit.** The results (card field and table cell) show the amount in the `error` color followed by the visible text "Acima do limite", so the state is not conveyed by color alone (DESIGN.md). The record's large available amount also takes the `error` color when negative; the existing "Cliente acima do limite" alert stays.
+- **Drop-down menu.** While open, `PortalLayout` listens for Escape (closes and focuses the "Menu" button) and for a pointer press outside the menu and its button (closes). Rejected: a Radix menu, because the list is navigation links, not a menu widget, and the current disclosure pattern already passes axe.
+- **Design-system components instead of copied styles.**
+  - `Input` accepts optional `value`, `onChange(value)`, `type` (`text`, `search`, `email`, `password`), `autoComplete`, `required`, and `placeholder`; without them it keeps its current uncontrolled behavior, so the catalog does not change.
+  - `Button` accepts `type` (`button` by default, or `submit`).
+  - `buttonClassName(variant)` exposes the button styles for a router link that must look like a button (Novo pedido), so `src/shared` does not import the router.
+  - The search form, Novo pedido, the header's Menu and Sair buttons, and the sign-in page use them. `buttonClassName` lives in `src/shared/components/button-styles.ts`, because a component file may only export components (Fast Refresh lint rule).
+  - The 404 and route-error pages stay as they are: another task of the team moves them to the design system.
+- **Sign-in page in the design system.** The F01 page keeps its fields, labels, messages, and redirects, and renders the shared `Card`, `Input`, `Button`, and `Alert` on the dark canvas.
+- **Token projection (ADR 0002).** Tailwind 4 resolves `max-w-<name>` from `--spacing-<name>` before its container sizes, so the generated `--spacing-sm: 12px` and `--spacing-xl: 32px` shrank `max-w-sm` and `max-w-xl`. `scripts/sync-design-tokens.mjs` now writes the spacing tokens as `--space-<name>` in a `:root` block outside `@theme`; Tailwind's 4 px spacing scale, which DESIGN.md already uses (`p-4` = 16 px = `md`), stays the utility scale. The snapshot and its provenance stay pinned to the same mobile commit; only the projection changes. Rejected: renaming the tokens in mobile (the canonical JSON is right; the collision is a web adapter concern, as ADR 0001 says), and replacing each `max-w-*` with arbitrary values (leaves the trap for the next screen).
+- **Test timeouts.** `src/app/customer-portal.test.tsx` gives its tests a 15 s timeout, above the 5 s wait of Testing Library, so a slow machine reports the missing element instead of a generic test timeout.
 
 ## Risks / Trade-offs
 
