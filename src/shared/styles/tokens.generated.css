@@ -32,14 +32,6 @@
   --radius-card: 12px;
   --radius-dialog: 16px;
   --radius-pill: 999px;
-  --spacing-xxs: 4px;
-  --spacing-xs: 8px;
-  --spacing-sm: 12px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
-  --spacing-xxl: 48px;
-  --spacing-xxxl: 64px;
   --text-page-title: 32px;
   --text-page-title--line-height: 40px;
   --text-page-title--font-weight: 700;
@@ -83,4 +75,15 @@
   --ease-toast: ease-out;
   --duration-progress: 350ms;
   --ease-progress: ease-out;
+}
+
+:root {
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+  --space-xxxl: 64px;
 }

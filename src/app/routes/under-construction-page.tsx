@@ -6,8 +6,10 @@ type UnderConstructionPageProps = {
 export function UnderConstructionPage({ title }: UnderConstructionPageProps) {
   return (
     <section className="mx-auto max-w-xl">
-      <h1 className="text-2xl font-semibold text-zinc-900">{title}</h1>
-      <p className="mt-2 text-zinc-700">Em construção</p>
+      <h1 className="font-heading text-2xl font-bold tracking-tight">
+        {title}
+      </h1>
+      <p className="text-text-secondary mt-2">Em construção</p>
     </section>
   );
 }
