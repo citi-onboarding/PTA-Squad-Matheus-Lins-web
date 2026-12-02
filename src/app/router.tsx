@@ -7,7 +7,12 @@ import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect"
 import { SignInPage } from "@/features/auth/components/sign-in-page";
 import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
+import { PortalLayout } from "./portal/portal-layout";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
+import {
+  CustomerRecordRoute,
+  CustomerSearchRoute,
+} from "./routes/customer-routes";
 import { DesignSystemPage } from "./routes/design-system-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
@@ -36,24 +41,43 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
   },
   // F04 visual proposal: fixture-only previews outside the session shell.
-  // The customer record moves under ProtectedLayout when it is wired to the API.
   {
     path: "/design-system",
     element: <DesignSystemPage />,
     errorElement: <RouteErrorPage />,
   },
   {
-    path: "/clientes/C0016",
+    path: "/design-system/ficha",
     element: <CustomerLookupPage />,
     errorElement: <RouteErrorPage />,
   },
   {
     // Every internal page requires a session (F01, US-001).
-    element: <ProtectedLayout />,
+    element: (
+      <ProtectedLayout>
+        {(user) => <PortalLayout user={user} />}
+      </ProtectedLayout>
+    ),
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <RoleHomeRedirect /> },
-      rolePage("clientes", "customers", "Clientes"),
+      {
+        path: "clientes",
+        element: (
+          <RequireRole page="customers">
+            <CustomerSearchRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "clientes/:code",
+        element: (
+          <RequireRole page="customers">
+            <CustomerRecordRoute />
+          </RequireRole>
+        ),
+      },
+      rolePage("pedidos/novo", "new-order", "Novo pedido"),
       rolePage("painel", "dashboard", "Painel"),
       rolePage("contratos", "contracts", "Contratos"),
       rolePage("admin", "admin", "Administração"),

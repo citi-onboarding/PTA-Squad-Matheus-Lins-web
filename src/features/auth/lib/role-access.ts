@@ -1,10 +1,12 @@
 import type { Role } from "../types/auth";
 
-export type ProtectedPage = "customers" | "dashboard" | "contracts" | "admin";
+export type ProtectedPage =
+  "customers" | "new-order" | "dashboard" | "contracts" | "admin";
 
 /** Who may open each page (PRD 4.2). The API enforces the same rules (RN-08). */
 const allowedRoles: Record<ProtectedPage, readonly Role[]> = {
   customers: ["SELLER", "MANAGER", "FINANCE"],
+  "new-order": ["SELLER", "MANAGER"],
   dashboard: ["MANAGER", "FINANCE"],
   contracts: ["MANAGER"],
   admin: ["ADMIN"],

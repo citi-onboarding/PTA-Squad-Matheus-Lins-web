@@ -29,6 +29,23 @@ async function answer(route: Route, status: number, body?: unknown) {
 
 async function simulateAuthApi(page: Page) {
   let signedIn = false;
+  // The portal structure (F04) reads the sync status on every internal page.
+  const synced = {
+    lastSuccessAt: "2026-11-30T17:00:00.000Z",
+    lastAttemptAt: "2026-11-30T17:00:00.000Z",
+    lastResult: "SUCCESS",
+  };
+  await page.route(/localhost:3001\/(sync|customers)/, async (route) => {
+    if (route.request().method() === "OPTIONS") return answer(route, 204);
+    const path = new URL(route.request().url()).pathname;
+    return path === "/sync/status"
+      ? answer(route, 200, {
+          customers: synced,
+          products: synced,
+          receivables: synced,
+        })
+      : answer(route, 200, { items: [] });
+  });
   await page.route("**/auth/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -102,6 +119,22 @@ for (const viewport of [
 ]) {
   test.describe(`F01 / US-001 sign-in and sign-out at ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("F04 shows the sign-in form at a readable width in the design system", async ({
+      page,
+    }) => {
+      await page.goto("/entrar");
+
+      const form = page.locator("form");
+      await expect(page.getByLabel("E-mail")).toBeVisible();
+      const box = await form.boundingBox();
+      // 390 px minus the page margins and the card padding; 320 px on desktop.
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(
+        viewport.width < 768 ? 300 : 320,
+      );
+      await expectNoAccessibilityViolations(page);
+      await expectNoHorizontalScroll(page);
+    });
 
     test("signs in and out with the keyboard without accessibility violations", async ({
       page,

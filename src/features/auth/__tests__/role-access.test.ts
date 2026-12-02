@@ -16,6 +16,7 @@ describe("F01 / US-001 / RN-08 role access (PRD 4.2)", () => {
 
   const matrix: Record<ProtectedPage, Role[]> = {
     customers: ["SELLER", "MANAGER", "FINANCE"],
+    "new-order": ["SELLER", "MANAGER"],
     dashboard: ["MANAGER", "FINANCE"],
     contracts: ["MANAGER"],
     admin: ["ADMIN"],
