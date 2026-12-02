@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                         | Title                                                   | Status      | Related ADRs                                                 |
 | ------------------------------------------------- | ------------------------------------------------------- | ----------- | ------------------------------------------------------------ |
+| [f03-customer-refresh](f03-customer-refresh.md)   | Refresh the customer record from the ERP                | in-progress | —                                                            |
 | [fix-stale-session-401](fix-stale-session-401.md) | A late 401 must not end a newer session                 | in-progress | —                                                            |
 | [f04-customer-portal](f04-customer-portal.md)     | Portal structure and customer search and record screens | in-progress | [0002](../adr/0002-spacing-tokens-outside-tailwind-theme.md) |
 | [f01-login](f01-login.md)                         | Sign-in page and protected routes in the portal         | in-progress | —                                                            |
