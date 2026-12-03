@@ -1,7 +1,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { CircleAlert, CircleCheck, Info, Search, X } from "lucide-react";
-import { type ReactNode, useId, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  useId,
+  useRef,
+} from "react";
 
 import { buttonClassName } from "./button-styles";
 import type { ButtonVariant } from "./button-styles";
@@ -12,6 +18,7 @@ export function Button({
   busy = false,
   disabled = false,
   describedBy,
+  ariaLabel,
   variant = "primary",
   type = "button",
 }: {
@@ -20,6 +27,8 @@ export function Button({
   busy?: boolean;
   disabled?: boolean;
   describedBy?: string;
+  /** Replaces the visible text as the name, e.g. "Remover P0101" for a "Remover" button in a list. */
+  ariaLabel?: string;
   variant?: ButtonVariant;
   type?: "button" | "submit";
 }) {
@@ -29,6 +38,7 @@ export function Button({
       className={buttonClassName(variant)}
       disabled={busy || disabled}
       aria-describedby={describedBy}
+      aria-label={ariaLabel}
       aria-busy={busy}
       onClick={onClick}
     >
@@ -39,6 +49,7 @@ export function Button({
 
 export function Input({
   label,
+  labelDetail,
   error,
   leadingIcon,
   disabled,
@@ -50,8 +61,15 @@ export function Input({
   autoComplete,
   required,
   placeholder,
+  inputMode,
+  maxLength,
+  onKeyDown,
+  onBlur,
+  inputRef,
 }: {
   label: string;
+  /** Read only by assistive technology after the visible label, e.g. which line a field belongs to. */
+  labelDetail?: string;
   error?: string;
   leadingIcon?: "search";
   disabled?: boolean;
@@ -64,12 +82,25 @@ export function Input({
   autoComplete?: string;
   required?: boolean;
   placeholder?: string;
+  inputMode?: "numeric" | "search";
+  /** The most characters the field accepts, e.g. an API limit. */
+  maxLength?: number;
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  onBlur?: () => void;
+  /** To move the focus back to the field, e.g. after an action. */
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   const id = useId();
   return (
     <div className="grid gap-2">
       <label htmlFor={id} className="text-text-secondary text-sm font-semibold">
         {label}
+        {labelDetail && (
+          <>
+            {" "}
+            <span className="sr-only">{labelDetail}</span>
+          </>
+        )}
       </label>
       <div className="relative min-w-0">
         {leadingIcon && (
@@ -86,6 +117,11 @@ export function Input({
           autoComplete={autoComplete}
           required={required}
           placeholder={placeholder}
+          inputMode={inputMode}
+          maxLength={maxLength}
+          onKeyDown={onKeyDown}
+          onBlur={onBlur}
+          ref={inputRef}
           className={`rounded-control border-control-border bg-canvas-secondary duration-feedback min-h-11 w-full min-w-0 border py-2 pe-3 transition-colors ${leadingIcon ? "ps-10" : "ps-3"}`}
           aria-invalid={error ? true : undefined}
           disabled={disabled}
