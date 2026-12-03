@@ -9,6 +9,17 @@ import {
 import type { OrderItem } from "../types/order";
 import { PriceReview } from "./order-price-review";
 
+/** Fixed texts for rejections whose API text is not Portuguese (design decision 7). */
+const REJECTIONS = {
+  "invalid-product":
+    "Um produto do pedido não está mais disponível no ERP. Ajuste os itens e envie de novo.",
+  "invalid-items":
+    "O pedido precisa ter itens válidos e sem repetição. Ajuste os itens e envie de novo.",
+  "invalid-amount":
+    "O valor do pedido passou do máximo aceito. Ajuste os itens e envie de novo.",
+  rejected: "O pedido não foi aceito. Ajuste os itens e envie de novo.",
+} as const;
+
 /** The outcome of a submission that kept the order on the builder. */
 export function OrderSubmissionFeedback({
   submission,
@@ -46,12 +57,7 @@ export function OrderSubmissionFeedback({
   if (outcome.kind === "customer-inactive")
     return (
       <Alert>
-        <span className="block font-semibold">
-          {customerStatus
-            ? `Cliente ${customerStatus}: o pedido não foi enviado.`
-            : "Cliente não ativo: o pedido não foi enviado."}
-        </span>
-        <span className="mt-1 block">{outcome.detail}</span>
+        {`Cliente ${customerStatus ?? "não ativo"}: o pedido não foi enviado. O ERP só aceita pedidos de clientes ativos.`}
       </Alert>
     );
   if (outcome.kind === "erp-unavailable")
@@ -63,13 +69,8 @@ export function OrderSubmissionFeedback({
     );
   if (outcome.kind === "forbidden")
     return <Alert>Você não tem mais acesso a este cliente.</Alert>;
-  if (outcome.kind === "invalid-product")
-    return (
-      <Alert>
-        Um produto do pedido não está mais disponível no ERP. Ajuste os itens e
-        envie de novo.
-      </Alert>
-    );
+  if (outcome.kind in REJECTIONS)
+    return <Alert>{REJECTIONS[outcome.kind as keyof typeof REJECTIONS]}</Alert>;
   if (outcome.kind === "refused") return <Alert>{outcome.detail}</Alert>;
   if (outcome.kind === "error")
     return (
