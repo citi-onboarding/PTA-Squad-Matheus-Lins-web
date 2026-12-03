@@ -74,6 +74,8 @@ only a provisional page.
   - `Button` `ariaLabel`;
   - `formatRecifeTime`.
 
+- **Design system review (2026-12-03):** the limit block uses the warning variant of `Alert`, because DESIGN.md maps "Bloqueado por crédito" to warning and keeps credit restrictions apart from errors. The footer usage bar uses the 8 px `progress-track` height, like the side box.
+
 ## Resulting behavior
 
 - **Opening:**
@@ -234,6 +236,8 @@ P00017=7`, as on screen.
     recording at homologation.
   - No active customer in the portfolio has a zero available limit, so "Sem
     limite disponível" is covered by the route test only.
+
+- Design system review, 2026-12-03: Red `pnpm exec vitest run src/app/order-builder.test.tsx -t "credit restriction|8 px"` `Tests 2 failed | 57 skipped (59)`, both on the class assertion. Green `Tests 59 passed (59)`. `pnpm format:check` clean; `pnpm verify` `Tests 303 passed (303)`, `Totals: 6 passed, 0 failed (6 items)`; `pnpm test:coverage` `Tests 303 passed (303)`, `All files | 97.63 | 96.02 | 97.56 | 98.71` (a second run under load timed out in three unrelated tests of `auth-flow` and `router`); `pnpm build` exit 0; `pnpm test:e2e` `28 passed`. Checked against the real API at 390, 768, and 1280 px within and over the limit: no horizontal scrolling, no interactive target under 44 px, and the summary bar fixed below 1024 px only.
 
 ## Related artifacts
 
