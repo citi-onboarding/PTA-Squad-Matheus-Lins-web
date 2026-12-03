@@ -1,4 +1,5 @@
 import { Wallet } from "lucide-react";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 import { reais } from "@/shared/lib/brl";
@@ -161,10 +162,61 @@ export function Timeline({ entries }: { entries: Entry[] }) {
   );
 }
 
-export function MobileActionBar({ children }: { children: ReactNode }) {
+export function MobileActionBar({
+  children,
+  fixed = false,
+  label,
+}: {
+  children: ReactNode;
+  /**
+   * Fixed at the bottom of the screen below 1024 px, where the page has no side
+   * column (DESIGN.md: fixed only where specified). The page reserves bottom
+   * padding so the bar never covers content, and the bar sets the page's
+   * scroll padding to its height so it never covers the focus.
+   */
+  fixed?: boolean;
+  /** Names the bar as a region, for a fixed summary. */
+  label?: string;
+}) {
+  if (fixed) return <FixedActionBar label={label}>{children}</FixedActionBar>;
+
   return (
     <div className="border-divider flex flex-wrap items-center justify-end gap-3 border-t pt-4">
       {children}
     </div>
+  );
+}
+
+function FixedActionBar({
+  children,
+  label,
+}: {
+  children: ReactNode;
+  label?: string;
+}) {
+  const bar = useRef<HTMLElement>(null);
+  // Keyboard focus scrolls a control above the bar, not behind it (DESIGN.md:
+  // "avoid covering focus"). Hidden from 1024 px, the bar measures 0.
+  useEffect(() => {
+    const root = document.documentElement;
+    const reserve = () => {
+      root.style.scrollPaddingBottom = `calc(${bar.current?.offsetHeight ?? 0}px + 0.5rem)`;
+    };
+    reserve();
+    window.addEventListener("resize", reserve);
+    return () => {
+      window.removeEventListener("resize", reserve);
+      root.style.scrollPaddingBottom = "";
+    };
+  }, []);
+
+  return (
+    <section
+      ref={bar}
+      aria-label={label}
+      className="border-divider bg-canvas fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+    >
+      {children}
+    </section>
   );
 }
