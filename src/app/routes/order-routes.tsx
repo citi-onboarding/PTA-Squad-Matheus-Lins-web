@@ -27,7 +27,8 @@ export function OrderRoute() {
   const { data: user, token } = useSession();
   if (!user || !token) return null;
 
-  // An id that is not a whole number cannot be an order: no request.
-  if (!/^\d+$/.test(id)) return <OrderNotFoundPage />;
+  // Only a positive whole number can be an order (the API refuses 0): no
+  // request otherwise.
+  if (!/^[1-9]\d*$/.test(id)) return <OrderNotFoundPage />;
   return <OrderPage key={id} sessionKey={token} id={Number(id)} />;
 }

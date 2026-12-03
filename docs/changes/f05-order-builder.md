@@ -85,8 +85,8 @@ only a provisional page.
     permitidos.", "Você não tem acesso a este cliente", and "Cliente não
     encontrado".
   - For an order at `/pedidos/<id>`, 403 shows "Você não tem acesso a este
-    pedido" and 404 shows "Pedido não encontrado". `/pedidos/abc` shows "Pedido
-    não encontrado" without a request.
+    pedido" and 404 shows "Pedido não encontrado". `/pedidos/abc` and
+    `/pedidos/0` show "Pedido não encontrado" without a request.
   - Other failures show "Não foi possível abrir o pedido." or "Não foi possível
     carregar o pedido.", with "Tentar de novo".
   - An order no longer in draft shows "Este pedido não está mais em rascunho e
@@ -98,6 +98,7 @@ only a provisional page.
     the text typed now;
   - Enter adds the first result with quantity 1, also when pressed before the
     results arrive, clears the field, and keeps the focus;
+  - accepts at most 100 characters, the API limit;
   - shows "Buscando produtos…", "Nenhum produto ativo encontrado.", and "Não
     foi possível buscar produtos. Tente de novo."
 - **Items:**
@@ -118,7 +119,8 @@ only a provisional page.
     (`availableLimitCents − totalCents`); usage bar;
   - with no available limit, "Sem limite disponível" and a full bar;
   - beside the items from 1024 px. Below that, the "Resumo do pedido" footer
-    stays fixed with the total and the available limit.
+    stays fixed with the available limit, the total, the available after the
+    order (red when negative), and the usage bar.
 - **Over the limit:** "Passou R$ X do limite disponível" and "Envio indisponível:
   o total passou do limite disponível." A credit-blocked order opens with them,
   and its first change shows it as a draft again.
@@ -162,14 +164,14 @@ only a provisional page.
   style!". The full `pnpm format:check` reports CRLF in untouched files on this
   Windows checkout; CI on Linux is not affected.
 - `pnpm typecheck` and `pnpm lint`: clean.
-- `npx vitest run --maxWorkers=2`: 35 test files and 299 tests passed.
-  - `pnpm verify` with the default workers passed in the final run (299 tests).
+- `npx vitest run --maxWorkers=2`: 35 test files and 301 tests passed.
+  - `pnpm verify` with the default workers passed in the final run (301 tests).
     In two earlier runs it timed out in `commercial-workspace.test.tsx` (CW-02,
     a dynamic import in the first test of another feature), which passed 3
     times alone and in the 2-worker run.
 - `pnpm spec:validate` (`openspec validate --all --strict`): "Totals: 6 passed,
   0 failed". `pnpm skills:check`: passed.
-- `pnpm test:coverage --maxWorkers=2`: passed, 97.62% statements and 96.02%
+- `pnpm test:coverage --maxWorkers=2`: passed, 97.63% statements and 96.02%
   branches.
   - Every `order-draft` file is fully covered.
   - `order-routes.tsx` is at 83.33%: only the `return null` while the session
@@ -264,6 +266,11 @@ From a customer record, select Novo pedido, or open `/pedidos/<id>` to resume a
 draft.
 
 ## Implementation notes
+
+- PR #9 review (2026-12-02): the phone footer now carries the whole summary the
+  scope asks for (it showed only the total and the limit), `/pedidos/0` is
+  treated as not found, and the search keeps at most 100 characters. A manual
+  10-item timing by a person is still to be recorded.
 
 - The send button and its states come in the next task ("Envio do pedido na
   tela"). Decided on 2026-12-02: this task shows only the over-limit notice.

@@ -33,6 +33,8 @@ export function ProductSearch({
         type="search"
         leadingIcon="search"
         hint="Digite o código ou a descrição. Enter adiciona o primeiro."
+        // The API refuses a term above 100 characters.
+        maxLength={100}
         value={search.text}
         onChange={search.changeText}
         inputRef={field}

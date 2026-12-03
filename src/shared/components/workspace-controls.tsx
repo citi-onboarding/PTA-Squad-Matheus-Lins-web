@@ -62,6 +62,7 @@ export function Input({
   required,
   placeholder,
   inputMode,
+  maxLength,
   onKeyDown,
   onBlur,
   inputRef,
@@ -82,6 +83,8 @@ export function Input({
   required?: boolean;
   placeholder?: string;
   inputMode?: "numeric" | "search";
+  /** The most characters the field accepts, e.g. an API limit. */
+  maxLength?: number;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   onBlur?: () => void;
   /** To move the focus back to the field, e.g. after an action. */
@@ -115,6 +118,7 @@ export function Input({
           required={required}
           placeholder={placeholder}
           inputMode={inputMode}
+          maxLength={maxLength}
           onKeyDown={onKeyDown}
           onBlur={onBlur}
           ref={inputRef}
