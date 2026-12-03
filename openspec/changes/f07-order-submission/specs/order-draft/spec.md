@@ -54,7 +54,9 @@ When the API blocks the submission, the screen SHALL keep the seller on the
 order and explain the block in Portuguese:
 
 - credit: the available limit, the total, and how much it exceeds the limit;
-- customer not active: the customer status and the reason;
+- customer not active: "Cliente [status]: o pedido não foi enviado. O ERP só
+  aceita pedidos de clientes ativos.", where the status is the customer's, such
+  as "Bloqueado";
 - ERP unavailable: that the ERP could not confirm the order now, with the total.
 
 When the API reports that the seller no longer has access to the customer, the
@@ -70,7 +72,7 @@ screen SHALL show "Você não tem mais acesso a este cliente.".
 
 - **GIVEN** the customer is no longer active
 - **WHEN** the seller sends the order
-- **THEN** the screen shows the customer status and the reason, and nothing is sent
+- **THEN** the screen shows "Cliente Bloqueado: o pedido não foi enviado. O ERP só aceita pedidos de clientes ativos." and nothing is sent
 
 #### Scenario: ERP cannot confirm the order
 
@@ -87,7 +89,10 @@ screen SHALL show "Você não tem mais acesso a este cliente.".
 ### Requirement: A definitive refusal returns to building
 
 When the ERP definitively refuses the order, the screen SHALL show the reason
-in Portuguese and return to building the order, which is editable again.
+the API gives for the refusal, which is in Portuguese, and return to building
+the order, which is editable again. When the API rejects the order contents for
+another reason, the screen SHALL show a fixed Portuguese text and MUST NOT show
+the API text, which is not in Portuguese.
 
 #### Scenario: ERP refuses the order
 
@@ -100,6 +105,13 @@ in Portuguese and return to building the order, which is editable again.
 - **GIVEN** an order with a product that the ERP no longer offers
 - **WHEN** the seller sends it
 - **THEN** the screen shows "Um produto do pedido não está mais disponível no ERP. Ajuste os itens e envie de novo." and the order items stay editable
+
+#### Scenario: Invalid items or amount
+
+- **GIVEN** an order whose items or amount the API rejects
+- **WHEN** the seller sends it
+- **THEN** the screen shows, for invalid items, "O pedido precisa ter itens válidos e sem repetição. Ajuste os itens e envie de novo.", for an amount out of range, "O valor do pedido passou do máximo aceito. Ajuste os itens e envie de novo.", and for any other rejection, "O pedido não foi aceito. Ajuste os itens e envie de novo."
+- **AND** the order items stay editable
 
 ### Requirement: A submission error offers Tentar de novo
 

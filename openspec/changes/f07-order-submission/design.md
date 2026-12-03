@@ -45,16 +45,19 @@ rebuilding an uncertain order (RN-07).
    "Tentar de novo" and adds the warning; no "novo pedido" action is offered.
 4. **Customer status comes from the order's customer.** The 422
    `CUSTOMER_NOT_ACTIVE` carries no status, so the screen shows the customer
-   status already loaded with the order plus the API `detail`.
+   status already loaded with the order and a fixed Portuguese reason. Agreed
+   with the requester on 2026-12-03.
    - Rejected: asking the backend for a new field; it widens the contract for a
      label the screen already has. To confirm with the task owner.
 5. **403 shows "Você não tem mais acesso a este cliente."** It is rare
    (portfolio reassignment) and needs no navigation.
 6. **Credit block keeps the F05 behavior.** The order stays on screen with the
    credit block shown, and the seller adjusts the items.
-7. **`INVALID_PRODUCT` uses a fixed Portuguese text.** The API `detail` for it
-   is English; other refusals display the API `detail`, which the backend
-   guarantees in Portuguese.
+7. **Only `ERP_REFUSED` shows the API `detail`.** The backend writes it in
+   Portuguese for the seller. Every other 422 `detail` (`CUSTOMER_NOT_ACTIVE`,
+   `INVALID_PRODUCT`, `INVALID_ITEMS`, `INVALID_AMOUNTS`) is English, found in
+   the manual check of 2026-12-03, so each gets a fixed Portuguese text, and an
+   unknown code gets a generic one.
 8. **Success returns to the customer record** until the F09 order detail exists.
 
 ## Risks / Trade-offs
