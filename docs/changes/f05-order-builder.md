@@ -252,6 +252,11 @@ P00017=7`, as on screen.
     each change, sequenced saves, per-line resets, fixed footer below 1024 px)
     are reversible and recorded in `design.md`.
 - Backend: PR #13 (`f05-order-draft`), PR #12 (`f06-credit-guard`).
+- Rendered evidence (synthetic data, production build): [390 px within the
+  limit](assets/f05-order-builder/order-390-within-limit.png), [390 px over the
+  limit with the fixed footer](assets/f05-order-builder/order-390-over-limit.png),
+  and [1280 px over the limit with the side
+  box](assets/f05-order-builder/order-1280-over-limit.png).
 
 ## Usage
 
