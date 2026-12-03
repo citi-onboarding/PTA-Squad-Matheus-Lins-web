@@ -80,11 +80,16 @@ function ResultsTable({ customers, showSeller }: ResultsProps) {
         </thead>
         <tbody className="divide-divider divide-y">
           {customers.map((customer) => (
-            <tr key={customer.code} className="hover:bg-surface-interactive">
+            // The name link covers the whole row (::after), so a click on any
+            // cell opens the record while the row keeps one link (design D1).
+            <tr
+              key={customer.code}
+              className="hover:bg-surface-interactive relative"
+            >
               <td className="px-4 py-3">
                 <Link
                   to={recordPath(customer)}
-                  className="text-text-accent font-semibold wrap-anywhere underline-offset-2 hover:underline"
+                  className="text-text-accent font-semibold wrap-anywhere underline-offset-2 after:absolute after:inset-0 hover:underline"
                 >
                   {customer.legalName}
                 </Link>
