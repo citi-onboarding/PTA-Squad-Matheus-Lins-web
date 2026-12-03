@@ -233,6 +233,8 @@ test.describe("F05 / F06 new order screen across widths", () => {
     }
     await expect(footer.getByText("Total do pedido")).toBeVisible();
     await expect(footer.getByText("Limite disponível")).toBeVisible();
+    await expect(footer.getByText("Disponível após o pedido")).toBeVisible();
+    await expect(footer.getByRole("progressbar")).toBeVisible();
   });
 
   test("keeps every focused control above the fixed footer at 390 px", async ({

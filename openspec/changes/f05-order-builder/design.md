@@ -160,8 +160,12 @@ a product the seller did not see.
 
 From 1024 px the limit box sits in a right column next to the items, as on the
 customer record. Below 1024 px the full box follows the items, and a fixed
-footer shows "Total do pedido" and "Limite disponível" (the task's "barra fixa
-no rodapé").
+footer carries the task's whole summary ("barra fixa no rodapé com limite
+disponível, total e disponível após o pedido, com barra de uso"): the available
+limit, the total, the available after the order (in the error color when
+negative), and a thin usage bar, so the block stays visible while the seller
+edits lines further down. The first version showed only the total and the limit;
+the PR #9 review pointed out the gap against the scope.
 
 `MobileActionBar` gains a `fixed` option: fixed at the bottom, with the safe
 area, hidden from 1024 px. The page reserves bottom padding so the footer never

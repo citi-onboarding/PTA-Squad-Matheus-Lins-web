@@ -46,3 +46,10 @@
 - [x] 6.12 Spec, Red, and Green: an Enter that waits is dropped when the seller leaves the screen
 - [x] 6.13 Spec, Red, and Green: changes and the open fail at once when offline, and the fixed footer never covers the focus; move the search hook to hooks/
 - [x] 6.14 Rerun the gates and update the change summary (review rounds stopped after eight; each finding was confirmed by a failing test first)
+
+## 7. PR #9 review fixes
+
+- [x] 7.1 Spec: the full limit summary in the phone footer, `/pedidos/0` as not found, and the 100-character search limit; run `openspec validate --strict`
+- [x] 7.2 Red: tests for the three scenarios
+- [x] 7.3 Green: implement them
+- [ ] 7.4 Gates, change summary, and the corrected Red evidence in the PR description

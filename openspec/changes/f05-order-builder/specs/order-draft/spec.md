@@ -27,8 +27,8 @@ refuses, the page SHALL explain why:
 An order that is no longer DRAFT or CREDIT_BLOCKED SHALL be shown as not
 editable. Opening an order at `/pedidos/<id>` that the API answers 403 or 404
 SHALL show "Você não tem acesso a este pedido" or "Pedido não encontrado". An
-address `/pedidos/<id>` whose id is not a whole number SHALL show "Pedido não
-encontrado" without asking the API.
+address `/pedidos/<id>` whose id is not a positive whole number (for example
+`abc` or `0`) SHALL show "Pedido não encontrado" without asking the API.
 
 When opening fails for another reason, such as a server error or the network,
 the page SHALL show "Não foi possível abrir o pedido." for a customer, or "Não
@@ -92,7 +92,7 @@ the API again.
 
 #### Scenario: Address that is not an order
 
-- **WHEN** a seller opens `/pedidos/abc`
+- **WHEN** a seller opens `/pedidos/abc` or `/pedidos/0`
 - **THEN** the page shows "Pedido não encontrado" and no order is requested from the API
 
 ### Requirement: The screen shows when the draft was saved
@@ -111,7 +111,8 @@ America/Recife.
 
 The product search SHALL show only the active products the API returns, each
 with code, description, unit, and price in reais. Pressing Enter in the search
-SHALL add the first result with quantity 1. Each result SHALL also offer its own
+SHALL add the first result with quantity 1. The search SHALL accept at most 100
+characters, the limit of the API. Each result SHALL also offer its own
 add action. After an add, the search SHALL clear and keep the focus. When
 nothing matches, the screen SHALL show "Nenhum produto ativo encontrado." While
 the search runs, the screen SHALL show "Buscando produtos…". When the search
@@ -153,6 +154,11 @@ SHALL also be dropped when the seller leaves the screen first.
 
 - **WHEN** the seller types "cabo", presses Enter, and leaves the screen before the results of "cabo" arrive
 - **THEN** no product is added to the order
+
+#### Scenario: Search text longer than the API accepts
+
+- **WHEN** the seller types 101 characters in the search
+- **THEN** the search keeps the first 100
 
 #### Scenario: Nothing found
 
@@ -253,9 +259,10 @@ order answered by the API; the available after the order is the available limit
 minus the total, and the bar shows the total as a share of the available limit.
 When the available limit is zero or less, the screen SHALL show "Sem limite
 disponível" instead of a share, with the bar full. The screen MUST NOT ask the
-ERP for any of them (RN-14). On a 390 px screen, the total and the available
-limit SHALL stay fixed in the footer while the page scrolls. On wide screens they
-SHALL sit beside the items.
+ERP for any of them (RN-14). Below 1024 px, a footer fixed while the page
+scrolls SHALL show the available limit, the total, the available after the order
+(highlighted when negative), and the usage bar. On wide screens the limit box
+SHALL sit beside the items instead.
 
 #### Scenario: Limit box values
 
@@ -269,8 +276,8 @@ SHALL sit beside the items.
 
 #### Scenario: Footer on a phone
 
-- **WHEN** a seller scrolls an order with many items at 390 px
-- **THEN** the total and the available limit stay visible at the bottom of the screen
+- **WHEN** a seller scrolls an order with many items at 390 px, with total R$ 2.802,00 and available limit R$ 2.500,00
+- **THEN** the footer stays at the bottom of the screen with "Limite disponível" R$ 2.500,00, "Total do pedido" R$ 2.802,00, "Disponível após o pedido" -R$ 302,00 highlighted, and the usage bar
 
 ### Requirement: An order above the limit is blocked on the screen
 

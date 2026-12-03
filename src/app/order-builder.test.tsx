@@ -441,14 +441,17 @@ describe(
       expect(await screen.findByText(message)).toBeInTheDocument();
     });
 
-    it("shows an address that is not an order as not found without asking the API", async () => {
-      renderPortal("/pedidos/abc");
+    it.each(["abc", "0"])(
+      "shows /pedidos/%s as not found without asking the API",
+      async (id) => {
+        renderPortal(`/pedidos/${id}`);
 
-      expect(
-        await screen.findByText("Pedido não encontrado"),
-      ).toBeInTheDocument();
-      expect(orderReads).toBe(0);
-    });
+        expect(
+          await screen.findByText("Pedido não encontrado"),
+        ).toBeInTheDocument();
+        expect(orderReads).toBe(0);
+      },
+    );
 
     it("shows the customer name loading and then unavailable, keeping the order usable", async () => {
       server.use(
@@ -654,6 +657,16 @@ describe("F05 / US-005 / RN-04 product search", { timeout: 15_000 }, () => {
     await new Promise((resolve) => setTimeout(resolve, 800));
 
     expect(itemCalls).toEqual([]);
+  });
+
+  it("keeps at most 100 characters in the search, the limit of the API", async () => {
+    const { user } = await openOrder();
+    const search = screen.getByRole("searchbox", { name: "Adicionar produto" });
+
+    await user.click(search);
+    await user.paste("a".repeat(101));
+
+    expect(search).toHaveValue("a".repeat(100));
   });
 
   it("says when no active product matches", async () => {
@@ -949,12 +962,22 @@ describe("F05 / US-005 / RN-01 total and limit", { timeout: 15_000 }, () => {
     );
   });
 
-  it("keeps the total and the available limit in the footer summary", async () => {
-    await openOrder([{ productCode: "P0101", quantity: 10 }]);
+  it("keeps the whole limit summary in the footer, with a negative available highlighted", async () => {
+    await openOrder([{ productCode: "P0101", quantity: 15 }]);
 
-    const footer = screen.getByRole("region", { name: "Resumo do pedido" });
-    expect(within(footer).getByText(money(189_900))).toBeInTheDocument();
-    expect(within(footer).getByText(money(250_000))).toBeInTheDocument();
+    const footer = within(
+      screen.getByRole("region", { name: "Resumo do pedido" }),
+    );
+    expect(footer.getByText("Limite disponível")).toBeInTheDocument();
+    expect(footer.getByText(money(250_000))).toBeInTheDocument();
+    expect(footer.getByText("Total do pedido")).toBeInTheDocument();
+    expect(footer.getByText(money(284_850))).toBeInTheDocument();
+    expect(footer.getByText("Disponível após o pedido")).toBeInTheDocument();
+    expect(footer.getByText(money(-34_850))).toHaveClass("text-error");
+    expect(footer.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+    );
   });
 
   it("says there is no available limit and fills the bar", async () => {
