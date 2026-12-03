@@ -1,0 +1,252 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
+
+// The e2e server serves only the built portal, so the API is answered here
+// with the backend contracts (auth, sync status, orders) of F09.
+const TOKEN = "e2e-session-token";
+const seller = {
+  id: 1,
+  name: "Patrícia Lins",
+  email: "patricia.lins@distrilux.test",
+  role: "SELLER",
+};
+const synced = {
+  lastSuccessAt: "2026-12-02T15:00:00.000Z",
+  lastAttemptAt: "2026-12-02T15:00:00.000Z",
+  lastResult: "SUCCESS",
+};
+const marina = { id: 3, name: "Marina Costa" };
+const patricia = { id: 1, name: "Patrícia Lins" };
+
+const orders = [
+  {
+    id: 9,
+    customerCode: "C0016",
+    customerName: "Instaladora Garanhuns Comércio de Materiais Elétricos Ltda",
+    createdAt: "2026-12-03T13:00:00.000Z",
+    totalCents: 123_456_789,
+    status: "SUBMIT_ERROR",
+    erpOrderNumber: null,
+    source: "PORTAL",
+    createdBy: patricia,
+  },
+  {
+    id: 8,
+    customerCode: "C0016",
+    customerName: "Instaladora Garanhuns Comércio de Materiais Elétricos Ltda",
+    createdAt: "2026-12-02T13:00:00.000Z",
+    totalCents: 2_500_000,
+    status: "CREDIT_BLOCKED",
+    erpOrderNumber: null,
+    source: "PORTAL",
+    createdBy: marina,
+  },
+  {
+    id: 7,
+    customerCode: "C0025",
+    customerName: "Eletro Recife Ltda",
+    createdAt: "2026-12-01T13:00:00.000Z",
+    totalCents: 150_000,
+    status: "SENT_TO_ERP",
+    erpOrderNumber: 98_123,
+    source: "PDF",
+    createdBy: patricia,
+  },
+];
+
+/** A fictional customer record of Patrícia's portfolio (F04 contract). */
+const record = {
+  code: "C0016",
+  legalName: "Instaladora Garanhuns Comércio de Materiais Elétricos Ltda",
+  cnpj: "46042350000111",
+  city: "Garanhuns",
+  state: "PE",
+  sellerCode: "Patrícia Lins",
+  status: "ACTIVE",
+  availableLimitCents: 250_000,
+  segment: "Instaladora",
+  registeredAt: "2021-12-20T03:00:00.000Z",
+  creditLimitCents: 1_000_000,
+  openAmountCents: 500_000,
+  overdueAmountCents: 0,
+  overdueReceivables: [],
+};
+
+const cors = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, content-type, accept",
+  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
+};
+
+async function answer(route: Route, status: number, body?: unknown) {
+  await route.fulfill({
+    status,
+    headers: { ...cors, "content-type": "application/json" },
+    body: body === undefined ? "" : JSON.stringify(body),
+  });
+}
+
+async function simulateApi(page: Page) {
+  await page.addInitScript((token) => {
+    sessionStorage.setItem("distrilux.session-token", token);
+  }, TOKEN);
+  await page.route(
+    /localhost:3001\/(auth|sync|orders|customers)/,
+    async (route) => {
+      const request = route.request();
+      if (request.method() === "OPTIONS") return answer(route, 204);
+      if (request.headers()["authorization"] !== `Bearer ${TOKEN}`)
+        return answer(route, 401, { status: 401 });
+      const path = new URL(request.url()).pathname;
+      if (path === "/auth/me") return answer(route, 200, seller);
+      if (path === "/sync/status")
+        return answer(route, 200, {
+          customers: synced,
+          products: synced,
+          receivables: synced,
+        });
+      if (path === "/orders") {
+        const code = new URL(request.url()).searchParams.get("customerCode");
+        return answer(route, 200, {
+          items: code
+            ? orders.filter((order) => order.customerCode === code)
+            : orders,
+        });
+      }
+      if (path === "/customers/C0016") return answer(route, 200, record);
+      if (path === "/orders/8")
+        return answer(route, 200, {
+          ...orders[1],
+          items: [
+            {
+              productCode: "P0101",
+              description: "Cabo flexível 2,5 mm",
+              unit: "RL",
+              quantity: 3,
+              unitPriceCents: 18_990,
+              subtotalCents: 56_970,
+            },
+          ],
+          availableLimitCents: 250_000,
+          excessCents: 0,
+          updatedAt: "2026-12-02T13:05:00.000Z",
+          canEdit: false,
+        });
+      if (path === "/orders/8/history")
+        return answer(route, 200, {
+          items: [
+            {
+              from: null,
+              to: "DRAFT",
+              at: "2026-12-02T13:00:00.000Z",
+              user: marina,
+              note: null,
+            },
+            {
+              from: "DRAFT",
+              to: "CREDIT_BLOCKED",
+              at: "2026-12-02T13:05:00.000Z",
+              user: null,
+              note: "Limite insuficiente.",
+            },
+          ],
+        });
+      return answer(route, 404, { status: 404 });
+    },
+  );
+}
+
+async function expectAccessible(page: Page) {
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(result.violations).toEqual([]);
+}
+
+async function expectNoHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+test.describe("F09 / US-009 Meus pedidos and the order detail across widths", () => {
+  for (const width of [390, 768, 1280]) {
+    test(`fits at ${width} px and opens a detail with the keyboard`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await simulateApi(page);
+      await page.goto("/pedidos");
+
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Meus pedidos" }),
+      ).toBeVisible();
+      // The status filter also has an "Erro de envio" option: check the order shown.
+      await expect(
+        page.getByText("Erro de envio").locator("visible=true").first(),
+      ).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+
+      for (const target of [
+        page.getByRole("searchbox", { name: "Buscar por cliente" }),
+        page.getByRole("combobox", { name: "Status" }),
+        page
+          .getByRole("link", { name: "Ver pedido #8" })
+          .locator("visible=true"),
+      ]) {
+        const box = await target.boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      }
+
+      const open = page
+        .getByRole("link", { name: "Ver pedido #8" })
+        .locator("visible=true");
+      await open.focus();
+      await page.keyboard.press("Enter");
+
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Pedido #8" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("list", { name: "Histórico do pedido" }),
+      ).toContainText("Limite insuficiente.");
+      await expect(
+        page.getByRole("link", { name: "Continuar montando" }),
+      ).toHaveCount(0);
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+    });
+  }
+});
+
+test.describe("F09 / US-009 the customer's portal orders across widths", () => {
+  for (const width of [390, 768, 1280]) {
+    test(`fits the record block at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await simulateApi(page);
+      await page.goto("/clientes/C0016");
+
+      const block = page.getByRole("region", {
+        name: "Pedidos deste cliente no portal",
+      });
+      await expect(
+        block.getByText("Marina Costa").locator("visible=true").first(),
+      ).toBeVisible();
+      const overflow = await block.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+
+      const open = block
+        .getByRole("link", { name: "Ver pedido #8" })
+        .locator("visible=true");
+      const box = await open.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    });
+  }
+});

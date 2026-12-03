@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                         | Title                                                              | Status      | Related ADRs                                                 |
 | ------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
+| [f09-order-tracking](f09-order-tracking.md)       | Meus pedidos, the order detail, and the customer's portal orders   | in-progress | —                                                            |
 | [f05-order-builder](f05-order-builder.md)         | Build an order on the new order screen with the credit limit block | in-progress | —                                                            |
 | [fix-stale-session-401](fix-stale-session-401.md) | A late 401 must not end a newer session                            | in-progress | —                                                            |
 | [f04-customer-portal](f04-customer-portal.md)     | Portal structure and customer search and record screens            | in-progress | [0002](../adr/0002-spacing-tokens-outside-tailwind-theme.md) |

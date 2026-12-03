@@ -4,6 +4,7 @@ import { useSession } from "@/features/auth/hooks/use-session";
 import { canAccess } from "@/features/auth/lib/role-access";
 import { CustomerRecordPage } from "@/features/customer-lookup/components/customer-record-page";
 import { CustomerSearchPage } from "@/features/customer-lookup/components/customer-search-page";
+import { CustomerOrdersBlock } from "@/features/order-tracking/components/customer-orders-block";
 
 // Both routes render inside RequireRole, so the session is loaded. The session
 // token keys the customer cache: each sign-in starts with fresh customer data,
@@ -29,7 +30,10 @@ export function CustomerSearchRoute() {
   );
 }
 
-/** `/clientes/:code`: Novo pedido only for roles allowed on the new-order page. */
+/**
+ * `/clientes/:code`: Novo pedido only for roles allowed on the new-order page;
+ * the portal orders block only for roles allowed on Meus pedidos (F09).
+ */
 export function CustomerRecordRoute() {
   const { code = "" } = useParams();
   const { data: user, token } = useSession();
@@ -40,6 +44,11 @@ export function CustomerRecordRoute() {
       sessionKey={token}
       code={code}
       canOrder={canAccess(user.role, "new-order")}
+      orders={
+        canAccess(user.role, "orders") && (
+          <CustomerOrdersBlock sessionKey={token} customerCode={code} />
+        )
+      }
     />
   );
 }

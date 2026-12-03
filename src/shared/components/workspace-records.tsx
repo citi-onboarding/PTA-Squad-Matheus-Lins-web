@@ -220,3 +220,150 @@ function FixedActionBar({
     </section>
   );
 }
+
+/** One column of a `DataTable`: its header and how a row fills its cell. */
+export type DataColumn<T> = {
+  key: string;
+  header: string;
+  cell: (row: T) => ReactNode;
+  /** Right-aligned with tabular numbers (amounts, counts). */
+  numeric?: boolean;
+};
+
+/** Where a `DataTable` turns from cards into a table: 768 px or 1024 px. */
+const tableBreakpoints = {
+  md: { table: "hidden w-full md:table", cards: "grid gap-3 md:hidden" },
+  lg: { table: "hidden w-full lg:table", cards: "grid gap-3 lg:hidden" },
+};
+
+/**
+ * Responsive table/list (DESIGN.md): a semantic table from 768 px, or from
+ * 1024 px for tables too wide for a tablet, labelled cards below, keeping
+ * every field and the row action.
+ */
+export function DataTable<T>({
+  caption,
+  columns,
+  rows,
+  rowKey,
+  rowAction,
+  tableFrom = "md",
+}: {
+  caption: string;
+  columns: DataColumn<T>[];
+  rows: T[];
+  rowKey: (row: T) => string | number;
+  rowAction?: (row: T) => ReactNode;
+  /** The width from which the table replaces the cards. */
+  tableFrom?: keyof typeof tableBreakpoints;
+}) {
+  const breakpoint = tableBreakpoints[tableFrom];
+  const align = (numeric?: boolean) =>
+    numeric ? "text-right tabular-nums" : "text-left";
+  return (
+    <>
+      <table className={breakpoint.table}>
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th
+                key={column.key}
+                scope="col"
+                className={`text-text-secondary px-2 pb-2 text-sm font-medium ${align(column.numeric)}`}
+              >
+                {column.header}
+              </th>
+            ))}
+            {rowAction && (
+              <th scope="col" className="sr-only">
+                Ações
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={rowKey(row)} className="border-divider border-t">
+              {columns.map((column) => (
+                <td
+                  key={column.key}
+                  className={`px-2 py-3 align-top break-words ${align(column.numeric)}`}
+                >
+                  <span className={align(column.numeric)}>
+                    {column.cell(row)}
+                  </span>
+                </td>
+              ))}
+              {rowAction && (
+                <td className="px-2 py-1.5 text-right align-top">
+                  {rowAction(row)}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul aria-label={caption} className={breakpoint.cards}>
+        {rows.map((row) => (
+          <li
+            key={rowKey(row)}
+            className="rounded-control border-divider bg-canvas-secondary grid min-w-0 gap-3 border p-3"
+          >
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+              {columns.map((column) => (
+                <div key={column.key} className="contents">
+                  <dt className="text-text-secondary text-sm">
+                    {column.header}
+                  </dt>
+                  <dd
+                    className={`min-w-0 break-words ${column.numeric ? "tabular-nums" : ""}`}
+                  >
+                    {column.cell(row)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {rowAction?.(row)}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** One status change in a `StatusTimeline`. */
+export type TimelineEntry = {
+  key: string;
+  title: string;
+  timestamp: string;
+  actor: string;
+  note?: string | null;
+};
+
+/**
+ * Status timeline (DESIGN.md): chronological changes with explicit labels,
+ * timestamps, who changed them, and notes; never color alone.
+ */
+export function StatusTimeline({
+  label,
+  entries,
+}: {
+  label: string;
+  entries: TimelineEntry[];
+}) {
+  return (
+    <ol aria-label={label} className="divide-divider grid divide-y">
+      {entries.map(({ key, title, timestamp, actor, note }) => (
+        <li key={key} className="grid min-w-0 gap-1 py-3">
+          <p className="font-semibold break-words">{title}</p>
+          <p className="text-text-secondary flex flex-wrap gap-x-2 text-sm">
+            <span className="tabular-nums">{timestamp}</span>
+            <span>por {actor}</span>
+          </p>
+          {note && <p className="text-sm break-words">{note}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
