@@ -41,6 +41,7 @@ On a wide screen the results table highlighted the whole row on hover, but only 
 - `pnpm test:coverage`: `Tests 211 passed (211)`; `All files | 97.33 | 95.53 | 97.32 | 98.47`.
 - `pnpm build`: exit 0.
 - `pnpm test:e2e`: `23 passed`.
+- After merging `main` with `f05-order-builder` (PR #9): `pnpm format:check` clean; `pnpm verify` `Tests 303 passed (303)`, `Totals: 7 passed, 0 failed (7 items)`; `pnpm test:coverage` `All files | 97.63 | 96.02 | 97.56 | 98.71`; `pnpm build` exit 0; `pnpm test:e2e` `29 passed`.
 
 ## Related artifacts
 
