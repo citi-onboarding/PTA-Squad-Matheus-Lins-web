@@ -343,17 +343,26 @@ describe("F07 / US-007 blocked submission", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the customer status and the reason and sends nothing else", async () => {
+  it("shows the customer status and the reason in Portuguese and sends nothing else", async () => {
     customerStatus = "BLOCKED";
     answers.push(
-      problem(422, "CUSTOMER_NOT_ACTIVE", { reason: "CUSTOMER_NOT_ACTIVE" }),
+      problem(422, "CUSTOMER_NOT_ACTIVE", {
+        reason: "CUSTOMER_NOT_ACTIVE",
+        detail: "The customer is not active.",
+      }),
     );
     const { user } = await openOrder();
 
     await user.click(sendButton());
 
-    const alert = await screen.findByText("Detalhe da API.");
-    expect(alert.closest("[role=alert]")).toHaveTextContent("Bloqueado");
+    expect(
+      await screen.findByText(
+        "Cliente Bloqueado: o pedido não foi enviado. O ERP só aceita pedidos de clientes ativos.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/The customer is not active/),
+    ).not.toBeInTheDocument();
     expect(submitBodies).toHaveLength(1);
   });
 
@@ -492,4 +501,36 @@ describe("F07 / RN-07 submission error and stuck order", () => {
     expectNoRebuild();
     expect(submitBodies).toHaveLength(1);
   });
+
+  it.each([
+    [
+      "INVALID_ITEMS",
+      "The order must contain valid distinct items.",
+      "O pedido precisa ter itens válidos e sem repetição. Ajuste os itens e envie de novo.",
+    ],
+    [
+      "INVALID_AMOUNTS",
+      "The order amount exceeds the supported range.",
+      "O valor do pedido passou do máximo aceito. Ajuste os itens e envie de novo.",
+    ],
+    [
+      "SOMETHING_NEW",
+      "Something the screen does not know.",
+      "O pedido não foi aceito. Ajuste os itens e envie de novo.",
+    ],
+  ])(
+    "shows a Portuguese text for %s, never the API text",
+    async (code, detail, text) => {
+      answers.push(problem(422, code, { detail }));
+      const { user } = await openOrder();
+
+      await user.click(sendButton());
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(screen.queryByText(detail)).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("textbox", { name: "Quantidade de P0101" }),
+      ).toBeEnabled();
+    },
+  );
 });

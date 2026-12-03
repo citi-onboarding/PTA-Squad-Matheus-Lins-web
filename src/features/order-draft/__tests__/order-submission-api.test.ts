@@ -132,7 +132,7 @@ describe("F07 / US-007 submission outcome", () => {
     [
       422,
       problem(422, "CUSTOMER_NOT_ACTIVE", { reason: "CUSTOMER_NOT_ACTIVE" }),
-      { kind: "customer-inactive", detail: "Detalhe da API." },
+      { kind: "customer-inactive" },
     ],
     [
       422,
@@ -145,6 +145,9 @@ describe("F07 / US-007 submission outcome", () => {
       { kind: "erp-unavailable" },
     ],
     [422, problem(422, "INVALID_PRODUCT"), { kind: "invalid-product" }],
+    [422, problem(422, "INVALID_ITEMS"), { kind: "invalid-items" }],
+    [422, problem(422, "INVALID_AMOUNTS"), { kind: "invalid-amount" }],
+    [422, problem(422, "SOMETHING_NEW"), { kind: "rejected" }],
     [
       422,
       problem(422, "ERP_REFUSED"),
