@@ -6,7 +6,7 @@ export function OrderLimitBlock({ excessCents }: { excessCents: number }) {
   if (excessCents <= 0) return null;
 
   return (
-    <Alert>
+    <Alert tone="warning">
       <span className="font-semibold">
         {`Passou ${reais(excessCents)} do limite disponível`}
       </span>

@@ -53,3 +53,9 @@
 - [x] 7.2 Red: tests for the three scenarios
 - [x] 7.3 Green: implement them
 - [x] 7.4 Gates, change summary, and the corrected Red evidence in the PR description
+
+## 8. Design system review (2026-12-03)
+
+- [x] 8.1 Red: the limit block uses the warning variant (DESIGN.md maps "Bloqueado por crédito" to warning, separate from errors), and every usage bar uses the 8 px `progress-track` height; both tests fail on the error tone and the 6 px footer bar
+- [x] 8.2 Green: `OrderLimitBlock` uses `Alert tone="warning"` and `OrderSummaryBar` uses `h-2`
+- [x] 8.3 Gates and change summary

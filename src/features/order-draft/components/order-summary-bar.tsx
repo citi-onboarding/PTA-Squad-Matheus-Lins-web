@@ -36,7 +36,7 @@ export function OrderSummaryBar({ order }: { order: OrderDetail }) {
           ))}
         </dl>
         {/* CreditProgress caps the bar at 100; the box shows the real share. */}
-        <CreditProgress percent={usagePercent(order)} className="h-1.5" />
+        <CreditProgress percent={usagePercent(order)} className="h-2" />
       </div>
     </MobileActionBar>
   );

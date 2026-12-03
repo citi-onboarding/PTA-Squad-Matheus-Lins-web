@@ -1009,6 +1009,22 @@ describe("F06 / US-006 / RN-03 limit block", { timeout: 15_000 }, () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the block as a credit restriction, not an error (DESIGN.md: Bloqueado por crédito → warning)", async () => {
+    await openOrder([{ productCode: "P0101", quantity: 15 }]);
+
+    const block = screen
+      .getByText(`Passou ${money(34_850)} do limite disponível`)
+      .closest('[role="status"]');
+    expect(block).toHaveClass("bg-warning-surface", "text-warning");
+  });
+
+  it("draws the usage bars with the 8 px progress-track token", async () => {
+    await openOrder([{ productCode: "P0101", quantity: 3 }]);
+
+    for (const bar of screen.getAllByRole("progressbar"))
+      expect(bar).toHaveClass("h-2");
+  });
+
   it("clears the block when the total is back within the limit", async () => {
     const { user } = await openOrder([{ productCode: "P0101", quantity: 15 }]);
     expect(
