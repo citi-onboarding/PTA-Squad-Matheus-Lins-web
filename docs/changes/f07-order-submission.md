@@ -48,11 +48,14 @@ whose submission is uncertain (F07, US-007, RN-07, RN-12).
   new total; "Confirmar" resubmits with `confirmPrices: true` and the review ID.
 - Credit block: available limit, total, and "Passou R$ X do limite disponível";
   the order stays editable.
-- Customer not active: the customer status and the API reason; nothing sent.
+- Customer not active: "Cliente [status]: o pedido não foi enviado. O ERP só
+  aceita pedidos de clientes ativos."; nothing sent.
 - ERP unavailable: "O ERP não conseguiu conferir o pedido agora…".
 - 403: "Você não tem mais acesso a este cliente.".
-- Refusal: the API reason in Portuguese and the builder back; an unavailable
-  product shows a fixed Portuguese text.
+- Refusal by the ERP (`ERP_REFUSED`): the API reason, which is Portuguese, and
+  the builder back. Other rejections (`INVALID_PRODUCT`, `INVALID_ITEMS`,
+  `INVALID_AMOUNTS`, or an unknown code) show a fixed Portuguese text; their
+  English API text is never shown.
 - Submission error: "Não foi possível confirmar o envio ao ERP." with
   "Tentar de novo"; if the retry fails again, the stuck-order warning is added.
 - An order reopened in SUBMITTING is only read: "Enviando ao ERP…" and the
@@ -78,12 +81,16 @@ whose submission is uncertain (F07, US-007, RN-07, RN-12).
 
 ## Validations executed
 
-- `pnpm verify` — typecheck, lint, 334 tests, `spec:validate`, and
+- `pnpm verify` — typecheck, lint, 340 tests, `spec:validate`, and
   `skills:check` passed ("✓ 7 skills citi-* espelhadas", "✓ Skills
   descobríveis pelo Claude Code e pelo Codex").
-- `pnpm test:coverage` — 37 files, 334 tests passed; all files 97% statements,
-  94.88% branches, 97.11% functions, 98% lines.
+- `pnpm test:coverage` — 37 files, 340 tests passed; all files 97.02%
+  statements, 94.93% branches, 97.11% functions, 98.01% lines.
 - `pnpm build` — typecheck and `vite build` succeeded ("✓ built in 2.02s").
+- Manual check on 2026-12-03 against the local backend and the challenge ERP:
+  send, blocked customer, and 390 px passed; it found English API texts on
+  screen, fixed afterwards. Re-run after the fix: `vitest` 340 passed,
+  `playwright` F07 + F05 12 passed.
 - `pnpm test:e2e` — 35 passed, including the 6 new F07 width and axe tests.
 - `pnpm exec openspec validate f07-order-submission --strict` — "Change
   'f07-order-submission' is valid".
@@ -117,5 +124,7 @@ ao ERP".
   `referenciaPortal`) stays with the manager until the Sprint 3 task "Conferir
   no ERP o envio que ficou incerto".
 - The customer-not-active status comes from the order's customer read, because
-  the 422 carries no status (design decision 4, pending confirmation from the
-  task owner).
+  the 422 carries no status (design decision 4, agreed on 2026-12-03).
+- The backend writes most submission `detail` texts in English; only
+  `ERP_REFUSED` is Portuguese. Translating them in the backend would let the
+  screen show the API reason again.
