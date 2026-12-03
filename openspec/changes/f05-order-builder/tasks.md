@@ -52,4 +52,4 @@
 - [x] 7.1 Spec: the full limit summary in the phone footer, `/pedidos/0` as not found, and the 100-character search limit; run `openspec validate --strict`
 - [x] 7.2 Red: tests for the three scenarios
 - [x] 7.3 Green: implement them
-- [ ] 7.4 Gates, change summary, and the corrected Red evidence in the PR description
+- [x] 7.4 Gates, change summary, and the corrected Red evidence in the PR description
