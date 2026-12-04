@@ -40,10 +40,11 @@ request (F03, US-003, RN-01).
 ### Requirement: A failed refresh keeps the record and explains
 
 When the refresh answers 503, which the API also uses when the ERP usage limit
-is reached (RN-15), the record SHALL stay on screen and show "Não foi
-possível atualizar agora. Mostrando dados de [data e hora]" with the
-`lastUpdatedAt` of the problem body. When it fails in any other way except 401,
-403, and 404, the same message SHALL use the time of the data on screen. When it
+is reached (RN-15), or fails in any other way except 401, 403, and 404, the
+record SHALL stay on screen and show "Não foi possível atualizar agora.
+Mostrando dados de [data e hora]" with the `lastUpdatedAt` of the customer data
+on screen, so the time shown always describes the values shown, also when the
+problem body carries another time. When it
 answers 403 or 404, the record SHALL be replaced by "Você não tem acesso a este
 cliente" or "Cliente não encontrado". A 401 SHALL follow the existing session
 rule and show sign-in.
@@ -51,8 +52,9 @@ rule and show sign-in.
 #### Scenario: ERP unavailable
 
 - **WHEN** the record shows data of 2026-11-30T17:00:00Z and the seller activates Atualizar and the API answers 503 with `lastUpdatedAt` 2026-12-01T13:00:00Z
-- **THEN** the record stays on screen with its previous credit
-- **AND** "Não foi possível atualizar agora. Mostrando dados de 01/12/2026 às 10:00" is announced as a status
+- **THEN** the record stays on screen with its previous credit and "Dados de 30/11/2026 às 14:00"
+- **AND** "Não foi possível atualizar agora. Mostrando dados de 30/11/2026 às 14:00" is announced as a status
+- **AND** no time other than the one of the data on screen is shown
 
 #### Scenario: ERP unavailable without a valid time
 

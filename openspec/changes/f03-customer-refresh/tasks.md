@@ -32,3 +32,11 @@
 - [x] 6.1 Red: route test for "Refresh again after a successful refresh"
 - [x] 6.2 Green: keep the label for the rest of the visit (design D3)
 - [x] 6.3 Refactor if needed; rerun the gates and update the change summary
+
+## 7. Review fixes (time of the data after a failed refresh)
+
+- [x] 7.1 Update the spec and design: after any refresh failure the message uses the time of the data on screen (D2)
+- [x] 7.2 Red: regression test in `src/app/customer-portal.test.tsx` for a 503 whose `lastUpdatedAt` is newer than the record on screen
+- [x] 7.3 Green: the failure message reads only the record's time, and the unused problem schema is removed
+- [x] 7.4 Refactor, then run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
+- [x] 7.5 Update `docs/changes/f03-customer-refresh.md`, review with `citi-review-change`, and update the pull request

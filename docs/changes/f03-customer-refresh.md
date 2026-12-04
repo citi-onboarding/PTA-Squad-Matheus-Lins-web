@@ -27,8 +27,10 @@ old the record data is (F03, US-003).
   removes the cache entry.
 - The record page renders the data time and the Atualizar button
   (`RecordFreshness`), and a warning `Alert` after a failed refresh. The time in
-  that warning is chosen by `refreshFailureTime`: the `lastUpdatedAt` of a valid
-  503 problem body, read with Zod, or else the time of the data on screen.
+  that warning, from `refreshFailureTime`, is always the `lastUpdatedAt` of the
+  data on screen. The first version showed the time of the 503 problem body,
+  which could be newer than the cached values beside it (review of PR #8); that
+  reading and its schema were removed.
 - The page is split so the record (with its query) unmounts before a final 403
   or 404 message is shown; otherwise the removed query would be fetched again.
 
@@ -41,10 +43,10 @@ old the record data is (F03, US-003).
 - Success: the status, details, and credit box show the refreshed data and the
   time reads "Atualizado em [data] às [hora]". That label stays for the rest of
   the visit, also while a later refresh runs or after it fails.
-- 503 (ERP unavailable or its usage limit reached, RN-15): the record stays and the status "Não foi possível atualizar agora.
-  Mostrando dados de [data e hora]" uses the time from the problem body.
-- Other failures, including a 503 without a valid time: the same message with
-  the time of the data on screen.
+- 503 (ERP unavailable or its usage limit reached, RN-15) and any other failure
+  except 401, 403, and 404: the record stays and the status "Não foi possível
+  atualizar agora. Mostrando dados de [data e hora]" uses the time of the data on
+  screen, also when the problem body carries another time.
 - 403 or 404: the record is replaced by "Você não tem acesso a este cliente" or
   "Cliente não encontrado", and no record data stays cached (RN-08).
 - 401: the existing session rule returns to sign-in, with no failure message.
@@ -60,6 +62,20 @@ old the record data is (F03, US-003).
 - **Other screens:** none; the search results are not refreshed.
 
 ## Validations executed
+
+Review fixes (time of the data after a failed refresh):
+
+- Red: `vitest run src/app/customer-portal.test.tsx -t "RN-15"` → `1 failed`:
+  `Unable to find an element with the text: Não foi possível atualizar agora.
+Mostrando dados de 30/11/2026 às 14:00` (the 503 time 01/12 was shown).
+- Green and Refactor: `vitest run src/app/customer-portal.test.tsx
+src/features/customer-lookup` → `Tests 68 passed (68)`.
+- Gates: typecheck and lint clean; `vitest run --maxWorkers=2 --coverage` →
+  `Tests 223 passed (223)`, 97.46% statements, 95.92% branches;
+  `pnpm build` passed; `pnpm test:e2e` → `25 passed`; Prettier check on the
+  changed files passed; `openspec validate` → `Totals: 6 passed, 0 failed`.
+
+First delivery:
 
 - `pnpm verify` (typecheck, lint, tests): 223 tests passed.
 - `pnpm test:coverage`: passed, 97.49% statements, 95.98% branches. On this

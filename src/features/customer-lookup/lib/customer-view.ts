@@ -2,7 +2,6 @@ import { ApiError } from "@/shared/lib/api/errors";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatRecifeDateTime } from "@/shared/lib/format-recife";
 
-import { refreshUnavailableSchema } from "../types/customer";
 import type { CustomerStatusCode } from "../types/customer";
 
 export type StatusTone = "success" | "error" | "neutral";
@@ -79,18 +78,14 @@ export function formatDataTime(iso: string): string {
 }
 
 /**
- * The data time to show after a failed refresh (F03): the one the 503 problem
- * carries, else the time of the data on screen. A 401 never shows it: the
- * session rule leaves the page first (ADR 0005).
+ * The data time to show after a failed refresh (F03): always the time of the
+ * data on screen, never the one a 503 problem carries, so the time describes
+ * the values shown. A 401 never shows it: the session rule leaves the page
+ * first (ADR 0005).
  */
 export function refreshFailureTime(
   error: Error | null,
   dataTime: string,
 ): string | undefined {
-  if (!error) return undefined;
-  if (error instanceof ApiError && error.status === 503) {
-    const problem = refreshUnavailableSchema.safeParse(error.body);
-    if (problem.success) return formatDataTime(problem.data.lastUpdatedAt);
-  }
-  return dataTime;
+  return error ? dataTime : undefined;
 }

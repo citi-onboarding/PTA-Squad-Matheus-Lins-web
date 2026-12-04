@@ -37,12 +37,6 @@ export const customerDetailSchema = customerSummarySchema.extend({
   overdueReceivables: z.array(overdueReceivableSchema),
 });
 
-// The 503 problem of `POST /customers/:code/refresh` keeps the time of the
-// stored data (F03).
-export const refreshUnavailableSchema = z.object({
-  lastUpdatedAt: z.iso.datetime({ offset: true }),
-});
-
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
 export type CustomerStatusCode = CustomerSummary["status"];
 export type OverdueReceivable = z.infer<typeof overdueReceivableSchema>;

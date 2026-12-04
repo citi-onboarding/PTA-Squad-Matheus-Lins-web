@@ -886,7 +886,9 @@ describe(
       expect(refreshCalls).toBe(1);
     });
 
-    it("keeps the record and announces the time of the problem when the ERP is unavailable (RN-15)", async () => {
+    it("keeps the record and announces the time of the data on screen when the ERP is unavailable (RN-15)", async () => {
+      // The problem carries a newer time than the cached record; showing it
+      // next to the cached values would claim they were confirmed later.
       refreshReply = () =>
         HttpResponse.json(
           { status: 503, lastUpdatedAt: "2026-12-01T13:00:00.000Z" },
@@ -897,9 +899,11 @@ describe(
       await user.click(screen.getByRole("button", { name: "Atualizar" }));
 
       const message = await screen.findByText(
-        `${unavailable} 01/12/2026 às 10:00`,
+        `${unavailable} 30/11/2026 às 14:00`,
       );
       expect(message.closest("[role=status]")).not.toBeNull();
+      expect(screen.getByText("Dados de 30/11/2026 às 14:00")).toBeVisible();
+      expect(screen.queryByText("01/12/2026", { exact: false })).toBeNull();
       expect(
         screen.getByRole("heading", {
           level: 1,

@@ -43,15 +43,24 @@ mutation's `isPending` drives `Button busy`, which blocks a second request.
 
 ### D2. Failure mapping in the record page
 
-- 503 with a valid `lastUpdatedAt` in the body: the warning `Alert` with that
-  time.
+- 503 and any other failure except 401, 403, and 404: the warning `Alert` with
+  the `lastUpdatedAt` of the record on screen.
 - 403 and 404: `removeQueries` for the record and show the existing final
   messages, so no protected data stays on screen (RN-08).
 - 401: the shared client already ends the session.
-- Anything else, including a 503 without a valid time: the same warning with the
-  time of the record on screen.
 
-The problem body is read with a small Zod schema, never trusted as typed.
+The 503 body's `lastUpdatedAt` is not shown. The values on screen and their time
+come from the same cached answer, so the message always describes what is
+shown. The 503 time can be newer than the cache, for example when a sync
+finished meanwhile, and showing it next to the older values would claim they
+were confirmed later than they were.
+
+- Alternative: show the 503 time and refetch the record so the values catch up.
+  Rejected: a second request, and if that `GET` fails the record query enters
+  its error state and the page replaces the record with the load error, while
+  the requirement is that the record stays on screen.
+- Alternative: show the 503 time only when it equals the record's. Rejected: it
+  adds a rule whose answer is always the record's time.
 
 ### D3. "Atualizado em" after the first successful refresh in this visit
 
