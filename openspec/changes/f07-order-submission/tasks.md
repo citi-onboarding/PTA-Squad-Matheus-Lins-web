@@ -28,3 +28,9 @@
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
 - [x] 5.2 Run `pnpm exec openspec validate f07-order-submission --strict`
 - [ ] 5.3 Write `docs/changes/f07-order-submission.md` and open the pull request
+
+## 6. Review fix
+
+- [x] 6.1 Red: tests click "Enviar ao ERP" while a quantity change is saving, and while it fails
+- [x] 6.2 Green: the send waits for the change queue (`onIdle`) and a failed change cancels it
+- [x] 6.3 Run `pnpm verify`, `pnpm build`, and `pnpm test:e2e`

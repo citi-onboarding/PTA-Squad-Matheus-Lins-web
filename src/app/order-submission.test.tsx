@@ -259,6 +259,71 @@ describe("F07 / US-007 sending an order to the ERP", () => {
     expect(submitBodies).toHaveLength(1);
   });
 
+  it("waits for a quantity change still saving and sends the saved order", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const events: string[] = [];
+    server.use(
+      http.patch(`${API}/orders/42/items/:code`, async ({ request }) => {
+        events.push("change");
+        await held;
+        ({ quantity } = (await request.json()) as { quantity: number });
+        events.push("saved");
+        return HttpResponse.json(order());
+      }),
+      http.post(`${API}/orders/42/submit`, async ({ request }) => {
+        events.push(`submit with ${String(quantity)}`);
+        submitBodies.push(await request.json());
+        return accepted();
+      }),
+    );
+    const { user } = await openOrder();
+
+    const field = screen.getByRole("textbox", {
+      name: "Quantidade de P0101",
+    });
+    await user.clear(field);
+    await user.type(field, "10");
+    // Leaving the field saves the change; the same click asks to send.
+    await user.click(sendButton());
+
+    await waitFor(() => expect(events).toEqual(["change"]));
+    release();
+
+    expect(
+      await screen.findByText("Pedido enviado ao ERP: nº 4321"),
+    ).toBeInTheDocument();
+    expect(events).toEqual(["change", "saved", "submit with 10"]);
+    expect(submitBodies).toHaveLength(1);
+  });
+
+  it("does not send when the change still saving fails", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.patch(`${API}/orders/42/items/:code`, async () => {
+        await held;
+        return HttpResponse.json({ status: 409 }, { status: 409 });
+      }),
+    );
+    const { user } = await openOrder();
+
+    const field = screen.getByRole("textbox", {
+      name: "Quantidade de P0101",
+    });
+    await user.clear(field);
+    await user.type(field, "10");
+    await user.click(sendButton());
+    release();
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeEnabled(),
+    );
+    expect(submitBodies).toEqual([]);
+  });
+
   it("disables Enviar for an empty order", async () => {
     quantity = 0;
     await openOrder();

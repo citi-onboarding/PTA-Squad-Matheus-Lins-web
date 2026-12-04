@@ -43,6 +43,9 @@ whose submission is uncertain (F07, US-007, RN-07, RN-12).
 - While sending, the button reads "Enviando ao ERP…", is disabled, and the
   screen shows "Não feche nem recarregue: o envio continua e não cria pedido em
   dobro". Two quick clicks send one request.
+- A click while item changes are still saving waits for them, with the button
+  busy, and then sends the saved order; if a change fails, nothing is sent
+  (review fix: before it, the ERP could get the quantity before the change).
 - Success: back to the customer record with "Pedido enviado ao ERP: nº [número]".
 - Price changed: a dialog lists each changed item with old and new price and the
   new total; "Confirmar" resubmits with `confirmPrices: true` and the review ID.

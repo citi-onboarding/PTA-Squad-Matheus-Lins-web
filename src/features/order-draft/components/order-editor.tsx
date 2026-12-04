@@ -39,9 +39,15 @@ export function OrderEditor({
     orderCustomerQueryOptions(client, sessionKey, order.customerCode),
   );
   const recordPath = customerRecordPath(order.customerCode);
-  const changes = useOrderEditing(client, sessionKey, order, () => {
-    void navigate(recordPath);
-  });
+  const changes = useOrderEditing(
+    client,
+    sessionKey,
+    order,
+    () => {
+      void navigate(recordPath);
+    },
+    submission.send,
+  );
 
   return (
     // Bottom padding below 1024 px keeps content clear of the fixed footer.
@@ -86,6 +92,8 @@ export function OrderEditor({
           </Button>
           <OrderSubmitButton
             submission={submission}
+            waiting={changes.sendWaiting}
+            onSend={changes.requestSend}
             disabled={order.items.length === 0 || order.excessCents > 0}
           />
         </div>

@@ -7,7 +7,9 @@ least one valid item and the total fits the available limit (F07, US-007). A
 click MUST send the order once through the API. While the submission runs, the
 button MUST stay disabled and the screen MUST show "Enviando ao ERP…" with "Não
 feche nem recarregue: o envio continua e não cria pedido em dobro". Uniqueness
-of the ERP order is guaranteed by the API (RN-07).
+of the ERP order is guaranteed by the API (RN-07). A click while item changes
+are still saving MUST send only after every one of them is saved, so the ERP
+gets the order the seller sees; if one of them fails, nothing MUST be sent.
 
 #### Scenario: Successful submission
 
@@ -21,6 +23,18 @@ of the ERP order is guaranteed by the API (RN-07).
 - **GIVEN** an eligible order
 - **WHEN** the seller clicks "Enviar ao ERP" twice in quick succession
 - **THEN** only one submission request is sent
+
+#### Scenario: Send while a change is saving
+
+- **GIVEN** an eligible order whose quantity the seller just changed from 3 to 10
+- **WHEN** the seller clicks "Enviar ao ERP" before the change is saved
+- **THEN** the submission request is sent only after the change is saved, with quantity 10
+
+#### Scenario: Send while a change fails
+
+- **GIVEN** an eligible order whose quantity change is still saving
+- **WHEN** the seller clicks "Enviar ao ERP" and the change fails
+- **THEN** no submission request is sent and "Enviar ao ERP" is enabled again
 
 #### Scenario: Empty order or order over the limit
 
