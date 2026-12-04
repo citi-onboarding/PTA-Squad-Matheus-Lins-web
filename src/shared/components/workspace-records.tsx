@@ -284,7 +284,9 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="border-divider border-t">
+            // A row action that is a link may cover the row (after:inset-0)
+            // so the whole row opens the record (DESIGN.md).
+            <tr key={rowKey(row)} className="border-divider relative border-t">
               {columns.map((column) => (
                 <td
                   key={column.key}
@@ -308,7 +310,7 @@ export function DataTable<T>({
         {rows.map((row) => (
           <li
             key={rowKey(row)}
-            className="rounded-control border-divider bg-canvas-secondary grid min-w-0 gap-3 border p-3"
+            className="rounded-control border-divider bg-canvas-secondary relative grid min-w-0 gap-3 border p-3"
           >
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
               {columns.map((column) => (

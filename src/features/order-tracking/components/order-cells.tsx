@@ -10,13 +10,16 @@ import {
 import { erpNumberView, orderStatusView } from "../lib/order-tracking-view";
 import type { OrderSummary } from "../types/order-tracking";
 
-/** The row link to the order detail; its name says which order. */
+/**
+ * The row link to the order detail; its name says which order. It covers its
+ * row (::after), so a click anywhere on the row opens the detail (DESIGN.md).
+ */
 export function OrderDetailLink({ id }: { id: number }) {
   return (
     <Link
       to={`/pedidos/${String(id)}/detalhes`}
       aria-label={`Ver pedido #${String(id)}`}
-      className={`${buttonClassName("secondary")} whitespace-nowrap`}
+      className={`${buttonClassName("secondary")} whitespace-nowrap after:absolute after:inset-0`}
     >
       Ver pedido
     </Link>

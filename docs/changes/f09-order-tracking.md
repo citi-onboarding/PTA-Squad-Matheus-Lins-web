@@ -50,6 +50,13 @@ afterwards: no list, no status, no history.
   - a native `Select`.
 - Meus pedidos uses `tableFrom="lg"`: at 768 px its seven columns and the row
   action overflowed by 37 px, as the e2e found.
+- The "Ver pedido" link covers its row or card (`::after`), so a click anywhere
+  on it opens the detail, the DESIGN.md "Responsive table/list" rule that came with
+  `fix-customer-row-link`.
+- The order screen (`/pedidos/:id`, F05) reads `canEdit` and opens read-only
+  when it is false, with a link to the detail. The backend now lets a seller
+  read a portfolio order created by someone else, so without this the editor
+  would show controls that the API then refuses with 403.
 
 ## Resulting behavior
 
@@ -71,7 +78,9 @@ afterwards: no list, no status, no history.
   request. Other failures are retryable.
 - "Continuar montando" (DRAFT, CREDIT_BLOCKED) and "Tentar de novo"
   (SUBMIT_ERROR) appear only when the API answers `canEdit: true`, and they open
-  `/pedidos/:id`.
+  `/pedidos/:id`. Opened by address with `canEdit: false`, that screen reads
+  "Você pode ver este pedido, mas só quem o criou ou a gerência pode
+  alterá-lo." and shows no product search or quantity field.
 - The customer record of sellers and managers lists that customer's portal
   orders with number, date, status, total, and creator, so an order the manager
   created for the seller's customer shows her as creator; or "Nenhum pedido deste cliente no portal". A failure stays inside the
@@ -80,8 +89,8 @@ afterwards: no list, no status, no history.
 ## Impact
 
 - Routes and navigation: `/pedidos` and `/pedidos/:id/detalhes`, plus a menu
-  entry for sellers and managers. The existing `/pedidos/novo` and
-  `/pedidos/:id` routes are unchanged.
+  entry for sellers and managers. `/pedidos/novo` is unchanged; `/pedidos/:id`
+  opens read-only when the API answers `canEdit: false`.
 - Components: `DataTable`, `StatusTimeline`, and `Select` are new and shared.
   The customer record gains an optional slot. Existing screens render as before.
 - API: requires the backend change `f09-order-tracking`.

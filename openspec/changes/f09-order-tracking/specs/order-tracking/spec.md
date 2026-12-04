@@ -12,8 +12,9 @@ The menu MUST offer "Meus pedidos" to sellers and managers and MUST NOT offer
 it to finance or administrators. Opening `/pedidos` SHALL list the orders the
 API returns, in the order returned (newest first), each with customer legal
 name and code, creation date, total in reais, status label, ERP number, and
-creator name. A missing ERP number SHALL read as "—" with the accessible name
-"sem número do ERP". Finance and administrators opening `/pedidos` MUST see the
+creator name. A click anywhere on an order's row or card SHALL open its detail
+through the row's one "Ver pedido" link. A missing ERP number SHALL read as "—"
+with the accessible name "sem número do ERP". Finance and administrators opening `/pedidos` MUST see the
 access-denied page. Opening Meus pedidos, an order detail, or a customer record
 SHALL ask the API again, so an order changed elsewhere, such as on the order
 screen, shows its current state.
@@ -22,6 +23,11 @@ screen, shows its current state.
 
 - **WHEN** a seller opens Meus pedidos and the API returns an order she created and an order the manager created for her portfolio
 - **THEN** both orders appear in the returned order with customer, date, total in reais, status label, ERP number, and creator, and the second shows the manager as creator
+
+#### Scenario: Open an order from anywhere on its row
+
+- **WHEN** the seller clicks the total of an order's row at 1280 px, or of its card at 390 px
+- **THEN** the order detail opens, and the row or card still has a single link
 
 #### Scenario: Menu entry by role
 
@@ -150,6 +156,8 @@ The detail SHALL show "Continuar montando" for a DRAFT or CREDIT_BLOCKED order
 and "Tentar de novo" for a SUBMIT_ERROR order only when the API reports that the
 user may edit it. Both MUST open the order screen `/pedidos/:id`. Other statuses,
 and orders the user may not edit, MUST show neither, leaving the order read-only.
+The order screen `/pedidos/:id` MUST also open read-only, without the editor,
+when the API reports that the user may not edit the order.
 
 #### Scenario: Owner continues a draft
 
@@ -165,6 +173,11 @@ and orders the user may not edit, MUST show neither, leaving the order read-only
 
 - **WHEN** Patrícia opens a DRAFT order the manager created for her portfolio and the API reports she may not edit it
 - **THEN** neither "Continuar montando" nor "Tentar de novo" appears, and the manager is shown as creator
+
+#### Scenario: Manager's order opened by address is read-only
+
+- **WHEN** Patrícia opens `/pedidos/:id` of a DRAFT order the manager created for her portfolio and the API reports she may not edit it
+- **THEN** the order screen shows that only the creator or the management may change it, with no product search or quantity field, and links to the order detail
 
 #### Scenario: Sent order has no shortcut
 

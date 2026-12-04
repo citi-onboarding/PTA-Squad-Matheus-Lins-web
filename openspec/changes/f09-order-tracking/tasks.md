@@ -31,3 +31,9 @@
 - [x] 5.2 Check the screens in a real browser against the local API at 390, 768, and 1280 px, keyboard only
 - [x] 5.3 Write `docs/changes/f09-order-tracking.md` from the template, evaluate the ADR, and update the index
 - [x] 5.4 Review the change with `citi-review-change` and against the task text and acceptance criteria
+
+## 6. Review fixes after merging main
+
+- [x] 6.1 Red: a test opens `/pedidos/:id` of an order with `canEdit: false` and expects it read-only; an e2e clicks the total of an order row at 390 and 1280 px and expects the detail
+- [x] 6.2 Green: the order screen reads `canEdit`; the "Ver pedido" link covers its row (DESIGN.md "Responsive table/list")
+- [x] 6.3 Run `pnpm verify`, `pnpm build`, and `pnpm test:e2e`

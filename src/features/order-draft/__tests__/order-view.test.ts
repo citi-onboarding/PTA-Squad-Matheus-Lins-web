@@ -25,6 +25,7 @@ const order: OrderDetail = {
   availableLimitCents: 250_000,
   excessCents: 0,
   updatedAt: "2026-12-02T15:08:00.000Z",
+  canEdit: true,
 };
 
 const apiError = (status: number) =>

@@ -34,6 +34,11 @@ export const orderDetailSchema = z.object({
   excessCents: cents,
   /** Auto-save time. */
   updatedAt: z.iso.datetime({ offset: true }),
+  /**
+   * Whether this user may edit or submit the order (backend F09): a seller
+   * reads portfolio orders created by someone else without changing them.
+   */
+  canEdit: z.boolean(),
 });
 
 const catalogProductSchema = z.object({

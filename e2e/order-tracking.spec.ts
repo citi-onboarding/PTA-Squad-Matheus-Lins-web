@@ -250,3 +250,42 @@ test.describe("F09 / US-009 the customer's portal orders across widths", () => {
     });
   }
 });
+
+test.describe("F09 / US-009 whole order row (DESIGN.md Responsive table/list)", () => {
+  for (const width of [390, 1280]) {
+    test(`opens the detail from anywhere on the row at ${width} px, through its one link`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await simulateApi(page);
+      await page.goto("/pedidos");
+
+      // The table from 1024 px, the labelled cards below it.
+      const order8 = { has: page.getByText("#8", { exact: true }) };
+      const row =
+        width >= 1024
+          ? page
+              .getByRole("table", { name: "Meus pedidos" })
+              .getByRole("row")
+              .filter(order8)
+          : page
+              .getByRole("list", { name: "Meus pedidos" })
+              .getByRole("listitem")
+              .filter(order8);
+      await expect(row.getByRole("link")).toHaveCount(1);
+
+      // A person's click on the total, away from the "Ver pedido" link.
+      const total = await row.getByText(/25\.000,00/).boundingBox();
+      if (!total) throw new Error("The order total is not visible.");
+      await page.mouse.click(
+        total.x + total.width / 2,
+        total.y + total.height / 2,
+      );
+
+      await expect(page).toHaveURL(/\/pedidos\/8\/detalhes$/);
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Pedido #8" }),
+      ).toBeVisible();
+    });
+  }
+});
