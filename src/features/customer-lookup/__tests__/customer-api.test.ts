@@ -6,6 +6,7 @@ import { ApiContractError } from "@/shared/lib/api/errors";
 import { server } from "@/shared/testing/msw/server";
 
 import { getCustomer } from "../api/get-customer";
+import { refreshCustomer } from "../api/refresh-customer";
 import { searchCustomers } from "../api/search-customers";
 
 const API = "http://localhost:3001";
@@ -30,6 +31,7 @@ const detail = {
   creditLimitCents: 1_000_000,
   openAmountCents: 500_000,
   overdueAmountCents: 250_000,
+  lastUpdatedAt: "2026-11-30T17:00:00.000Z",
   overdueReceivables: [
     {
       number: 9001,
@@ -91,6 +93,36 @@ describe("F04 / US-004 customer API calls", () => {
     );
 
     await expect(getCustomer(client(), "C0016")).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
+  });
+
+  it("F03 / US-003 posts the refresh of a customer by its encoded code and returns the record", async () => {
+    let method = "";
+    let path = "";
+    server.use(
+      http.post(`${API}/customers/:code/refresh`, ({ request }) => {
+        method = request.method;
+        path = new URL(request.url).pathname;
+        return HttpResponse.json(detail);
+      }),
+    );
+
+    await expect(refreshCustomer(client(), "C 16")).resolves.toEqual(detail);
+    expect(method).toBe("POST");
+    expect(path).toBe("/customers/C%2016/refresh");
+  });
+
+  it("F03 / US-003 rejects a refreshed record without lastUpdatedAt", async () => {
+    const withoutTime: Record<string, unknown> = { ...detail };
+    delete withoutTime.lastUpdatedAt;
+    server.use(
+      http.post(`${API}/customers/:code/refresh`, () =>
+        HttpResponse.json(withoutTime),
+      ),
+    );
+
+    await expect(refreshCustomer(client(), "C0016")).rejects.toBeInstanceOf(
       ApiContractError,
     );
   });

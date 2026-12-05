@@ -109,3 +109,21 @@ export function refusesAdd(
 export function sumNotice(productCode: string): string {
   return `${productCode} já estava no pedido: quantidade somada`;
 }
+
+const customerStatusLabels = {
+  ACTIVE: "Ativo",
+  BLOCKED: "Bloqueado",
+  INACTIVE: "Inativo",
+} as const;
+
+/** The customer status as the seller reads it, such as "Bloqueado". */
+export function customerStatusLabel(
+  status: keyof typeof customerStatusLabels,
+): string {
+  return customerStatusLabels[status];
+}
+
+/** The customer record, where the seller returns from an order. */
+export function customerRecordPath(customerCode: string): string {
+  return `/clientes/${encodeURIComponent(customerCode)}`;
+}

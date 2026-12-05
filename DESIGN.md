@@ -1,8 +1,8 @@
 ---
-version: beta
+version: 2.0
 name: DistriLux — Midnight Radiance 2 (Charged)
-description: Proposed second edition of the DistriLux visual system. Keeps the approved Midnight Radiance palette and adds the glass surfaces, typography, shell and motion language validated in the CITi-styled interactive prototype (December 2026).
-supersedes: DistriLux — Midnight Radiance (alpha), once approved
+description: Second edition of the DistriLux visual system, the standard since 2026-12-05. Keeps the approved Midnight Radiance palette and adds the glass surfaces, typography, shell and motion language validated in the CITi-styled interactive prototype (December 2026).
+supersedes: DistriLux — Midnight Radiance (alpha), archived in docs/design/midnight-radiance-v1-legacy.md
 colors:
   # --- approved v1 palette (unchanged) ---
   canvas: "#15072B"
@@ -398,9 +398,13 @@ components:
 
 # DistriLux — Midnight Radiance 2 (Charged)
 
-**Status.** Proposal. Written on 2026-12-04 from the interactive prototype "DistriLux · Portal de Pedidos" (CITi-styled refactor) and the approved Midnight Radiance document (alpha). It is not approved by the squad, the manager (Mateus) or the client (Sofia B.). Until it is approved, the alpha document stays the source of truth for the repositories. Record the decision in the review table at the end. Never mark it approved without the date, the channel and who approved it.
+**Status.** Approved. The visual standard of the portal and the manager app from 2026-12-05 onwards. Approved by Matheus (manager) on 2026-12-05, recorded in the review of pull request #13 and in [ADR 0003](docs/adr/0003-midnight-radiance-2.md). Written on 2026-12-04 from the interactive prototype "DistriLux · Portal de Pedidos" (CITi-styled refactor). The client (Sofia B.) has not reviewed it yet: record her review in the table at the end.
 
-**What stays.** The full v1 colour palette, its semantic roles, the contrast table, the 4 px spacing scale, the status mapping, the pt-BR content rules, the state catalogue and every PRD/wireframe constraint. Midnight Radiance 2 changes how the interface is presented, not what it shows.
+**Single source of truth.** This file is the only design system to follow. Every v1 rule still in force is written here. The v1 text is archived, unchanged, in [`docs/design/midnight-radiance-v1-legacy.md`](docs/design/midnight-radiance-v1-legacy.md) only as the record of the screens built before v2. Do not use it for new work; where it disagrees with this file, this file wins.
+
+**Transition.** The screens up to F09 still render the v1 tokens and components. New and changed screens follow this document through the shared components, never through hand-coded values. The v2 tokens (glass, elevation, blur, easing, gradients), the Bricolage Grotesque font and the atmosphere layer reach the code only through their own task, with the paired mobile token PR described in [Cross-platform implementation](#cross-platform-implementation). Until then a screen keeps the v1 look of the shared components, and existing screens migrate in their own tasks, not as a side effect of unrelated work.
+
+**What stays.** The full v1 colour palette, its semantic roles, the contrast table, the 4 px spacing scale, the status mapping, the pt-BR content rules, the state catalogue, the component behaviour contracts and every PRD/wireframe constraint. They are carried into the sections below. Midnight Radiance 2 changes how the interface is presented, not what it shows.
 
 **What changes.** Six areas, each detailed below:
 
@@ -411,7 +415,7 @@ components:
 5. **Motion.** v1 had only five feedback durations. v2 has a full system: feedback, entrance choreography, data motion, pointer interactions, ambient atmosphere and two signature moments (the charged login and the delivery-truck transition).
 6. **Atmosphere.** An aurora background, film grain and an interactive "electric constellation" canvas.
 
-**Rules of v1 this edition replaces.** The alpha "Elevation & Depth" rule ("do not add decorative gradients, glows, glass effects or heavy shadows by default") and the Don't "neon glows, decorative animation" are replaced by the **two-layer model** below. Every other v1 rule still applies.
+**Rules of v1 this edition replaces.** The alpha (legacy) "Elevation & Depth" rule ("do not add decorative gradients, glows, glass effects or heavy shadows by default") and the Don't "neon glows, decorative animation" are replaced by the **two-layer model** below. Every other v1 rule still applies.
 
 ## Concept
 
@@ -434,7 +438,25 @@ Rules:
 
 ## Colors
 
-The v1 colour tables, the contrast table and the semantic rules apply unchanged. Below are only the v2 additions.
+| Role                | Token                 | Value     | Usage                                               |
+| ------------------- | --------------------- | --------- | --------------------------------------------------- |
+| Main canvas         | `canvas`              | `#15072B` | Application background and header                   |
+| Secondary canvas    | `canvas-secondary`    | `#1D0B3B` | Navigation, secondary sections                      |
+| Surface             | `surface`             | `#291256` | Forms, tables, grouped content                      |
+| Interactive surface | `surface-interactive` | `#3A1C72` | Secondary actions, selected or interactive surfaces |
+| Primary accent      | `primary`             | `#FFD800` | One dominant action, focus and selected indicators  |
+| Text on yellow      | `on-primary`          | `#15072B` | Labels and icons on yellow fills                    |
+| Text                | `text`                | `#F8F5FF` | Main reading and routine amounts                    |
+| Secondary text      | `text-secondary`      | `#C6B7DF` | Metadata, helper text and labels                    |
+| Accent text         | `text-accent`         | `#BDA4F5` | Secondary icons, links and details                  |
+| Control outline     | `control-border`      | `#9276C5` | Visible boundaries for controls                     |
+| White               | `white`               | `#FFFFFF` | Limited high-contrast details                       |
+
+Prefer purple over large white or yellow surfaces. Do not enforce arbitrary color coverage percentages. Reserve solid yellow for the highest-priority action within a task or region. Yellow financial emphasis is appropriate only when it improves scanning; routine amounts remain white. Distinguish warnings from brand emphasis with explicit labels, icons and context. Errors are rose/red, success green, sending/information blue, inactive/neutral lavender. Never communicate state through color alone.
+
+The semantic colors above retain the proposed catalogue. Warning and brand share a hue intentionally but not a role. Warning banners use purple surfaces with yellow text/icon or the warning-surface token; avoid large pale-yellow cards. Do not apply yellow text on white. Use dark text on solid yellow buttons.
+
+### v2 additions
 
 | Token                        | Value                              | Usage                                                                  |
 | ---------------------------- | ---------------------------------- | ---------------------------------------------------------------------- |
@@ -451,6 +473,31 @@ The v1 colour tables, the contrast table and the semantic rules apply unchanged.
 | `role-*`                     | lavender / yellow / green / rose   | Avatars and role tags: seller, manager, finance, admin                 |
 
 Role colours are **identity, not status**. Always pair them with the role name ("Vendedor", "Gerente comercial", "Financeiro", "Administrador (TI)"), and never reuse them to signal state.
+
+### Contrast and focus
+
+The following sRGB contrast ratios were calculated from the hex tokens using WCAG relative luminance (rounded to two decimals):
+
+| Foreground / background              |   Ratio | Interpretation                                 |
+| ------------------------------------ | ------: | ---------------------------------------------- |
+| Primary / canvas                     | 13.74:1 | Normal text passes AA                          |
+| Primary / surface                    | 11.46:1 | Normal text passes AA                          |
+| Text / surface                       | 14.82:1 | Normal text passes AA                          |
+| Secondary text / interactive surface |  7.07:1 | Normal text passes AA                          |
+| Control border / surface             |  4.27:1 | Non-text boundary passes 3:1                   |
+| Control border / interactive surface |  3.54:1 | Non-text boundary passes 3:1                   |
+| Accent text / interactive surface    |  6.16:1 | Normal text passes AA                          |
+| Success / success surface            |  8.75:1 | Normal text passes AA                          |
+| Error / error surface                |  7.27:1 | Normal text passes AA                          |
+| Info / info surface                  |  7.60:1 | Normal text passes AA                          |
+| Neutral / neutral surface            |  7.61:1 | Normal text passes AA                          |
+| Warning / warning surface            |  9.21:1 | Normal text passes AA                          |
+| Progress fill / progress track       |  7.92:1 | Non-text indicator passes 3:1                  |
+| Interactive surface / surface        |  1.21:1 | Insufficient as sole required control boundary |
+| Surface / canvas                     |  1.20:1 | Decorative separation only                     |
+| Primary / white                      |  1.39:1 | Do not use for text or required indicators     |
+
+Maintain at least 4.5:1 for normal text, 3:1 for large text and 3:1 for applicable non-text controls/indicators. Low-contrast decorative dividers are not a substitute for control boundaries. Give interactive cards, inputs and secondary buttons a visible `control-border` when their boundaries are necessary. Use a 2 px visible focus outline with 2 px offset (or equivalent native focus treatment); on yellow fills use a dark inner gap so the outline remains distinct. Verify actual backgrounds, states and adjacent colors. Contrast calculations alone do not establish WCAG 2.2 AA conformance.
 
 ### Contrast on glass
 
@@ -484,6 +531,9 @@ These are calculations, not a conformance claim. Verify the real rendered pixels
 | Body, labels, controls, tables            | Inter 400–650                                       | Body text is 14 px in the dense portal. Use 16 px for longer reading (login copy, documents).        |
 
 - Manrope stays loaded as the first fallback and for any surface that has not migrated yet.
+- The 12 px caption is for secondary information only; never use it for critical instructions or essential financial values. Avoid excessive all-caps and very light weights on dark backgrounds.
+- Web: prefer scalable `rem` equivalents and system sans-serif fallbacks. Mobile: translate token sizes to logical units and respect native font scaling. Do not fix text containers so that larger fonts clip.
+- Use tabular numerals for comparable financial values and right-align numeric table columns. Keep currency signs and amounts together when possible, but permit graceful reflow for long values.
 - **Font loading:**
   - Inter and Manrope are self-hosted.
   - The prototype loads Bricolage Grotesque from Google Fonts. Production must self-host it (OFL licence) and preload the 300, 700 and 800 weights. Record the font-licence check in the ADR.
@@ -517,7 +567,10 @@ This is a typographic lockup around the existing mark: do not redraw the logo.
 
 **Responsive**
 
-- The 768 px table-to-card rule and the 390 px rules from v1 stay.
+- Use the 4 px spacing scale from the tokens. Prefer 16 px internal spacing, 24 px between related groups and 32 px between major sections.
+- At 390 CSS px, render tabular records as labelled cards without dropping fields, statuses or actions. No horizontal page scrolling. The web table-to-card breakpoint is 768 px (1024 px for column sets too wide for a tablet). Do not force a CSS breakpoint into native components: use the available width.
+- Mobile: 16 px horizontal margins, safe areas, at least 48 logical px for main touch targets; web controls start at 44 px. Sticky actions must not obscure content, navigation, keyboard or focused elements.
+- Preserve every wireframe field, action and state; long legal names, codes and amounts wrap or reflow without loss.
 - At 390 px, records become glass cards (radius 20 px), with a `data-l` label column at 40 % width.
 - The sidebar becomes a select or bottom navigation. The hero column of the login is hidden.
 - The mobile action bar is `glass-strong` with a yellow hairline on top.
@@ -728,15 +781,54 @@ Each loop always comes with text ("Sincronizado…", "Enviando…"). The loop is
 
 ## Voice and content
 
-All v1 content rules apply: pt-BR in product copy, BRL with two decimals, explicit unavailable states, no invented timestamps. Additions:
+Product-facing copy is Brazilian Portuguese (pt-BR). Code, identifiers and repository documentation remain English. Prefer concise, specific language: say what happened, what it means and what the user can do. Avoid marketing slogans inside routine workflow screens.
+
+Display monetary values in BRL with two decimal places (`R$ 35.000,00`). Accept integer cents from the data contract and format only for display (for example, 3500000 cents → R$ 35.000,00). Do not introduce floating-point storage or credit business rules. A missing amount is not zero: show an explicit unavailable state. Use pt-BR dates (dd/MM/yyyy) where appropriate; do not invent timestamps, update status or silently change date semantics.
+
+Distinguish empty data, no search results, loading and failure. Example empty result: “Nenhum cliente encontrado.” Example error: “Não foi possível carregar os clientes. Tente novamente.” Provide a retry action only when supported by the workflow. Do not expose technical traces, secrets or personal data in error messages. Examples are illustrative, not claims about the live product.
+
+v2 additions:
 
 - **Login hero.** One confident sentence plus a rotating payoff about the outcome for sellers: no retyping, credit checked, speed, no spreadsheets. No slogans inside workflow screens.
 - **Status strip.** Always shows the real last sync time, as "Sincronizado com o ERP em dd/MM/yyyy HH:mm". When stale, use the yellow variant with the time. Never "agora" unless it is true.
 - **Decision tags** (prototype review aid). A green "✓ Decidido: …" chip marks behaviour defined by the client. Example: Sofia B.'s answers of 2026-12-02 to PRD §12.4 (rolls rounded up, single approver, no expiry for barred orders, 30-day notice, sales = invoiced titles, grouping by state, 90-day churn, call within the same working week). It is a review annotation, not a product component.
 
+## States
+
+Keep loading, empty, request error, offline and access denied visually distinct. Use a descriptive title or label with text and a semantic cue. Preserve accessible names and announcements where appropriate. Show recovery actions only when supplied by an approved flow.
+
+- **Offline.** Show an explicit no-connection message such as “Sem conexão”. Use a persistent neutral or warning presentation with a readable label. For the manager app (US-016), retain the last loaded numbers and show their fetch time when those values are supplied. An unavailable snapshot is distinct from zero or a successful refresh. Fixtures represent each state in F04.
+- **Permission denied.** Use an explicit access message such as “Você não tem acesso a esta página” when appropriate for the portal. In the manager context, explain that access is limited to management when the supplied state indicates that restriction. Suppress protected content and restricted actions for the denied presentation. The caller supplies authorization state.
+- **Loading, empty and error.** Keep labels meaningful and preserve relevant context. Provide a retry action only when supported, and avoid displaying invented timestamps or data.
+
 ## Components
 
-Each v1 component contract still applies. This table lists only the v2 changes.
+Each component has a behaviour contract and a v2 visual contract. Both apply. Contracts are reusable on web and mobile with shared semantic tokens; APIs may differ by platform, behaviour and meaning do not.
+
+### Behaviour contracts
+
+| Component             | Visual and behavioral contract                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button                | Solid yellow for primary, purple for secondary (outline if needed), text/outline for tertiary. Support default, hover where available, pressed, focus, disabled and loading. Preserve accessible name and prevent duplicate actions during pending submission when applicable. A repeated action in a list names its item for assistive technology (`ariaLabel`, e.g. "Remover P0101").                                                                                                                                                                         |
+| Input                 | Persistent visible label, purple surface, control-border, yellow focus, explicit helper/error text and semantic error outline. Placeholder is not a label. Support disabled and read-only where needed. A field repeated per line may add hidden label detail (`labelDetail`, e.g. "Quantidade" read as "Quantidade de P0101"); numeric fields use `inputMode="numeric"`; `maxLength` mirrors an API limit (the product search, 100).                                                                                                                           |
+| Select                | Native select with the Input styling and a persistent visible label, at least 44 px tall; the first option names the unfiltered choice (for example "Todos").                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Card                  | Group related content on a purple surface. Noninteractive by default; interactive variant exposes role, focus, visible boundary and action.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Responsive table/list | Semantic table on web with headers, numeric alignment, status and actions. At 390 px, labeled cards retain the same data and action availability. Avoid relying solely on row color or hover. On web, `DataTable` renders the table from 768 px, or from 1024 px for column sets too wide for a tablet (caption read by screen readers), and the labelled cards below it, with the row action in both. A row that opens a record is clickable on its whole area through its own single link (stretched over the row), never through a click handler on the row. |
+| Status badge          | Compact label and optional meaningful icon; map explicit domain states using the table below. Do not infer a new status from the visual design.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Alert/banner          | Attention, error and neutral variants; success may be used for feedback. Use a 3 px semantic accent, icon, clear title and useful description. Persistent critical messages remain visible.                                                                                                                                                                                                                                                                                                                                                                     |
+| Modal/dialog          | Clear title, description, cancel/confirm actions where applicable, sensible initial focus. On web trap focus and restore it after close; support Escape when appropriate. Native equivalent supports screen reader and system back behavior.                                                                                                                                                                                                                                                                                                                    |
+| Toast                 | Brief nonblocking feedback; success/error semantics, accessible announcements and dismissal. Critical or actionable errors must not exist only in a transient toast.                                                                                                                                                                                                                                                                                                                                                                                            |
+| Tabs                  | Selected item with text and underline/marker, not color alone. Use proper tab semantics, focus and keyboard interaction on web; provide accessible selection on mobile.                                                                                                                                                                                                                                                                                                                                                                                         |
+| Loading               | Labeled spinner or skeleton matching content geometry; do not fabricate loaded values. Distinguish loading from empty and failure.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Credit/value box      | Credit label, formatted amount, visible percentage and limit label, yellow progress fill on purple track. Receive data as props; clamp visual bar only for rendering and never hide an actual over-limit value. For missing data show unavailable; do not calculate policy.                                                                                                                                                                                                                                                                                     |
+| Status timeline       | Chronological or reverse chronological according to approved wireframe, with explicit labels and timestamps. Never invent events or communicate state only through the dot color. On web, `StatusTimeline` is a labelled ordered list; each entry shows its title, timestamp, "por {who}", and the note.                                                                                                                                                                                                                                                        |
+| Mobile action bar     | Total and one principal action, with safe area and adequate target size; fixed/sticky only where specified. Reserve content padding and avoid covering focus or keyboard. Fixed (`fixed`) only on the new order screen below 1024 px, as the "Resumo do pedido" region with the available limit, the order total, the available after the order, and the usage bar.                                                                                                                                                                                             |
+| Header and navigation | Shared identity and selected state, accessible labels, mobile menu and desktop sidebar. Only approved routes and permissions; no new business logic.                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Empty/error states    | Explain the state and next action when applicable. Avoid excessive illustration; keep navigation and relevant filters usable.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+### Visual contracts (v2)
+
+Where a visual contract below changes the look given above (for example pill buttons or a segmented tab bar), the v2 visual contract wins; the behaviour above still applies.
 
 | Component                      | v2 contract                                                                                                                                                                                                                                                                                                                                              |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -745,7 +837,7 @@ Each v1 component contract still applies. This table lists only the v2 changes.
 | Glass card                     | Spotlight + glass gradient + blur + hairline + card shadow, radius 28 px. Interactive variant: yellow border on hover, lift, and tilt for tiles. Non-interactive cards neither lift nor tilt.                                                                                                                                                            |
 | KPI tile                       | Glass card. Label in caption secondary, value in `kpi-value`, delta below. **Hero tile** (one per row at most): yellow border, yellow value with glow, radial yellow wash in the corner.                                                                                                                                                                 |
 | Credit box                     | Glass, yellow 30 % border, `financial-display` value in yellow with glow, 10 px track with the `energy-fill` gradient and glow.                                                                                                                                                                                                                          |
-| Chip / status badge            | Pill, 12 px, weight 650, semantic surface + text from the v1 mapping. Add `Cancelado` → neutral and `Aguardando financeiro` → warning to the order mapping (both already exist in the prototype).                                                                                                                                                        |
+| Chip / status badge            | Pill, 12 px, weight 650, semantic surface + text from the domain status mapping below. `Aguardando financeiro` is added for orders; the prototype's `Cancelado` has no order status in the API, so it is not shown.                                                                                                                                      |
 | Role tag + avatar              | Avatar circle filled with the role colour and `canvas` initials. Pill tag with the role colour @ 45 % border, 10–12 % fill and the role name.                                                                                                                                                                                                            |
 | Banner                         | Radius 16 px, 1 px currentColor border, semantic surface. Neutral variant: neutral surface @ 70 % + hairline.                                                                                                                                                                                                                                            |
 | Table                          | Radius 20 px wrapper, translucent body, header `surface` @ 85 % with a lavender 40 % bottom rule, row hover tint + yellow inset bar, tabular right-aligned numbers. At 390 px: glass record cards.                                                                                                                                                       |
@@ -761,6 +853,25 @@ Each v1 component contract still applies. This table lists only the v2 changes.
 | Source fragment (`trecho`)     | 6 px radius, canvas fill, lavender border, 11.5 px. Shows the exact text the agent read.                                                                                                                                                                                                                                                                 |
 | Mobile action bar / bottom nav | `glass-strong` / canvas-secondary @ 85 % + blur, yellow hairline, 48 px targets, the active item gets a yellow tint and its icon lifts 2 px and scales to 1.1.                                                                                                                                                                                           |
 | Brand lockup                   | Mark tile + wordmark + divider + area word with shimmer + breathing dot.                                                                                                                                                                                                                                                                                 |
+
+### Domain status mapping
+
+| Domain     | Display label (pt-BR) | Semantic variant |
+| ---------- | --------------------- | ---------------- |
+| Customer   | Ativo                 | success          |
+| Customer   | Bloqueado             | error            |
+| Customer   | Inativo               | neutral          |
+| Order      | Rascunho              | neutral          |
+| Order      | Enviando              | info             |
+| Order      | Enviado ao ERP        | success          |
+| Order      | Erro de envio         | error            |
+| Order      | Bloqueado por crédito | warning          |
+| Order      | Aguardando financeiro | warning          |
+| Receivable | Pago                  | success          |
+| Receivable | Em aberto             | neutral          |
+| Receivable | Vencido               | warning          |
+
+The receivable mapping is a proposed visual extension of the existing ERP states; it does not add a new backend requirement. Map to existing domain identifiers rather than deriving status from a display string. Use separate semantics for customer blocking, transmission errors and credit restrictions even when some colors are shared.
 
 ## Cross-platform implementation
 
@@ -792,12 +903,13 @@ Each v1 component contract still applies. This table lists only the v2 changes.
 | Item                                                | Current state                                                                                                                                                                                                             |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Palette                                             | Unchanged from the approved Midnight Radiance (2026-11-28)                                                                                                                                                                |
-| v2 visual language (glass, shape, Bricolage, shell) | Implemented in the interactive prototype. **Not approved** by squad, manager or client.                                                                                                                                   |
+| v2 visual language (glass, shape, Bricolage, shell) | Implemented in the interactive prototype. **Approved** by Matheus (manager) on 2026-12-05, in the review of pull request #13 (ADR 0003). Not yet implemented in the repositories.                                         |
 | Motion system                                       | Implemented in the prototype. Lightning frequency reduced for a "serious" audience. Truck slowed by 20 % (2100 ms). Count-up removed. Pointer-chasing arc, power grid and login rings removed. Login card fixed in place. |
 | Ambient default                                     | Electric constellation. Circuit board kept as an alternative. Final choice pending.                                                                                                                                       |
 | Reduced motion                                      | Prototype: always on, with a manual switch. Product default: **open decision** (recommended: honour the OS).                                                                                                              |
+| v1 document                                         | Archived unchanged in `docs/design/midnight-radiance-v1-legacy.md` on 2026-12-05; every rule still in force is in this file.                                                                                              |
 | Known gap                                           | Input border contrast in the prototype is 1.95:1. v2 requires the full-opacity `control-border`.                                                                                                                          |
-| Client review                                       | Not yet presented. Record the date, channel, reviewer and decisions when it happens.                                                                                                                                      |
+| Client review                                       | Not yet presented to Sofia B. Record the date, channel, reviewer and decisions when it happens.                                                                                                                           |
 
 ## Do's and Don'ts
 
@@ -810,6 +922,9 @@ Each v1 component contract still applies. This table lists only the v2 changes.
 - Pair every looping status with text. Pair every colour state with a label.
 - Provide the motion switch and a solid fallback for every blur.
 - Keep the imagery about electrical materials and delivery: sparks, cables, the truck.
+- Read this file before designing UI; follow approved requirements and reuse the shared components.
+- Preserve all wireframe content at 390 px and desktop. Keep web and native tokens consistent.
+- Document changes to approved tokens and components, update both platforms, and record stakeholder decisions.
 
 **Don't**
 
@@ -821,3 +936,6 @@ Each v1 component contract still applies. This table lists only the v2 changes.
 - Use the hairline as the only control boundary, or yellow text on white.
 - Copy the prototype bar, the user switcher or the annotation tags into the product.
 - Claim approval, accessibility conformance or performance without evidence.
+- Hide fields, statuses or actions to make a layout look cleaner. Do not invent menu routes, statuses, customer data or ERP behaviour.
+- Hand-code v2 values (glass, glow, radii, fonts) in a screen before the tokens and shared components carry them.
+- Use the legacy v1 document for new work, or install packages, redesign unrelated screens or connect APIs outside the approved task scope.

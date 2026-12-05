@@ -36,6 +36,7 @@ const order = {
   availableLimitCents: 250_000,
   excessCents: 0,
   updatedAt: "2026-12-02T15:08:00.000Z",
+  canEdit: true,
 };
 
 const product = {
@@ -129,16 +130,17 @@ describe("F05 / US-005 order draft API calls", () => {
     expect(q).toBe("cabo");
   });
 
-  it("reads the customer name and code for the title", async () => {
+  it("reads the customer name, code, and status (F07 / US-007)", async () => {
     const seen = capture("/customers/:code", {
       code: "C0016",
       legalName: "Instaladora Garanhuns Ltda",
-      status: "ACTIVE",
+      status: "BLOCKED",
     });
 
     await expect(getOrderCustomer(client(), "C0016")).resolves.toEqual({
       code: "C0016",
       legalName: "Instaladora Garanhuns Ltda",
+      status: "BLOCKED",
     });
     expect(seen.path).toBe("/customers/C0016");
   });

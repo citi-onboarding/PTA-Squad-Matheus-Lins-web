@@ -105,4 +105,4 @@
 - The portal talks only to the backend API (`VITE_API_URL`). `VITE_*` values are public: never put the ERP key, the AI key, or any credential in them.
 - Customer search and order building must work on a 390 px wide screen without horizontal scrolling, with labelled fields, keyboard navigation, and AA contrast.
 - Show money in Brazilian reais and show the time of the last ERP sync on every screen with ERP data (US-002).
-- Visual decisions follow the team design system documented in `DESIGN.md`.
+- Visual decisions follow the team design system documented in `DESIGN.md` (Midnight Radiance 2, ADR 0003). `docs/design/midnight-radiance-v1-legacy.md` is the superseded v1, kept only as a record; never use it for new work.
