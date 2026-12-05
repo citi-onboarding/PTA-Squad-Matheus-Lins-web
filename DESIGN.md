@@ -379,6 +379,7 @@ All component contracts must be reusable on web and mobile using shared semantic
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Button                | Solid yellow for primary, purple for secondary (outline if needed), text/outline for tertiary. Support default, hover where available, pressed, focus, disabled and loading. Preserve accessible name and prevent duplicate actions during pending submission when applicable. A repeated action in a list names its item for assistive technology (`ariaLabel`, e.g. "Remover P0101").                                               |
 | Input                 | Persistent visible label, purple surface, control-border, yellow focus, explicit helper/error text and semantic error outline. Placeholder is not a label. Support disabled and read-only where needed. A field repeated per line may add hidden label detail (`labelDetail`, e.g. "Quantidade" read as "Quantidade de P0101"); numeric fields use `inputMode="numeric"`; `maxLength` mirrors an API limit (the product search, 100). |
+| Select                | Native `<select>` with a persistent visible label and the Input styles (control border, 8 px radius, 44 px height, yellow focus). Used for list filters (the contracts state and customer); the first option names the unfiltered choice ("Todas", "Todos"). Keyboard and screen-reader behavior come from the native control.                                                                                                        |
 | Card                  | Group related content on a purple surface. Noninteractive by default; interactive variant exposes role, focus, visible boundary and action.                                                                                                                                                                                                                                                                                           |
 | Responsive table/list | Semantic table on web with headers, numeric alignment, status and actions. At 390 px, labeled cards retain the same data and action availability. Avoid relying solely on row color or hover. A row that opens a record is clickable on its whole area through its own single link (stretched over the row), never through a click handler on the row.                                                                                |
 | Status badge          | Compact label and optional meaningful icon; map explicit domain states using the table below. Do not infer a new status from the visual design.                                                                                                                                                                                                                                                                                       |
@@ -395,21 +396,25 @@ All component contracts must be reusable on web and mobile using shared semantic
 
 ### Domain status mapping
 
-| Domain     | Display label (pt-BR) | Semantic variant |
-| ---------- | --------------------- | ---------------- |
-| Customer   | Ativo                 | success          |
-| Customer   | Bloqueado             | error            |
-| Customer   | Inativo               | neutral          |
-| Order      | Rascunho              | neutral          |
-| Order      | Enviando              | info             |
-| Order      | Enviado ao ERP        | success          |
-| Order      | Erro de envio         | error            |
-| Order      | Bloqueado por crédito | warning          |
-| Receivable | Pago                  | success          |
-| Receivable | Em aberto             | neutral          |
-| Receivable | Vencido               | warning          |
+| Domain     | Display label (pt-BR)  | Semantic variant |
+| ---------- | ---------------------- | ---------------- |
+| Customer   | Ativo                  | success          |
+| Customer   | Bloqueado              | error            |
+| Customer   | Inativo                | neutral          |
+| Order      | Rascunho               | neutral          |
+| Order      | Enviando               | info             |
+| Order      | Enviado ao ERP         | success          |
+| Order      | Erro de envio          | error            |
+| Order      | Bloqueado por crédito  | warning          |
+| Receivable | Pago                   | success          |
+| Receivable | Em aberto              | neutral          |
+| Receivable | Vencido                | warning          |
+| Contract   | Em dia                 | success          |
+| Contract   | Avisar até dd/mm/aaaa  | warning          |
+| Contract   | Prazo de aviso vencido | error            |
+| Contract   | Vencido                | neutral          |
 
-The receivable mapping is a proposed visual extension of the existing ERP states; it does not add a new backend requirement. Map to existing domain identifiers rather than deriving status from a display string. Use separate semantics for customer blocking, transmission errors and credit restrictions even when some colors are shared.
+The receivable mapping is a proposed visual extension of the existing ERP states; it does not add a new backend requirement. Map to existing domain identifiers rather than deriving status from a display string. Use separate semantics for customer blocking, transmission errors and credit restrictions even when some colors are shared. Contract states come from the API (F21, RN-11): a notice deadline that passed while the contract still runs is the urgent case (error); an ended contract is history (neutral).
 
 ### Cross-platform implementation and verification
 

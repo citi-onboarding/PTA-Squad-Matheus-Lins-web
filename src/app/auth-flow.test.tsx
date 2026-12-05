@@ -306,7 +306,10 @@ describe("F01 / US-001 / RN-08 role access", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Contratos" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Em construção")).toBeInTheDocument();
+    // F21 replaced the placeholder with the contracts page.
+    expect(
+      screen.getByRole("combobox", { name: "Situação" }),
+    ).toBeInTheDocument();
   });
 });
 

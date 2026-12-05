@@ -143,6 +143,42 @@ export function Input({
   );
 }
 
+export type SelectOption = { value: string; label: string };
+
+/** A native select with a visible label, styled like `Input`. */
+export function Select({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly SelectOption[];
+}) {
+  const id = useId();
+  return (
+    <div className="grid gap-2">
+      <label htmlFor={id} className="text-text-secondary text-sm font-semibold">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="rounded-control border-control-border bg-canvas-secondary duration-feedback min-h-11 w-full min-w-0 border px-3 py-2 transition-colors"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 const feedbackStyles = {
   error: { surface: "border-error bg-error-surface", text: "text-error" },
   warning: {
@@ -217,10 +253,15 @@ export function Toast({
   );
 }
 
-export function LoadingIndicator() {
+export function LoadingIndicator({
+  label = "Carregando…",
+}: {
+  /** What is loading, e.g. "Carregando contratos…". */
+  label?: string;
+}) {
   return (
     <p role="status" className="text-text-secondary">
-      Carregando…
+      {label}
     </p>
   );
 }
