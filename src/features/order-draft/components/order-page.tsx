@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import {
   Alert,
@@ -8,9 +8,11 @@ import {
 } from "@/shared/components/workspace-controls";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 
+import { useOrderSubmission } from "../hooks/use-order-submission";
 import { isEditable, openOrderError } from "../lib/order-view";
 import { orderQueryOptions } from "../queries/order-queries";
 import { OrderEditor } from "./order-editor";
+import { OrderSubmissionPending } from "./order-submission-pending";
 
 /** `/pedidos/:id`: the order draft screen (US-005, US-006). */
 export function OrderPage({
@@ -22,7 +24,16 @@ export function OrderPage({
   id: number;
 }) {
   const client = useApiClient();
+  const navigate = useNavigate();
   const order = useQuery(orderQueryOptions(client, sessionKey, id));
+  // Kept here, not in the editor, so the outcome survives the order moving
+  // between the builder and the uncertain view.
+  // A sent order opens its detail (F09), as US-007 asks once it exists.
+  const submission = useOrderSubmission(client, sessionKey, id, (number) => {
+    void navigate(`/pedidos/${String(id)}/detalhes`, {
+      state: { notice: `Pedido enviado ao ERP: nº ${number}` },
+    });
+  });
 
   if (order.isPending) return <LoadingIndicator />;
   if (order.isError) {
@@ -45,7 +56,16 @@ export function OrderPage({
         message="Você pode ver este pedido, mas só quem o criou ou a gerência pode alterá-lo."
       />
     );
-  if (!isEditable(order.data.status))
+  const { status } = order.data;
+  if (status === "SUBMITTING" || status === "SUBMIT_ERROR")
+    return (
+      <OrderSubmissionPending
+        orderId={order.data.id}
+        status={status}
+        submission={submission}
+      />
+    );
+  if (!isEditable(status))
     return (
       <OrderReadOnly
         id={order.data.id}
@@ -53,7 +73,13 @@ export function OrderPage({
       />
     );
 
-  return <OrderEditor sessionKey={sessionKey} order={order.data} />;
+  return (
+    <OrderEditor
+      sessionKey={sessionKey}
+      order={order.data}
+      submission={submission}
+    />
+  );
 }
 
 /** An order this screen cannot change, with the way to its detail (F09). */

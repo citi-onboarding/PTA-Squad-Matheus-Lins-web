@@ -53,6 +53,11 @@ afterwards: no list, no status, no history.
 - The "Ver pedido" link covers its row or card (`::after`), so a click anywhere
   on it opens the detail, the DESIGN.md "Responsive table/list" rule that came with
   `fix-customer-row-link`.
+- Merged with `f07-order-submission`: a sent order now opens its detail with
+  the "Pedido enviado ao ERP" toast, instead of the customer record, as US-007
+  asks once the detail exists. On the order screen the `canEdit` check comes
+  before the submission states, so a seller never sees "Tentar de novo" for a
+  manager's order.
 - The order screen (`/pedidos/:id`, F05) reads `canEdit` and opens read-only
   when it is false, with a link to the detail. The backend now lets a seller
   read a portfolio order created by someone else, so without this the editor

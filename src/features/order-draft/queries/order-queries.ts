@@ -3,7 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
@@ -70,7 +70,7 @@ export type OrderChange =
  * never overwrites a newer one (design D3). Every answer is the whole order,
  * written into its cache entry, so the screen never waits for a second GET.
  * Each outcome is reported to the caller; `waiting` counts the changes not
- * answered yet.
+ * answered yet, and `onIdle` reports when the last one is answered.
  */
 export function useOrderChanges(
   client: ApiClient,
@@ -79,11 +79,14 @@ export function useOrderChanges(
   events: {
     onSaved: (change: OrderChange) => void;
     onFailed: (change: OrderChange, error: Error) => void;
+    onIdle?: () => void;
   },
 ) {
   const queryClient = useQueryClient();
   const { queryKey } = orderQueryOptions(client, sessionKey, orderId);
   const [waiting, setWaiting] = useState(0);
+  // The same count, read at once by `isIdle` and `onSettled` (no render wait).
+  const unanswered = useRef(0);
   const mutation = useMutation({
     scope: { id: `order-${orderId}` },
     networkMode: "always",
@@ -104,14 +107,20 @@ export function useOrderChanges(
       events.onSaved(change);
     },
     onError: (error, change) => events.onFailed(change, error),
-    onSettled: () => setWaiting((count) => count - 1),
+    onSettled: () => {
+      setWaiting((count) => count - 1);
+      unanswered.current -= 1;
+      if (unanswered.current === 0) events.onIdle?.();
+    },
   });
 
   return {
     send(change: OrderChange) {
       setWaiting((count) => count + 1);
+      unanswered.current += 1;
       mutation.mutate(change);
     },
     waiting,
+    isIdle: () => unanswered.current === 0,
   };
 }
