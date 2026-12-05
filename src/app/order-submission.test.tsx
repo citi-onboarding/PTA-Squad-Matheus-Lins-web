@@ -249,11 +249,14 @@ describe("F07 / US-007 sending an order to the ERP", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/pedidos/42/detalhes"),
     );
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Pedido #42" }),
-    ).toBeInTheDocument();
+    // The router state moves before React commits the new route, and the
+    // builder also has the heading "Pedido #42". The notice arrives with the
+    // route commit, so wait for it before looking for the detail heading.
     expect(
       await screen.findByText("Pedido enviado ao ERP: nº 4321"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Pedido #42" }),
     ).toBeInTheDocument();
     expect(submitBodies).toEqual([{}]);
   });
