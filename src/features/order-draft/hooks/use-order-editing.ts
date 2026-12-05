@@ -33,18 +33,28 @@ const noMessages: ChangeMessages = {
  * Screen state of the order editor (design D3b), on top of the change queue:
  * the messages of the latest changes, the failures per line (so only that line
  * shows its saved quantity again, design D4), the adds still waiting, and
- * leaving only when no change waits and none failed.
+ * leaving or sending to the ERP (F07) only when no change waits and none failed.
  */
 export function useOrderEditing(
   client: ApiClient,
   sessionKey: string,
   order: OrderDetail,
   onLeave: () => void,
+  onSend: () => void,
 ) {
   const [messages, setMessages] = useState<ChangeMessages>(noMessages);
   const [failures, setFailures] = useState<Record<string, number>>({});
   const [leaving, setLeaving] = useState(false);
+  // A send asked while changes are saving waits for them (F07); the ref is
+  // read by the queue callbacks, the state shows the wait.
+  const sendRequested = useRef(false);
+  const [sendWaiting, setSendWaiting] = useState(false);
   const queuedAdds = useRef<Record<string, number>>({});
+
+  function cancelSend() {
+    sendRequested.current = false;
+    setSendWaiting(false);
+  }
 
   function settleAdd(change: OrderChange) {
     if (change.kind === "add") queuedAdds.current[change.productCode] -= 1;
@@ -67,6 +77,12 @@ export function useOrderEditing(
       }));
       setMessages((shown) => ({ ...shown, error: changeErrorMessage(error) }));
       setLeaving(false);
+      cancelSend();
+    },
+    onIdle: () => {
+      if (!sendRequested.current) return;
+      cancelSend();
+      onSend();
     },
   });
 
@@ -101,6 +117,19 @@ export function useOrderEditing(
     dismissNotice: () => setMessages((shown) => ({ ...shown, notice: null })),
     requestLeave: () => setLeaving(true),
     leaving,
+    /**
+     * Sends to the ERP once every change is saved, so the ERP gets the order
+     * the seller sees; a failed change cancels the send (F07).
+     */
+    requestSend() {
+      if (changes.isIdle()) {
+        onSend();
+        return;
+      }
+      sendRequested.current = true;
+      setSendWaiting(true);
+    },
+    sendWaiting,
     failures,
     ...messages,
   };

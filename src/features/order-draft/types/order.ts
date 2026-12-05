@@ -50,6 +50,8 @@ export const productSearchResultSchema = z.object({
 export const orderCustomerSchema = z.object({
   code: z.string(),
   legalName: z.string(),
+  /** Shown when a submission is blocked by the customer status (US-007). */
+  status: z.enum(["ACTIVE", "BLOCKED", "INACTIVE"]),
 });
 
 export type OrderDetail = z.infer<typeof orderDetailSchema>;

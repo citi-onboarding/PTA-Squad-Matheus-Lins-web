@@ -1,9 +1,10 @@
 import { Menu } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { buttonClassName } from "@/shared/components/button-styles";
+import { Toast } from "@/shared/components/workspace-controls";
 import type { AuthUser } from "@/features/auth/types/auth";
 import { ErpDownBanner } from "@/features/sync-status/components/erp-down-banner";
 import { SyncIndicator } from "@/features/sync-status/components/sync-indicator";
@@ -19,6 +20,9 @@ export function PortalLayout({ user }: { user: AuthUser }) {
   const menuId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLElement>(null);
+  const location = useLocation();
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const notice = navigationNotice(location.state);
 
   // While the drop-down is open, Escape closes it and returns the focus to
   // its button, and a press outside the menu and its button closes it.
@@ -85,9 +89,24 @@ export function PortalLayout({ user }: { user: AuthUser }) {
         />
         <main className="grid min-w-0 content-start gap-4 px-4 pt-5 pb-9 sm:px-7">
           <ErpDownBanner />
+          {notice && dismissed !== location.key && (
+            <Toast onDismiss={() => setDismissed(location.key)}>{notice}</Toast>
+          )}
           <Outlet />
         </main>
       </div>
     </div>
   );
+}
+
+/** A notice a page passes on when it navigates, such as a sent order (US-007). */
+function navigationNotice(state: unknown): string | null {
+  if (
+    state &&
+    typeof state === "object" &&
+    "notice" in state &&
+    typeof state.notice === "string"
+  )
+    return state.notice;
+  return null;
 }
