@@ -23,4 +23,6 @@ export const handlers: HttpHandler[] = [
     }),
   ),
   http.get(`${API}/customers`, () => HttpResponse.json({ items: [] })),
+  // The manager's contracts page (F21).
+  http.get(`${API}/contracts`, () => HttpResponse.json({ items: [] })),
 ];

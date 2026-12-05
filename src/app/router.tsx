@@ -8,6 +8,7 @@ import { SignInPage } from "@/features/auth/components/sign-in-page";
 import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
+import { ContractsRoute } from "./routes/contract-routes";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
 import {
   CustomerRecordRoute,
@@ -95,7 +96,14 @@ export const routes: RouteObject[] = [
         ),
       },
       rolePage("painel", "dashboard", "Painel"),
-      rolePage("contratos", "contracts", "Contratos"),
+      {
+        path: "contratos",
+        element: (
+          <RequireRole page="contracts">
+            <ContractsRoute />
+          </RequireRole>
+        ),
+      },
       rolePage("admin", "admin", "Administração"),
     ],
   },
