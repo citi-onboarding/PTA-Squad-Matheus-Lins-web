@@ -72,6 +72,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
   creditLimitCents: 1_000_000,
   openAmountCents: 500_000,
   overdueAmountCents: 250_000,
+  lastUpdatedAt: "2026-11-30T17:00:00.000Z",
   overdueReceivables: [
     {
       number: 9001,
@@ -82,6 +83,14 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
     },
   ],
   ...overrides,
+});
+
+/** C0016 as the ERP answers a refresh: now blocked, with less limit left. */
+const refreshed = detail({
+  status: "BLOCKED",
+  openAmountCents: 650_000,
+  availableLimitCents: 100_000,
+  lastUpdatedAt: "2026-12-02T15:08:00.000Z",
 });
 
 const records: Record<string, ReturnType<typeof detail>> = {
@@ -141,8 +150,13 @@ let customerCalls: (string | null)[] = [];
 let failNextSearch = false;
 let failNextRecord = false;
 let recordCalls = 0;
+let refreshCalls = 0;
+/** How the next refresh answers; each test may replace it. */
+let refreshReply: () => Response | Promise<Response>;
 
 beforeEach(() => {
+  refreshCalls = 0;
+  refreshReply = () => HttpResponse.json(refreshed);
   customerCalls = [];
   failNextSearch = false;
   failNextRecord = false;
@@ -183,6 +197,10 @@ beforeEach(() => {
       `${API}/auth/logout`,
       () => new HttpResponse(null, { status: 204 }),
     ),
+    http.post(`${API}/customers/:code/refresh`, () => {
+      refreshCalls += 1;
+      return refreshReply();
+    }),
     http.get(`${API}/customers/:code`, ({ params, request }) => {
       const code = String(params.code);
       recordCalls += 1;
@@ -770,6 +788,190 @@ describe(
           name: "Instaladora Garanhuns Ltda",
         }),
       ).toBeInTheDocument();
+    });
+  },
+);
+
+const unavailable = "Não foi possível atualizar agora. Mostrando dados de";
+
+async function openRecord() {
+  const view = renderPortal("/clientes/C0016");
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "Instaladora Garanhuns Ltda",
+  });
+  return view;
+}
+
+describe(
+  "F03 / US-003 / RN-01 customer record refresh",
+  { timeout: 15_000 },
+  () => {
+    it("shows when the record data was last confirmed with the ERP", async () => {
+      renderPortal("/clientes/C0016");
+
+      expect(
+        await screen.findByText("Dados de 30/11/2026 às 14:00"),
+      ).toBeInTheDocument();
+    });
+
+    it("refreshes the record from the ERP and shows the refreshed status, credit, and time", async () => {
+      const { user } = await openRecord();
+
+      await user.click(screen.getByRole("button", { name: "Atualizar" }));
+
+      expect(
+        await screen.findByText("Atualizado em 02/12/2026 às 12:08"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Bloqueado")).toBeInTheDocument();
+      const credit = screen.getByRole("region", { name: "Limite disponível" });
+      expect(within(credit).getAllByText(money(100_000))[0]).toBeVisible();
+      expect(screen.queryByText(/^Dados de/)).not.toBeInTheDocument();
+      expect(refreshCalls).toBe(1);
+      // The refresh answers the whole record; no second GET is sent.
+      expect(recordCalls).toBe(1);
+    });
+
+    it("keeps Atualizado em while a later refresh runs and after it fails", async () => {
+      const { user } = await openRecord();
+      const button = screen.getByRole("button", { name: "Atualizar" });
+      await user.click(button);
+      await screen.findByText("Atualizado em 02/12/2026 às 12:08");
+
+      let release: () => void = () => undefined;
+      refreshReply = () =>
+        new Promise((resolve) => {
+          release = () =>
+            resolve(
+              HttpResponse.json(
+                { status: 503, lastUpdatedAt: "2026-12-02T15:08:00.000Z" },
+                { status: 503 },
+              ),
+            );
+        });
+      await user.click(button);
+      await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"));
+      expect(
+        screen.getByText("Atualizado em 02/12/2026 às 12:08"),
+      ).toBeInTheDocument();
+
+      act(() => release());
+      expect(
+        await screen.findByText(`${unavailable} 02/12/2026 às 12:08`),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Atualizado em 02/12/2026 às 12:08"),
+      ).toBeInTheDocument();
+    });
+
+    it("reports the button as busy while refreshing and sends no second request", async () => {
+      let release: () => void = () => undefined;
+      refreshReply = () =>
+        new Promise((resolve) => {
+          release = () => resolve(HttpResponse.json(refreshed));
+        });
+      const { user } = await openRecord();
+      const button = screen.getByRole("button", { name: "Atualizar" });
+
+      await user.click(button);
+      await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"));
+      expect(button).toHaveAccessibleName("Atualizar");
+      await user.click(button);
+      expect(refreshCalls).toBe(1);
+
+      act(() => release());
+      expect(
+        await screen.findByText("Atualizado em 02/12/2026 às 12:08"),
+      ).toBeInTheDocument();
+      expect(refreshCalls).toBe(1);
+    });
+
+    it("keeps the record and announces the time of the data on screen when the ERP is unavailable (RN-15)", async () => {
+      // The problem carries a newer time than the cached record; showing it
+      // next to the cached values would claim they were confirmed later.
+      refreshReply = () =>
+        HttpResponse.json(
+          { status: 503, lastUpdatedAt: "2026-12-01T13:00:00.000Z" },
+          { status: 503 },
+        );
+      const { user } = await openRecord();
+
+      await user.click(screen.getByRole("button", { name: "Atualizar" }));
+
+      const message = await screen.findByText(
+        `${unavailable} 30/11/2026 às 14:00`,
+      );
+      expect(message.closest("[role=status]")).not.toBeNull();
+      expect(screen.getByText("Dados de 30/11/2026 às 14:00")).toBeVisible();
+      expect(screen.queryByText("01/12/2026", { exact: false })).toBeNull();
+      expect(
+        screen.getByRole("heading", {
+          level: 1,
+          name: "Instaladora Garanhuns Ltda",
+        }),
+      ).toBeInTheDocument();
+      const credit = screen.getByRole("region", { name: "Limite disponível" });
+      expect(within(credit).getAllByText(money(250_000))[0]).toBeVisible();
+      expect(screen.getByText("Ativo")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["a server error", 500, { status: 500 }],
+      ["a 503 without a valid time", 503, { status: 503, lastUpdatedAt: "x" }],
+    ])(
+      "keeps the record with the time of the data on screen after %s",
+      async (_case, status, body) => {
+        refreshReply = () => HttpResponse.json(body, { status });
+        const { user } = await openRecord();
+
+        await user.click(screen.getByRole("button", { name: "Atualizar" }));
+
+        expect(
+          await screen.findByText(`${unavailable} 30/11/2026 às 14:00`),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("heading", {
+            level: 1,
+            name: "Instaladora Garanhuns Ltda",
+          }),
+        ).toBeInTheDocument();
+      },
+    );
+
+    it.each([
+      [403, "Você não tem acesso a este cliente"],
+      [404, "Cliente não encontrado"],
+    ])(
+      "replaces the record when the refresh answers %i",
+      async (status, message) => {
+        refreshReply = () => HttpResponse.json({ status }, { status });
+        const { user } = await openRecord();
+
+        await user.click(screen.getByRole("button", { name: "Atualizar" }));
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(
+          screen.queryByRole("heading", {
+            level: 1,
+            name: "Instaladora Garanhuns Ltda",
+          }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("region", { name: "Limite disponível" }),
+        ).not.toBeInTheDocument();
+      },
+    );
+
+    it("returns to sign-in without the failure message when the refresh answers 401 (ADR 0005)", async () => {
+      refreshReply = () => HttpResponse.json({ status: 401 }, { status: 401 });
+      const { router, user } = await openRecord();
+
+      await user.click(screen.getByRole("button", { name: "Atualizar" }));
+
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/entrar"),
+      );
+      expect(screen.queryByText(new RegExp(unavailable))).toBeNull();
     });
   },
 );

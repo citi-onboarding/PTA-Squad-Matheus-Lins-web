@@ -1,3 +1,7 @@
+import { ApiError } from "@/shared/lib/api/errors";
+import { parseAbsolute } from "@/shared/lib/datetime";
+import { formatRecifeDateTime } from "@/shared/lib/format-recife";
+
 import type { CustomerStatusCode } from "../types/customer";
 
 export type StatusTone = "success" | "error" | "neutral";
@@ -54,4 +58,34 @@ export function formatCnpj(cnpj: string): string {
   return match
     ? `${match[1]}.${match[2]}.${match[3]}/${match[4]}-${match[5]}`
     : cnpj;
+}
+
+const finalRecordErrors: Record<number, string> = {
+  403: "Você não tem acesso a este cliente",
+  404: "Cliente não encontrado",
+};
+
+/** The message that replaces the record for a 403 or 404 (RN-08). */
+export function finalRecordError(error: Error | null): string | undefined {
+  return error instanceof ApiError
+    ? finalRecordErrors[error.status]
+    : undefined;
+}
+
+/** `30/11/2026 às 14:00` in America/Recife for an API date-time. */
+export function formatDataTime(iso: string): string {
+  return formatRecifeDateTime(parseAbsolute(iso));
+}
+
+/**
+ * The data time to show after a failed refresh (F03): always the time of the
+ * data on screen, never the one a 503 problem carries, so the time describes
+ * the values shown. A 401 never shows it: the session rule leaves the page
+ * first (ADR 0005).
+ */
+export function refreshFailureTime(
+  error: Error | null,
+  dataTime: string,
+): string | undefined {
+  return error ? dataTime : undefined;
 }

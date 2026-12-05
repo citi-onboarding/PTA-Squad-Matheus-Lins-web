@@ -194,6 +194,7 @@ const record = {
   creditLimitCents: 1_000_000,
   openAmountCents: 500_000,
   overdueAmountCents: 0,
+  lastUpdatedAt: "2026-11-30T17:00:00.000Z",
   overdueReceivables: [],
 };
 

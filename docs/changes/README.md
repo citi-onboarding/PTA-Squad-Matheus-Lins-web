@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                         | Title                                                              | Status      | Related ADRs                                                 |
 | ------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
+| [f03-customer-refresh](f03-customer-refresh.md)   | Refresh the customer record from the ERP                           | in-progress | —                                                            |
 | [f09-order-tracking](f09-order-tracking.md)       | Meus pedidos, the order detail, and the customer's portal orders   | in-progress | —                                                            |
 | [f07-order-submission](f07-order-submission.md)   | Send the order to the ERP from the order screen                    | in-progress | —                                                            |
 | [fix-customer-row-link](fix-customer-row-link.md) | A click anywhere on a customer result row opens the record         | in-progress | —                                                            |
