@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -35,12 +36,15 @@ export function CustomerRecordPage({
   sessionKey,
   code,
   canOrder,
+  orders,
 }: {
   /** The current session; records are cached per session (RN-08). */
   sessionKey: string;
   code: string;
   /** Whether the user's role creates orders (seller and manager, PRD 4.2). */
   canOrder: boolean;
+  /** The customer's portal orders, composed by the app for allowed roles. */
+  orders?: ReactNode;
 }) {
   const client = useApiClient();
   const refresh = useCustomerRefresh(client, sessionKey, code);
@@ -67,6 +71,7 @@ export function CustomerRecordPage({
           code={code}
           canOrder={canOrder}
           refresh={refresh}
+          orders={orders}
         />
       )}
     </div>
@@ -79,12 +84,14 @@ function RecordBody({
   code,
   canOrder,
   refresh,
+  orders,
 }: {
   client: ApiClient;
   sessionKey: string;
   code: string;
   canOrder: boolean;
   refresh: CustomerRefresh;
+  orders?: ReactNode;
 }) {
   const record = useQuery(customerDetailQueryOptions(client, sessionKey, code));
 
@@ -141,6 +148,7 @@ function RecordBody({
             />
           </Card>
           <OverdueReceivables receivables={record.data.overdueReceivables} />
+          {orders}
         </div>
       </div>
     </>

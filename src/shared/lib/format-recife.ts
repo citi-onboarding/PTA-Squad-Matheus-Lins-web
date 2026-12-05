@@ -27,3 +27,9 @@ export function formatRecifeDate(timestamp: number): string {
   const { day, month, year } = recifeParts(timestamp);
   return `${day}/${month}/${year}`;
 }
+
+/** `12:08` in America/Recife. */
+export function formatRecifeTime(timestamp: number): string {
+  const { hour, minute } = recifeParts(timestamp);
+  return `${hour}:${minute}`;
+}

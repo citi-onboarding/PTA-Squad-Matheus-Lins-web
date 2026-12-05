@@ -350,3 +350,38 @@ test.describe("F03 / US-003 refreshable customer record", () => {
     });
   }
 });
+
+test.describe("F04 / US-004 whole result row on a wide screen", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("opens the record from any cell of the row, through the row's one link", async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    await page.goto("/clientes");
+
+    const row = page
+      .getByRole("table", { name: "Resultados da busca" })
+      .getByRole("row", { name: /Instaladora Garanhuns Ltda/ });
+    await expect(row.getByRole("link")).toHaveCount(1);
+    await expect(row.getByRole("link")).toHaveAccessibleName(
+      "Instaladora Garanhuns Ltda",
+    );
+
+    // A person's click on the CNPJ cell: the pointer lands on the cell's
+    // centre, wherever the row's link draws its click area.
+    const cell = await row
+      .getByRole("cell", { name: "46.042.350/0001-11" })
+      .boundingBox();
+    if (!cell) throw new Error("The CNPJ cell is not visible.");
+    await page.mouse.click(cell.x + cell.width / 2, cell.y + cell.height / 2);
+
+    await expect(page).toHaveURL(/\/clientes\/C0016$/);
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Instaladora Garanhuns Ltda",
+      }),
+    ).toBeVisible();
+  });
+});

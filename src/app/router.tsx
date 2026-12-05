@@ -14,6 +14,11 @@ import {
   CustomerSearchRoute,
 } from "./routes/customer-routes";
 import { DesignSystemPage } from "./routes/design-system-page";
+import { NewOrderRoute, OrderRoute } from "./routes/order-routes";
+import {
+  MyOrdersRoute,
+  OrderDetailRoute,
+} from "./routes/order-tracking-routes";
 import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { UnderConstructionPage } from "./routes/under-construction-page";
@@ -77,7 +82,38 @@ export const routes: RouteObject[] = [
           </RequireRole>
         ),
       },
-      rolePage("pedidos/novo", "new-order", "Novo pedido"),
+      {
+        path: "pedidos",
+        element: (
+          <RequireRole page="orders">
+            <MyOrdersRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "pedidos/:id/detalhes",
+        element: (
+          <RequireRole page="orders">
+            <OrderDetailRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "pedidos/novo",
+        element: (
+          <RequireRole page="new-order">
+            <NewOrderRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "pedidos/:id",
+        element: (
+          <RequireRole page="new-order">
+            <OrderRoute />
+          </RequireRole>
+        ),
+      },
       rolePage("painel", "dashboard", "Painel"),
       rolePage("contratos", "contracts", "Contratos"),
       rolePage("admin", "admin", "Administração"),
