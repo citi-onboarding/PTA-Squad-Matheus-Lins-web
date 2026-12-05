@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                         | Title                                                              | Status      | Related ADRs                                                 |
 | ------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
+| [f09-order-tracking](f09-order-tracking.md)       | Meus pedidos, the order detail, and the customer's portal orders   | in-progress | —                                                            |
 | [f07-order-submission](f07-order-submission.md)   | Send the order to the ERP from the order screen                    | in-progress | —                                                            |
 | [fix-customer-row-link](fix-customer-row-link.md) | A click anywhere on a customer result row opens the record         | in-progress | —                                                            |
 | [f05-order-builder](f05-order-builder.md)         | Build an order on the new order screen with the credit limit block | in-progress | —                                                            |

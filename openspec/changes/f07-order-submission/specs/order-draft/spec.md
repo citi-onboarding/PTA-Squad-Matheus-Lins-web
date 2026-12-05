@@ -16,7 +16,7 @@ gets the order the seller sees; if one of them fails, nothing MUST be sent.
 - **GIVEN** an eligible order
 - **WHEN** the seller clicks "Enviar ao ERP" and the API accepts it with ERP number 4321
 - **THEN** the screen shows "Enviando ao ERP…" while the request runs
-- **AND** then shows "Pedido enviado ao ERP: nº 4321" and returns to the customer record
+- **AND** then shows "Pedido enviado ao ERP: nº 4321" and opens the order detail `/pedidos/:id/detalhes` (F09)
 
 #### Scenario: Two quick clicks
 

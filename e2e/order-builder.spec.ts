@@ -102,6 +102,7 @@ async function simulateApi(page: Page, count: number) {
       availableLimitCents: 250_000,
       excessCents: Math.max(0, totalCents - 250_000),
       updatedAt: "2026-12-02T15:08:00.000Z",
+      canEdit: true,
     };
   };
 

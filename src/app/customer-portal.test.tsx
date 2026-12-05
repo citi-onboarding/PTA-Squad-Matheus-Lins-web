@@ -863,8 +863,9 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
   });
 
   it.each([
-    ["seller", ["Clientes"]],
-    ["manager", ["Painel", "Clientes", "Contratos"]],
+    // F09 / US-009 adds Meus pedidos for sellers and managers.
+    ["seller", ["Clientes", "Meus pedidos"]],
+    ["manager", ["Painel", "Clientes", "Meus pedidos", "Contratos"]],
     ["finance", ["Painel", "Clientes"]],
     ["admin", ["Administração"]],
   ] as const)(

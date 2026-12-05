@@ -35,7 +35,8 @@ whose submission is uncertain (F07, US-007, RN-07, RN-12).
 - The order customer now carries `status`, shown as "Ativo", "Bloqueado", or
   "Inativo" when a submission is blocked by it.
 - The portal layout shows a `Toast` for a `notice` passed in the navigation
-  state; the success uses it on the customer record.
+  state; the success uses it on the order detail (F09), after merging with
+  `f09-order-tracking`.
 
 ## Resulting behavior
 
@@ -46,7 +47,9 @@ whose submission is uncertain (F07, US-007, RN-07, RN-12).
 - A click while item changes are still saving waits for them, with the button
   busy, and then sends the saved order; if a change fails, nothing is sent
   (review fix: before it, the ERP could get the quantity before the change).
-- Success: back to the customer record with "Pedido enviado ao ERP: nº [número]".
+- Success: the order detail (`/pedidos/:id/detalhes`, F09) with "Pedido enviado
+  ao ERP: nº [número]". Before F09 existed it was the customer record, as the
+  task allowed.
 - Price changed: a dialog lists each changed item with old and new price and the
   new total; "Confirmar" resubmits with `confirmPrices: true` and the review ID.
 - Credit block: available limit, total, and "Passou R$ X do limite disponível";

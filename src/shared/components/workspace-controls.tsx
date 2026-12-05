@@ -143,6 +143,43 @@ export function Input({
   );
 }
 
+/**
+ * Native select with the Input contract (DESIGN.md): persistent visible label,
+ * control border, 44 px target, and yellow focus.
+ */
+export function Select({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="grid gap-2">
+      <label htmlFor={id} className="text-text-secondary text-sm font-semibold">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="rounded-control border-control-border bg-canvas-secondary duration-feedback min-h-11 w-full min-w-0 border px-3 py-2 transition-colors"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 const feedbackStyles = {
   error: { surface: "border-error bg-error-surface", text: "text-error" },
   warning: {

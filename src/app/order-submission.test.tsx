@@ -53,6 +53,8 @@ let quantity: number;
 let unitPriceCents: number;
 let available: number;
 let customerStatus: string;
+/** What the API reports; false for a portfolio order of someone else (F09). */
+let canEdit: boolean;
 let submitBodies: unknown[];
 let orderReads: number;
 /** Answers of the next submissions, in order; the default accepts the order. */
@@ -81,6 +83,13 @@ function order() {
     availableLimitCents: available,
     excessCents: Math.max(0, totalCents - available),
     updatedAt: "2026-12-02T15:08:00.000Z",
+    // The backend F09 fields: the order screen reads canEdit, the detail all.
+    customerName: "Instaladora Garanhuns Ltda",
+    source: "PORTAL",
+    erpOrderNumber: status === "SENT_TO_ERP" ? 4321 : null,
+    createdAt: "2026-12-02T15:00:00.000Z",
+    createdBy: { id: 1, name: "Patrícia Lins" },
+    canEdit,
   };
 }
 
@@ -130,6 +139,7 @@ beforeEach(() => {
   unitPriceCents = 18_990;
   available = 250_000;
   customerStatus = "ACTIVE";
+  canEdit = true;
   submitBodies = [];
   orderReads = 0;
   answers = [];
@@ -162,6 +172,9 @@ beforeEach(() => {
       }),
     ),
     http.get(`${API}/products`, () => HttpResponse.json({ items: [] })),
+    http.get(`${API}/orders/42/history`, () =>
+      HttpResponse.json({ items: [] }),
+    ),
     http.get(`${API}/orders/42`, () => {
       orderReads += 1;
       return HttpResponse.json(order());
@@ -215,7 +228,7 @@ function expectNoRebuild() {
 }
 
 describe("F07 / US-007 sending an order to the ERP", () => {
-  it("shows Enviando, then the ERP number on the customer record", async () => {
+  it("shows Enviando, then the ERP number on the order detail", async () => {
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
     answers.push(async () => {
@@ -234,8 +247,11 @@ describe("F07 / US-007 sending an order to the ERP", () => {
     release();
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/clientes/C0016"),
+      expect(router.state.location.pathname).toBe("/pedidos/42/detalhes"),
     );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Pedido #42" }),
+    ).toBeInTheDocument();
     expect(
       await screen.findByText("Pedido enviado ao ERP: nº 4321"),
     ).toBeInTheDocument();
@@ -552,6 +568,22 @@ describe("F07 / RN-07 submission error and stuck order", () => {
       await screen.findByText("Pedido enviado ao ERP: nº 4321"),
     ).toBeInTheDocument();
     expect(submitBodies).toEqual([{}]);
+  });
+
+  it("opens a manager's SUBMIT_ERROR order read-only for the seller, without Tentar de novo (F09)", async () => {
+    status = "SUBMIT_ERROR";
+    canEdit = false;
+    await openOrder();
+
+    expect(
+      screen.getByText(
+        "Você pode ver este pedido, mas só quem o criou ou a gerência pode alterá-lo.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tentar de novo" }),
+    ).not.toBeInTheDocument();
+    expect(submitBodies).toEqual([]);
   });
 
   it("reads the order again after a conflict and shows the stuck warning", async () => {
