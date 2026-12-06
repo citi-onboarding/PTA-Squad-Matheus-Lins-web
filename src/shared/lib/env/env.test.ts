@@ -10,6 +10,7 @@ describe("environment", () => {
       VITE_APP_NAME: "DistriLux Portal",
       VITE_APP_URL: "http://localhost:5173",
       VITE_API_URL: "http://localhost:3001",
+      VITE_DEMO_ACCOUNTS: "",
     });
   });
 
@@ -24,7 +25,15 @@ describe("environment", () => {
       VITE_APP_NAME: "Operations Console",
       VITE_APP_URL: "https://app.example.com",
       VITE_API_URL: "https://api.example.com",
+      VITE_DEMO_ACCOUNTS: "",
     });
+  });
+
+  it("passes the presentation accounts through as text (MR2-10)", () => {
+    expect(
+      parseEnvironment({ VITE_DEMO_ACCOUNTS: "Ana|ana@example.test|SELLER" })
+        .VITE_DEMO_ACCOUNTS,
+    ).toBe("Ana|ana@example.test|SELLER");
   });
 
   it("rejects invalid public values", () => {

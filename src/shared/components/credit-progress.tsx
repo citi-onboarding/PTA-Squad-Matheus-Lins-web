@@ -12,10 +12,10 @@ export function CreditProgress({
       role="progressbar"
       aria-label="Utilização do crédito"
       aria-valuenow={bounded}
-      className={`rounded-pill bg-progress-track ${className}`}
+      className={`rounded-pill bg-white/8 ${className}`}
     >
       <div
-        className="rounded-pill bg-primary duration-progress h-full transition-[width]"
+        className="rounded-pill shadow-glow-credit duration-progress-v2 ease-standard h-full bg-(image:--gradient-energy-fill) transition-[width]"
         style={{ width: `${bounded}%` }}
       />
     </div>

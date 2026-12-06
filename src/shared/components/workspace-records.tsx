@@ -7,6 +7,9 @@ import { reais } from "@/shared/lib/brl";
 import { CreditProgress } from "./credit-progress";
 import { Button, StatusBadge } from "./workspace-controls";
 
+/** The v2 glass surface (DESIGN.md "glass-card"): gradient fill and blur. */
+const glass = "bg-(image:--gradient-glass) backdrop-blur-glass";
+
 export type Row = { name: string; cents: number };
 export type Credit = { limitCents: number; usedCents: number; percent: number };
 export type Entry = { label: string; timestamp: string };
@@ -22,7 +25,7 @@ export function Card({
       <button
         type="button"
         onClick={onActivate}
-        className="rounded-card border-control-border bg-surface hover:bg-surface-interactive min-h-11 border p-4 text-left transition-colors"
+        className={`rounded-card-v2 border-control-border hover:border-primary/35 duration-hover ease-standard shadow-card min-h-11 border px-4.5 py-4 text-left transition-colors ${glass}`}
       >
         {children}
       </button>
@@ -30,7 +33,9 @@ export function Card({
   }
 
   return (
-    <section className="rounded-card border-divider bg-surface min-w-0 border p-4 sm:p-5">
+    <section
+      className={`rounded-card-v2 border-hairline shadow-card min-w-0 border px-4.5 py-4 sm:p-5 ${glass}`}
+    >
       {children}
     </section>
   );
@@ -91,7 +96,7 @@ export function ResponsiveTable({
           {rows.map(({ name, cents }) => (
             <li
               key={name}
-              className="rounded-control border-divider bg-canvas-secondary border p-3"
+              className={`rounded-card-compact border-hairline border p-3 ${glass}`}
             >
               <dl>
                 <dt className="text-text-secondary text-sm">Registro</dt>
@@ -113,7 +118,7 @@ export function CreditLimitCard({ credit }: { credit: Credit }) {
     <Card>
       <div className="grid min-w-0 gap-5 p-1 sm:p-2 md:grid-cols-[minmax(0,1fr)_minmax(0,0.88fr)] md:items-center md:gap-8">
         <div className="min-w-0">
-          <h2 className="font-heading text-section-title flex items-center gap-2.5">
+          <h2 className="font-display text-section-title-v2 flex items-center gap-2.5">
             <Wallet
               aria-hidden="true"
               className="text-text-accent size-5 shrink-0"
@@ -214,7 +219,7 @@ function FixedActionBar({
     <section
       ref={bar}
       aria-label={label}
-      className="border-divider bg-canvas fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+      className="border-primary/30 bg-surface/95 fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
     >
       {children}
     </section>
@@ -232,8 +237,16 @@ export type DataColumn<T> = {
 
 /** Where a `DataTable` turns from cards into a table: 768 px or 1024 px. */
 const tableBreakpoints = {
-  md: { table: "hidden w-full md:table", cards: "grid gap-3 md:hidden" },
-  lg: { table: "hidden w-full lg:table", cards: "grid gap-3 lg:hidden" },
+  md: {
+    frame: "hidden md:block",
+    table: "hidden w-full md:table",
+    cards: "grid gap-3 md:hidden",
+  },
+  lg: {
+    frame: "hidden lg:block",
+    table: "hidden w-full lg:table",
+    cards: "grid gap-3 lg:hidden",
+  },
 };
 
 /**
@@ -262,57 +275,64 @@ export function DataTable<T>({
     numeric ? "text-right tabular-nums" : "text-left";
   return (
     <>
-      <table className={breakpoint.table}>
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr>
-            {columns.map((column) => (
-              <th
-                key={column.key}
-                scope="col"
-                className={`text-text-secondary px-2 pb-2 text-sm font-medium ${align(column.numeric)}`}
-              >
-                {column.header}
-              </th>
-            ))}
-            {rowAction && (
-              <th scope="col" className="sr-only">
-                Ações
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            // A row action that is a link may cover the row (after:inset-0)
-            // so the whole row opens the record (DESIGN.md).
-            <tr key={rowKey(row)} className="border-divider relative border-t">
+      <div
+        className={`rounded-table border-hairline bg-canvas-secondary/55 overflow-x-auto border ${breakpoint.frame}`}
+      >
+        <table className={breakpoint.table}>
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr>
               {columns.map((column) => (
-                <td
+                <th
                   key={column.key}
-                  className={`px-2 py-3 align-top break-words ${align(column.numeric)}`}
+                  scope="col"
+                  className={`text-text-secondary bg-surface/85 px-3 py-2.5 text-sm font-medium ${align(column.numeric)}`}
                 >
-                  <span className={align(column.numeric)}>
-                    {column.cell(row)}
-                  </span>
-                </td>
+                  {column.header}
+                </th>
               ))}
               {rowAction && (
-                <td className="px-2 py-1.5 text-right align-top">
-                  {rowAction(row)}
-                </td>
+                <th scope="col" className="sr-only">
+                  Ações
+                </th>
               )}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              // A row action that is a link may cover the row (after:inset-0)
+              // so the whole row opens the record (DESIGN.md).
+              <tr
+                key={rowKey(row)}
+                className="border-hairline hover:bg-primary/7 relative border-t transition-colors"
+              >
+                {columns.map((column) => (
+                  <td
+                    key={column.key}
+                    className={`px-3 py-3 align-top break-words ${align(column.numeric)}`}
+                  >
+                    <span className={align(column.numeric)}>
+                      {column.cell(row)}
+                    </span>
+                  </td>
+                ))}
+                {rowAction && (
+                  <td className="px-2 py-1.5 text-right align-top">
+                    {rowAction(row)}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <ul aria-label={caption} className={breakpoint.cards}>
         {rows.map((row) => (
           <li
             key={rowKey(row)}
-            className="rounded-control border-divider bg-canvas-secondary relative grid min-w-0 gap-3 border p-3"
+            className={`rounded-card-compact border-hairline relative grid min-w-0 gap-3 border p-3.5 ${glass}`}
           >
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+            <dl className="grid grid-cols-[40%_minmax(0,1fr)] gap-x-3 gap-y-1">
               {columns.map((column) => (
                 <div key={column.key} className="contents">
                   <dt className="text-text-secondary text-sm">
@@ -355,15 +375,30 @@ export function StatusTimeline({
   entries: TimelineEntry[];
 }) {
   return (
-    <ol aria-label={label} className="divide-divider grid divide-y">
-      {entries.map(({ key, title, timestamp, actor, note }) => (
-        <li key={key} className="grid min-w-0 gap-1 py-3">
-          <p className="font-semibold break-words">{title}</p>
-          <p className="text-text-secondary flex flex-wrap gap-x-2 text-sm">
+    <ol aria-label={label} className="grid">
+      {entries.map(({ key, title, timestamp, actor, note }, index) => (
+        <li
+          key={key}
+          className="relative grid min-w-0 grid-cols-[12px_minmax(0,1fr)] gap-x-3 gap-y-1 pb-4 last:pb-0"
+        >
+          <span
+            aria-hidden="true"
+            className={`rounded-pill relative z-1 mt-1.5 size-3 ${index === entries.length - 1 ? "bg-primary shadow-glow-dot" : "border-control-border border-2 bg-transparent"}`}
+          />
+          {index < entries.length - 1 && (
+            <span
+              aria-hidden="true"
+              className="bg-control-border/45 absolute start-1.25 top-4 bottom-0 w-0.5"
+            />
+          )}
+          <p className="col-start-2 row-start-1 font-semibold break-words">
+            {title}
+          </p>
+          <p className="text-text-secondary col-start-2 flex flex-wrap gap-x-2 text-sm">
             <span className="tabular-nums">{timestamp}</span>
             <span>por {actor}</span>
           </p>
-          {note && <p className="text-sm break-words">{note}</p>}
+          {note && <p className="col-start-2 text-sm break-words">{note}</p>}
         </li>
       ))}
     </ol>

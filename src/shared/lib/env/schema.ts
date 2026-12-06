@@ -4,6 +4,8 @@ export const envSchema = z.object({
   VITE_APP_NAME: z.string().trim().min(1).default("DistriLux Portal"),
   VITE_APP_URL: z.url().default("http://localhost:5173"),
   VITE_API_URL: z.url().default("http://localhost:3001"),
+  /** Presentation accounts for the sign-in, `name|e-mail|role;…` (MR2-10). */
+  VITE_DEMO_ACCOUNTS: z.string().default(""),
 });
 
 export type Env = z.infer<typeof envSchema>;

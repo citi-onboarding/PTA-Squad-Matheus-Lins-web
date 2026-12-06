@@ -275,7 +275,9 @@ test.describe("F09 / US-009 whole order row (DESIGN.md Responsive table/list)", 
               .filter(order8);
       await expect(row.getByRole("link")).toHaveCount(1);
 
-      // A person's click on the total, away from the "Ver pedido" link.
+      // A person's click on the total, away from the "Ver pedido" link. The
+      // taller v2 cards can put the row below the fold, so bring it in first.
+      await row.scrollIntoViewIfNeeded();
       const total = await row.getByText(/25\.000,00/).boundingBox();
       if (!total) throw new Error("The order total is not visible.");
       await page.mouse.click(
