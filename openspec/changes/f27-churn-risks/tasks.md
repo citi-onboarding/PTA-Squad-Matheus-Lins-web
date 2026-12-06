@@ -31,7 +31,7 @@
 
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
 - [x] 5.2 Check the screens in a real browser against the local API with sample risk data (`pnpm db:seed:churn` in the backend) at 390, 768, and 1280 px, keyboard only
-- [ ] 5.3 Write `docs/changes/f27-churn-risks.md` from the template, evaluate the ADR, and update the index
+- [x] 5.3 Write `docs/changes/f27-churn-risks.md` from the template, evaluate the ADR, and update the index
 - [ ] 5.4 Review the change with `citi-review-change` and against the task text and acceptance criteria, then open the pull request
 
 ## 6. Manual check fix: seller shown once
