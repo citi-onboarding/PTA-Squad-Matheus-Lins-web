@@ -105,7 +105,8 @@ showed it nowhere and had no way to record a contact.
 
 ## Validations executed
 
-Every gate below ran on the final code of the branch.
+Every gate below ran on the code of the branch; the last run is after the
+merge with `main`.
 
 - `pnpm verify` (typecheck, lint, test, spec validation, skills): typecheck and
   lint clean, `Test Files 45 passed (45)`, `Tests 490 passed (490)`,
@@ -136,6 +137,14 @@ Every gate below ran on the final code of the branch.
   mutation that skipped `clearSessionToken()` in `src/shared/lib/api/client.ts`
   made it fail with `expected '/clientes-em-risco' to be '/entrar'`; the
   mutation was reverted and the Green needed no production code.
+- After merging `main` (F21 contracts, PR #14; conflicts only in the DESIGN.md
+  status table and the changes index, both sides kept): `pnpm format:check`
+  clean; `pnpm verify` with `Test Files 48 passed (48)`,
+  `Tests 519 passed (519)`, and openspec
+  `Totals: 12 passed, 0 failed (12 items)`; `pnpm test:coverage` with
+  97.27 % statements, 95.37 % branches, 97.53 % functions, 98.35 % lines;
+  `pnpm build` passed;
+  `pnpm test:e2e` with `55 passed (1.2m)`.
 - Browser check against the local backend (Docker Postgres, sample churn
   data), keyboard only:
   - manager at 390, 768, and 1280 px: overflow 0 and axe clean;
@@ -178,6 +187,7 @@ the customer record and records the contact there.
 - The record shows only a confirmation after a contact: the customer detail
   carries no last contact, and adding one would change the backend contract.
 - The illustrative prototype was left untouched.
-- The decisions on who records contacts, the block for any band, and the
-  filter options were made with the task owner and are recorded in the task.
-  Task 2.7 of the change (the PM checkpoint on the Red tests) is still open.
+- The decisions on who records contacts, the block for any band, the band
+  selector, and the filter options were made by the developer from the task
+  text and are recorded in the task, pending the PM's confirmation. Task 2.7
+  of the change (the PM checkpoint on the Red tests) is still open.
