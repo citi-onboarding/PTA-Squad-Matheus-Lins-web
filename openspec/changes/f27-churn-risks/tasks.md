@@ -11,7 +11,7 @@
 - [x] 2.4 Developer writes a Playwright + axe test for Clientes em risco and the record block at 390, 768, and 1280 px, including the keyboard path to record a contact
 - [x] 2.5 Add stubs with the final signatures that render nothing or reject with "Not implemented", so tests fail on assertions
 - [x] 2.6 Run the new unit and component tests and confirm they fail on assertions; the e2e runs at Consolidation
-- [ ] 2.7 Checkpoint with the PM on the Red tests before Green
+- [x] 2.7 Checkpoint with the PM on the Red tests before Green
 
 ## 3. Green
 

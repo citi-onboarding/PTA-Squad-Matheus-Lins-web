@@ -189,5 +189,6 @@ the customer record and records the contact there.
 - The illustrative prototype was left untouched.
 - The decisions on who records contacts, the block for any band, the band
   selector, and the filter options were made by the developer from the task
-  text and are recorded in the task, pending the PM's confirmation. Task 2.7
-  of the change (the PM checkpoint on the Red tests) is still open.
+  text and are recorded in the task. The PM confirmed them on 2026-12-06,
+  after the Green, in the review of the pull request; that closed task 2.7 of
+  the change (the PM checkpoint, which should have come before the Green).

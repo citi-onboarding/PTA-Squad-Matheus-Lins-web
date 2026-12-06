@@ -133,8 +133,8 @@ the illustrative example.
 
 ## Pending decisions
 
-None. Decided by the developer with the task as the source on 2026-12-06, to be
-shared with the manager (Matheus):
+None. Decided by the developer with the task as the source on 2026-12-06 and
+confirmed by the PM (Matheus) on 2026-12-06:
 
 1. Who marks the contact: the manager in the list and the portfolio's seller in
    the record, as the task says; finance only views.
