@@ -47,9 +47,14 @@ export function bandView(band: ChurnBand): { label: string; tone: BandTone } {
   return bandViews[band];
 }
 
-/** "Patrícia Lins (V01)", or "V01" when the seller has no user. */
+/**
+ * "Patrícia Lins (V01)"; only the code when the seller has no user or when the
+ * name is the code, as the ERP sends it ("Patrícia Lins").
+ */
 export function sellerLabel(seller: ChurnRiskItem["seller"]): string {
-  return seller.name ? `${seller.name} (${seller.code})` : seller.code;
+  return seller.name && seller.name !== seller.code
+    ? `${seller.name} (${seller.code})`
+    : seller.code;
 }
 
 /** The last purchase date in Recife, or "Sem compras". */
