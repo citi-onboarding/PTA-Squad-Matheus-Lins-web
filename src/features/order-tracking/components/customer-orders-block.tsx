@@ -52,6 +52,8 @@ export function CustomerOrdersBlock({
               caption={TITLE}
               columns={["number", "date", "status", "total", "createdBy"]}
               orders={list.data}
+              // Beside the 200 px sidebar, a 768 px tablet has no room for it.
+              tableFrom="lg"
             />
           )}
         </div>
