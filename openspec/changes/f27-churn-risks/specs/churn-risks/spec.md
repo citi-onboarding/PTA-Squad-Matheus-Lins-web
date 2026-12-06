@@ -28,7 +28,9 @@ customers at risk for them.
 
 The page SHALL list the customers the API returns, in the order returned
 (highest risk first). Each item SHALL show the customer legal name and code;
-the seller as name and code, or only the code when the API sends no name; the
+the seller as name and code, only once when the name equals the code (the ERP
+uses the seller name as its code), or only the code when the API sends no
+name; the
 band as "Alto", "Médio", or "Baixo"; the main reason; the last purchase date,
 or "Sem compras" when there is none; the revenue of the last 12 months in
 reais (`R$ 1.234,56`); and the last contact with its date and time, who
@@ -45,6 +47,11 @@ probability MUST NOT be shown.
 
 - **WHEN** the API returns a customer with no last purchase, no last contact, revenue 0, and seller V02 with no name
 - **THEN** its item shows "Sem compras", "Sem contato registrado", "R$ 0,00", and the seller as V02
+
+#### Scenario: Seller whose name is the code
+
+- **WHEN** the API returns a customer whose seller has code "Patrícia Lins" and name "Patrícia Lins"
+- **THEN** its item shows the seller as "Patrícia Lins", without repeating it
 
 ### Requirement: The band selector chooses which bands are listed
 
@@ -69,7 +76,7 @@ reloading the page keeps it.
 The page SHALL offer a seller filter and a segment filter. Their options SHALL
 be the distinct sellers and segments of the customers listed for the selected
 band without seller or segment filters, each with an "all" option selected by
-default. Choosing a seller, a segment, or both SHALL list only the customers
+default. Each seller option SHALL read as the seller reads in the list. Choosing a seller, a segment, or both SHALL list only the customers
 that match every chosen filter and the selected band. The chosen filters SHALL
 be kept in the address.
 

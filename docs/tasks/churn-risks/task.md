@@ -26,7 +26,8 @@ the illustrative example.
 
 - "Clientes em risco" at `/clientes-em-risco`, for manager and finance, with a
   menu entry for those roles:
-  - Each customer with customer name and code, seller, band, main reason, last
+  - Each customer with customer name and code, seller (shown once when the
+    ERP uses the seller name as the code), band, main reason, last
     purchase, revenue of the last 12 months, and last contact (date, who
     recorded it, and note).
   - Highest risk first, as the API returns it.
@@ -84,6 +85,7 @@ the illustrative example.
 - [ ] Given the band "Baixo" is chosen, when the list loads, then only LOW customers appear.
 - [ ] Given the seller and segment options taken from the loaded customers, when a seller and a segment are chosen, then the list shows only the matching customers.
 - [ ] Given finance, when it opens Clientes em risco, then it sees the list and the last contacts without "Marcar contato".
+- [ ] Given a seller whose code is the seller name, as the ERP sends it, when the list and the seller filter show it, then the name appears once.
 - [ ] Given no customer matches the filters, when the list loads, then an empty state appears.
 - [ ] Given a customer in the list, when the manager marks the contact with or without a note, then the item shows the contact date and who recorded it.
 - [ ] Given a note over 500 characters, when the user tries to record the contact, then it is not sent and the field explains the limit.

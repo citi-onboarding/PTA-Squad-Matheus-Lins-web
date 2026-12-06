@@ -77,7 +77,8 @@ change `f27-churn-risks` (#24): `ChurnRiskList`, `ChurnRiskItem`,
    **Options** come from a second query with only the band
    (`["churn-risks", sessionKey, "list", { band }]`): when no seller or segment
    is chosen both queries share one key and one request. Options are distinct
-   seller codes (label "Patrícia (V01)" or "V01") and segments, sorted by
+   seller codes (label "Patrícia (V01)", "Patrícia Lins" when the ERP uses
+   the name as the code, or "V01") and segments, sorted by
    label; a chosen value missing from the options is still offered so the
    select never loses it. _Alternative:_ load the band once and filter seller
    and segment in the browser — rejected: duplicates the API filter rules
