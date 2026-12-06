@@ -72,6 +72,7 @@ const record = {
   overdueAmountCents: 0,
   lastUpdatedAt: "2026-11-30T17:00:00.000Z",
   overdueReceivables: [],
+  churnRisk: null,
 };
 
 const cors = {
