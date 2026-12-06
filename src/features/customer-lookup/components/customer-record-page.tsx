@@ -26,6 +26,7 @@ import {
   useCustomerRefresh,
 } from "../queries/customer-queries";
 import type { CustomerRefresh } from "../queries/customer-queries";
+import type { CustomerChurnRisk } from "../types/customer";
 import { CustomerCreditBox } from "./customer-credit-box";
 import { FieldList } from "./field-list";
 import { OverdueReceivables } from "./overdue-receivables";
@@ -37,6 +38,7 @@ export function CustomerRecordPage({
   code,
   canOrder,
   orders,
+  risk,
 }: {
   /** The current session; records are cached per session (RN-08). */
   sessionKey: string;
@@ -45,6 +47,8 @@ export function CustomerRecordPage({
   canOrder: boolean;
   /** The customer's portal orders, composed by the app for allowed roles. */
   orders?: ReactNode;
+  /** The churn risk block, composed by the app; called only with a calculation. */
+  risk?: (churnRisk: CustomerChurnRisk) => ReactNode;
 }) {
   const client = useApiClient();
   const refresh = useCustomerRefresh(client, sessionKey, code);
@@ -72,6 +76,7 @@ export function CustomerRecordPage({
           canOrder={canOrder}
           refresh={refresh}
           orders={orders}
+          risk={risk}
         />
       )}
     </div>
@@ -85,6 +90,7 @@ function RecordBody({
   canOrder,
   refresh,
   orders,
+  risk,
 }: {
   client: ApiClient;
   sessionKey: string;
@@ -92,6 +98,7 @@ function RecordBody({
   canOrder: boolean;
   refresh: CustomerRefresh;
   orders?: ReactNode;
+  risk?: (churnRisk: CustomerChurnRisk) => ReactNode;
 }) {
   const record = useQuery(customerDetailQueryOptions(client, sessionKey, code));
 
@@ -147,6 +154,7 @@ function RecordBody({
               className="grid-cols-2 gap-y-4 md:grid-cols-3"
             />
           </Card>
+          {record.data.churnRisk && risk?.(record.data.churnRisk)}
           <OverdueReceivables receivables={record.data.overdueReceivables} />
           {orders}
         </div>

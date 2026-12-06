@@ -27,6 +27,13 @@ const overdueReceivableSchema = z.object({
   daysOverdue: z.number().int(),
 });
 
+/** The latest churn-model result of the customer, or null (US-004, F27). */
+const customerChurnRiskSchema = z.object({
+  band: z.enum(["HIGH", "MEDIUM", "LOW"]),
+  mainReason: z.string(),
+  calculatedAt: z.iso.datetime({ offset: true }),
+});
+
 export const customerDetailSchema = customerSummarySchema.extend({
   segment: z.string(),
   registeredAt: z.iso.datetime({ offset: true }),
@@ -35,9 +42,11 @@ export const customerDetailSchema = customerSummarySchema.extend({
   overdueAmountCents: cents,
   lastUpdatedAt: z.iso.datetime({ offset: true }),
   overdueReceivables: z.array(overdueReceivableSchema),
+  churnRisk: customerChurnRiskSchema.nullable(),
 });
 
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
 export type CustomerStatusCode = CustomerSummary["status"];
 export type OverdueReceivable = z.infer<typeof overdueReceivableSchema>;
 export type CustomerDetail = z.infer<typeof customerDetailSchema>;
+export type CustomerChurnRisk = z.infer<typeof customerChurnRiskSchema>;

@@ -69,7 +69,7 @@ change `f27-churn-risks` (#24): `ChurnRiskList`, `ChurnRiskItem`,
    action — rejected for now: actions are not pages, and two booleans are
    enough.
 
-4. **Filters in the address, sent to the API.** `band`, `vendedor`, and
+4. **Filters in the address, sent to the API.** `faixa`, `vendedor`, and
    `segmento` search params; the route parses them (an unknown band reads as
    the default) and the page writes them back with `replace`. The list query
    sends `band` (omitted for "Alto e médio"), `sellerCode`, and `segment`, and
