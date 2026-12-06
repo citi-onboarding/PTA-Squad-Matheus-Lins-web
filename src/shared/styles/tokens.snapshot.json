@@ -26,7 +26,22 @@
     "info": "#93C5FD",
     "info-surface": "#192D50",
     "neutral": "#C6B7DF",
-    "neutral-surface": "#322541"
+    "neutral-surface": "#322541",
+    "canvas-deep": "#0D041B",
+    "violet-glow": "#925AFF",
+    "violet-deep": "#6E32D2",
+    "bar-muted": "#5B3D99",
+    "spark": "#FFF6C2",
+    "glass-top": "#3A1C7294",
+    "glass-bottom": "#1D0B3B8F",
+    "glass-strong": "#291256F5",
+    "hairline": "#BDA4F524",
+    "primary-tint": "#FFD8001F",
+    "primary-ring": "#FFD80024",
+    "role-seller": "#BDA4F5",
+    "role-manager": "#FFD800",
+    "role-finance": "#86EFAC",
+    "role-admin": "#FDA4AF"
   },
   "typography": {
     "page-title": {
@@ -95,6 +110,88 @@
       "fontWeight": 400,
       "lineHeight": "20px",
       "fontFeature": "\"tnum\" 1"
+    },
+    "display": {
+      "fontFamily": "Bricolage Grotesque",
+      "fontSize": "32px",
+      "fontWeight": 800,
+      "lineHeight": "38px",
+      "letterSpacing": "-0.04em"
+    },
+    "display-mobile": {
+      "fontFamily": "Bricolage Grotesque",
+      "fontSize": "26px",
+      "fontWeight": 800,
+      "lineHeight": "32px",
+      "letterSpacing": "-0.04em"
+    },
+    "hero": {
+      "fontFamily": "Bricolage Grotesque",
+      "fontSize": "clamp(38px, 5.4vw, 70px)",
+      "fontWeight": 300,
+      "lineHeight": "1.02",
+      "letterSpacing": "-0.045em"
+    },
+    "section-title-v2": {
+      "fontFamily": "Bricolage Grotesque",
+      "fontSize": "21px",
+      "fontWeight": 700,
+      "lineHeight": "28px",
+      "letterSpacing": "-0.02em"
+    },
+    "subtitle-v2": {
+      "fontFamily": "Bricolage Grotesque",
+      "fontSize": "16px",
+      "fontWeight": 700,
+      "lineHeight": "24px"
+    },
+    "eyebrow": {
+      "fontFamily": "Inter",
+      "fontSize": "11px",
+      "fontWeight": 700,
+      "lineHeight": "16px",
+      "letterSpacing": "0.14em",
+      "textTransform": "uppercase"
+    },
+    "kpi-value": {
+      "fontFamily": "Inter",
+      "fontSize": "26px",
+      "fontWeight": 800,
+      "lineHeight": "32px",
+      "letterSpacing": "-0.03em",
+      "fontFeature": "\"tnum\" 1"
+    },
+    "financial-display-v2": {
+      "fontFamily": "Inter",
+      "fontSize": "clamp(26px, 3vw, 34px)",
+      "fontWeight": 800,
+      "lineHeight": "1.25",
+      "letterSpacing": "-0.035em",
+      "fontFeature": "\"tnum\" 1"
+    },
+    "body-v2": {
+      "fontFamily": "Inter",
+      "fontSize": "14px",
+      "fontWeight": 400,
+      "lineHeight": "22px"
+    },
+    "body-large": {
+      "fontFamily": "Inter",
+      "fontSize": "16px",
+      "fontWeight": 400,
+      "lineHeight": "26px"
+    },
+    "label-v2": {
+      "fontFamily": "Inter",
+      "fontSize": "13px",
+      "fontWeight": 550,
+      "lineHeight": "20px"
+    },
+    "chip": {
+      "fontFamily": "Inter",
+      "fontSize": "12px",
+      "fontWeight": 650,
+      "lineHeight": "18px"
     }
   },
   "spacing": {
@@ -127,6 +224,67 @@
     "progress": {
       "duration": "350ms",
       "timingFunction": "ease-out"
+    },
+    "press": {
+      "duration": "200ms",
+      "timingFunction": "{easing.standard}"
+    },
+    "hover": {
+      "duration": "250ms",
+      "timingFunction": "{easing.standard}"
+    },
+    "tab-v2": {
+      "duration": "250ms",
+      "timingFunction": "ease-out"
+    },
+    "overlay-v2": {
+      "duration": "200ms",
+      "timingFunction": "ease"
+    },
+    "menu": {
+      "duration": "220ms",
+      "timingFunction": "{easing.standard}"
+    },
+    "dialog": {
+      "duration": "300ms",
+      "timingFunction": "{easing.standard}"
+    },
+    "toast-v2": {
+      "duration": "350ms",
+      "timingFunction": "{easing.standard}"
+    },
+    "progress-v2": {
+      "duration": "350ms",
+      "timingFunction": "{easing.standard}"
+    },
+    "enter": {
+      "duration": "650ms",
+      "timingFunction": "{easing.standard}"
+    },
+    "enter-title": {
+      "duration": "1000ms",
+      "timingFunction": "{easing.standard}"
+    },
+    "data-grow": {
+      "duration": "1100ms",
+      "timingFunction": "{easing.standard}",
+      "delay": "300ms"
+    },
+    "chart-bar": {
+      "duration": "900ms",
+      "timingFunction": "{easing.standard}"
+    },
+    "pulse": {
+      "duration": "2600ms",
+      "timingFunction": "ease-out"
+    },
+    "signature-transition": {
+      "duration": "2100ms",
+      "timingFunction": "{easing.in-out-cubic}"
+    },
+    "ambient-drift": {
+      "duration": "32s",
+      "timingFunction": "ease-in-out"
     }
   },
   "components": {
@@ -299,6 +457,47 @@
     "control": "8px",
     "card": "12px",
     "dialog": "16px",
-    "pill": "999px"
+    "pill": "999px",
+    "trecho": "6px",
+    "control-v2": "14px",
+    "button": "999px",
+    "table": "20px",
+    "card-v2": "28px",
+    "card-compact": "20px",
+    "dialog-v2": "24px",
+    "menu": "20px",
+    "banner": "16px"
+  },
+  "gradients": {
+    "glass": "linear-gradient(160deg, {colors.glass-top}, {colors.glass-bottom})",
+    "spotlight": "radial-gradient(300px circle at var(--mx) var(--my), rgba(255,216,0,.075), transparent 62%)",
+    "hero-kpi": "radial-gradient(120% 140% at 0% 0%, rgba(255,216,0,.14), transparent 60%)",
+    "energy-fill": "linear-gradient(90deg, #E5BE00, #FFD800, #FFEA66)",
+    "data-fill": "linear-gradient(90deg, #7C5CC4, #BDA4F5)",
+    "text-charged": "linear-gradient(90deg, #FFD800, #FFEA66, #BDA4F5, #FFD800)",
+    "brand-word": "linear-gradient(100deg, #FFF8D6 0%, #FFEA66 35%, #FFD800 60%, #BDA4F5 100%)",
+    "aurora": "radial-gradient(36% 32% at 16% 18%, rgba(146,90,255,.30), transparent 70%), radial-gradient(32% 38% at 86% 24%, rgba(255,216,0,.10), transparent 70%), radial-gradient(40% 36% at 60% 92%, rgba(110,50,210,.28), transparent 70%)"
+  },
+  "elevation": {
+    "inset-highlight": "inset 0 1px 0 rgba(255,255,255,.06)",
+    "card": "inset 0 1px 0 rgba(255,255,255,.06), 0 24px 60px -32px rgba(5,0,15,.9)",
+    "floating": "0 30px 80px -20px #000, 0 0 70px -24px rgba(255,216,0,.4)",
+    "toast": "0 12px 40px rgba(5,0,15,.6), 0 0 40px -12px rgba(255,216,0,.5)",
+    "glow-primary-hover": "0 12px 30px -8px rgba(255,216,0,.6)",
+    "glow-nav-active": "0 0 28px -6px rgba(255,216,0,.45), inset 0 0 0 1px rgba(255,216,0,.45)",
+    "glow-credit": "0 0 14px rgba(255,216,0,.55)",
+    "glow-dot": "0 0 12px rgba(255,216,0,.8)"
+  },
+  "textShadow": {
+    "glow-value": "0 0 24px rgba(255,216,0,.35)"
+  },
+  "blur": {
+    "glass": "14px",
+    "chrome": "18px",
+    "overlay": "8px"
+  },
+  "easing": {
+    "standard": "cubic-bezier(.2, .8, .2, 1)",
+    "in-out-cubic": "cubic-bezier(.65, 0, .35, 1)"
   }
 }

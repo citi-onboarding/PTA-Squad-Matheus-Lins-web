@@ -1,6 +1,6 @@
 {
-  "commit": "9e3e9e164cb6f9e8c64eea981e8f2fabc890fe61",
+  "commit": "8826042e72d2be0bf33e3c23fa51aa08332c3f0d",
   "path": "src/styles/tokens.json",
-  "sha256": "1277bd54872ce1b6b7b1c1e45e7ba2c5832b29ae81b03c5b7c45b2d340e1bf02",
-  "source": "commit"
+  "sha256": "ec4d987e7a09294fe7c3c3a284b1caba753b301fbad2c9734a85751ac75e6fbd",
+  "source": "working-tree"
 }
