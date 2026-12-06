@@ -14,13 +14,15 @@
   --animate-brand-shimmer: brand-shimmer 9s ease-in-out infinite;
   --animate-brand-breathe: brand-breathe 2.6s ease-in-out infinite;
 
+  /* The halo grows to 12 px (DESIGN.md "Brand pulse"); the blur keeps the
+     fading yellow a glow instead of a hard brown ring over the violet glass. */
   @keyframes brand-pulse {
     0% {
-      box-shadow: 0 0 0 0 rgb(255 216 0 / 0.5);
+      box-shadow: 0 0 2px 0 rgb(255 216 0 / 0.55);
     }
     70%,
     100% {
-      box-shadow: 0 0 0 12px rgb(255 216 0 / 0);
+      box-shadow: 0 0 12px 8px rgb(255 216 0 / 0);
     }
   }
 
