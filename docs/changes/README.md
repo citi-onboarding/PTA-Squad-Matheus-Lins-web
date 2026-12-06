@@ -31,6 +31,7 @@ to date as the change evolves.
 | Change ID                                         | Title                                                              | Status      | Related ADRs                                                 |
 | ------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
 | [f27-churn-risks](f27-churn-risks.md)             | Clientes em risco and the churn risk on the customer record        | in-progress | —                                                            |
+| [f21-contracts](f21-contracts.md)                 | Contracts page with the notice state, for the manager              | in-progress | —                                                            |
 | [f03-customer-refresh](f03-customer-refresh.md)   | Refresh the customer record from the ERP                           | in-progress | —                                                            |
 | [f09-order-tracking](f09-order-tracking.md)       | Meus pedidos, the order detail, and the customer's portal orders   | in-progress | —                                                            |
 | [f07-order-submission](f07-order-submission.md)   | Send the order to the ERP from the order screen                    | in-progress | —                                                            |

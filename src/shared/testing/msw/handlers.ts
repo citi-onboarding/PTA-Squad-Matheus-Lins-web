@@ -25,4 +25,6 @@ export const handlers: HttpHandler[] = [
   http.get(`${API}/customers`, () => HttpResponse.json({ items: [] })),
   // The customer record lists the customer's portal orders (F09).
   http.get(`${API}/orders`, () => HttpResponse.json({ items: [] })),
+  // The manager's contracts page (F21).
+  http.get(`${API}/contracts`, () => HttpResponse.json({ items: [] })),
 ];

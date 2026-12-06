@@ -857,25 +857,29 @@ Where a visual contract below changes the look given above (for example pill but
 
 ### Domain status mapping
 
-| Domain     | Display label (pt-BR) | Semantic variant |
-| ---------- | --------------------- | ---------------- |
-| Customer   | Ativo                 | success          |
-| Customer   | Bloqueado             | error            |
-| Customer   | Inativo               | neutral          |
-| Order      | Rascunho              | neutral          |
-| Order      | Enviando              | info             |
-| Order      | Enviado ao ERP        | success          |
-| Order      | Erro de envio         | error            |
-| Order      | Bloqueado por crédito | warning          |
-| Order      | Aguardando financeiro | warning          |
-| Receivable | Pago                  | success          |
-| Receivable | Em aberto             | neutral          |
-| Receivable | Vencido               | warning          |
-| Churn risk | Alto                  | error            |
-| Churn risk | Médio                 | warning          |
-| Churn risk | Baixo                 | neutral          |
+| Domain     | Display label (pt-BR)  | Semantic variant |
+| ---------- | ---------------------- | ---------------- |
+| Customer   | Ativo                  | success          |
+| Customer   | Bloqueado              | error            |
+| Customer   | Inativo                | neutral          |
+| Order      | Rascunho               | neutral          |
+| Order      | Enviando               | info             |
+| Order      | Enviado ao ERP         | success          |
+| Order      | Erro de envio          | error            |
+| Order      | Bloqueado por crédito  | warning          |
+| Order      | Aguardando financeiro  | warning          |
+| Receivable | Pago                   | success          |
+| Receivable | Em aberto              | neutral          |
+| Receivable | Vencido                | warning          |
+| Contract   | Em dia                 | success          |
+| Contract   | Avisar até dd/mm/aaaa  | warning          |
+| Contract   | Prazo de aviso vencido | error            |
+| Contract   | Vencido                | neutral          |
+| Churn risk | Alto                   | error            |
+| Churn risk | Médio                  | warning          |
+| Churn risk | Baixo                  | neutral          |
 
-The receivable mapping is a proposed visual extension of the existing ERP states; it does not add a new backend requirement. Map to existing domain identifiers rather than deriving status from a display string. Use separate semantics for customer blocking, transmission errors and credit restrictions even when some colors are shared.
+The receivable mapping is a proposed visual extension of the existing ERP states; it does not add a new backend requirement. Map to existing domain identifiers rather than deriving status from a display string. Use separate semantics for customer blocking, transmission errors and credit restrictions even when some colors are shared. Contract states come from the API (F21, RN-11): a notice deadline that passed while the contract still runs is the urgent case (error); an ended contract is history (neutral).
 
 ## Cross-platform implementation
 

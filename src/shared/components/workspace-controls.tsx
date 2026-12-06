@@ -143,6 +143,8 @@ export function Input({
   );
 }
 
+export type SelectOption = { value: string; label: string };
+
 /**
  * Multi-line text field with the Input contract (DESIGN.md): persistent visible
  * label, hint, a character counter against `limit` that explains the limit
@@ -216,7 +218,7 @@ export function Select({
 }: {
   label: string;
   value: string;
-  options: readonly { value: string; label: string }[];
+  options: readonly SelectOption[];
   onChange: (value: string) => void;
 }) {
   const id = useId();
@@ -315,10 +317,15 @@ export function Toast({
   );
 }
 
-export function LoadingIndicator() {
+export function LoadingIndicator({
+  label = "Carregando…",
+}: {
+  /** What is loading, e.g. "Carregando contratos…". */
+  label?: string;
+}) {
   return (
     <p role="status" className="text-text-secondary">
-      Carregando…
+      {label}
     </p>
   );
 }
