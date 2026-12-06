@@ -5,11 +5,11 @@ type UnderConstructionPageProps = {
 /** Provisional role home page; its content arrives in later sprints. */
 export function UnderConstructionPage({ title }: UnderConstructionPageProps) {
   return (
-    <section className="mx-auto max-w-xl">
-      <h1 className="font-heading text-2xl font-bold tracking-tight">
+    <section className="rounded-card-v2 border-hairline shadow-card grid gap-2 border bg-(image:--gradient-glass) p-[clamp(20px,4vw,32px)]">
+      <h1 className="font-display text-[1.75rem] leading-tight font-extrabold tracking-[-0.04em]">
         {title}
       </h1>
-      <p className="text-text-secondary mt-2">Em construção</p>
+      <p className="text-text-secondary">Em construção</p>
     </section>
   );
 }
