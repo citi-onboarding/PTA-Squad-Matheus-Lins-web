@@ -48,9 +48,10 @@ charged sign-in, so the portal shows v2 everywhere at the homologation on
 **Non-goals:** changing rules, routes, API calls or the copy of the
 workspace screens (the sign-in hero copy comes from `DESIGN.md` and the reference
 prototype); the manager app (#27); the new screens of #20, #23 and #26; the
-command palette, the circuit-board ambient, lightning strikes on click; the
-prototype's "Central de telas", "Ver como", annotations and the "Cancelado"
-status.
+command palette, the circuit-board ambient; the prototype's "Central de
+telas", "Ver como", annotations and the "Cancelado" status. Lightning strikes
+on click were a non-goal of the task and entered on the user's request of
+2026-12-06, to match the reference; this is reported in the pull request.
 
 ## Capabilities
 

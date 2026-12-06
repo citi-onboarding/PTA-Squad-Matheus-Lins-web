@@ -30,7 +30,8 @@ behaviour. Today:
 
 **Non-Goals:**
 
-- The command palette and lightning on click (later work, per the task).
+- The command palette (later work, per the task). Lightning on click was also
+  later work in the task; the user asked for it on 2026-12-06 (see D7).
 
 ## Decisions
 
@@ -90,8 +91,8 @@ version or licence metadata in the lockfile for the ADR 0001 audit.
 `StatusBadge`, `Tabs`, `Modal`, `Card`, `DataTable`, `ResponsiveTable`,
 `CreditLimitCard`, `CreditProgress`, `StatusTimeline`, `MobileActionBar` and
 `buttonClassName` keep their props, roles and texts; only classes change, and
-only to token-backed utilities. A `GlassCard` surface and a `RoleTag` are added
-for the shell. `DataTable` keeps its 768 px (or 1024 px) breakpoint and renders
+only to token-backed utilities. `Card` carries the glass surface; a
+`BrandLockup` and the shell `Avatar` are added. `DataTable` keeps its 768 px (or 1024 px) breakpoint and renders
 the cards as glass with a 40 % label column. The v1 `components` group of the
 tokens is not projected (as today).
 
@@ -127,29 +128,66 @@ pages on a phone).
 
 ### D6. Motion preference
 
-`src/shared/lib/motion-preference.ts` reads `localStorage["distrilux.motion"]`
-(`"on"` | `"off"`), falling back to `matchMedia("(prefers-reduced-motion:
-reduce)")`; a hook exposes `{ motion, setMotion }` and toggles `html.rm`. The
-switch is a button with `role="switch"` and `aria-checked`, labelled
-"Movimento", in the account menu. `globals.css` adds `html.rm` rules equal to
-the reduced-motion ones. `localStorage` holds no personal data.
+`src/shared/lib/motion-preference.ts` reads `localStorage["distrilux.motion"]`:
+motion is on unless the value is `"off"`. A hook exposes
+`{ motion, setMotion }` and toggles `html.rm`. The switch is a button with
+`role="switch"` and `aria-checked`, labelled "Movimento", in the account menu.
+`globals.css` shortens every animation under `html.rm`. `localStorage` holds
+no personal data.
+
+Decision (user, 2026-12-06): the system "reduce motion" setting no longer turns
+motion off; only the switch does. The portal is presented on machines with
+Windows animation effects disabled, and the first version showed no motion
+there. Trade-off: WCAG 2.3.3 (AAA) is not met by default; 2.2.2 (AA) still is,
+because the switch stops every animation. Reported in the pull request.
+
+Alternative rejected: following the system by default (the first version). It
+is the more accessible default, but it hid the v2 motion in the client
+presentation.
 
 ### D7. Atmosphere module
 
 `src/app/portal/atmosphere/` is lazy-loaded (`React.lazy`) only when motion is
 on: a fixed, `aria-hidden`, `pointer-events: none`, `z-index: -1` container with
-the aurora and grain layers (CSS) and a canvas. The constellation is plain
-canvas 2D: particles = clamp(18, area / 38 000, 30) in the workspace, never
-more than 44; DPR = min(devicePixelRatio, 2); `requestAnimationFrame` stops on
-`visibilitychange` when hidden and resumes when visible; drawn at 55 % of the
-login intensity. Lightning strikes on a 14–23 s interval are included only if
-the frame budget allows; strikes on click and the circuit board are out.
+the aurora and grain layers (CSS), a cursor glow and a canvas. The
+constellation is plain canvas 2D: particles = clamp(18, area / 60 000, 30) in
+the workspace and clamp(18, area / 24 000, 44) on the sign-in;
+DPR = min(devicePixelRatio, 2); `requestAnimationFrame` stops on
+`visibilitychange` when hidden and resumes when visible. The workspace draws at
+55 % of the sign-in strength, with lightning at 42 %, every 14–23 s and without
+the screen flash; the sign-in strikes every 4.2–7.5 s. A press on the empty
+background strikes at the pointer (user request, 2026-12-06). The pure maths
+lives in `atmosphere-physics.ts` so it is tested without a canvas. The circuit
+board is out.
+
+`DESIGN.md` gives one particle per 38 000 px² for the workspace; the code uses
+60 000 px² so the constellation stays behind the data. Reported in the pull
+request.
+
+### D7b. Sign-in, truck and presentation accounts
+
+- The sign-in is a static glass card, first in reading order, and a hero column
+  from 900 px (`sign-in-hero.tsx`: entrances, typewriter, pointer parallax).
+- After a real sign-in with motion on, the navigation carries
+  `state: { truck: true }`. `PortalLayout` renders `TruckTransition` over the
+  already rendered page, then clears the state and focuses the page `h1`. A
+  reload or a direct link never replays it. The old screen is a curtain with the
+  sign-in backdrop clipped behind the truck, not a snapshot of the real page.
+- Presentation accounts (MR2-10): `VITE_DEMO_ACCOUNTS` (`name|email|ROLE;…`)
+  lists accounts below the card; unset, nothing renders. Choosing one fills the
+  e-mail and focuses the password. It lives in the git-ignored `.env.local`; a
+  local build made with it set embeds the names and e-mails.
+- A one-click sign-in from a `VITE_DEMO_PASSWORD`, read only by the development
+  server, was built and then removed (user, 2026-12-06): `AGENTS.md` forbids
+  any credential in a `VITE_*` value. `tests/architecture/demo-password.test.ts`
+  now fails if any module reads one.
 
 ### D8. ADR 0004
 
 A new ADR records: the v2 token groups and naming rule (D1, D2), the font and
 its OFL check (D3), and the atmosphere as a web-only, lazy, removable module
-(D7). ADR 0003 stays as the visual decision.
+(D7), plus the motion default (D6) and the rule of no credential in the
+configuration (D7b). ADR 0003 stays as the visual decision.
 
 ### D9. Tests
 

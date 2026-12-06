@@ -40,6 +40,7 @@
 - [x] 4c.2c Red and Green: motion on by default whatever the system asks; only the "Movimento" switch turns it off (MR2-06)
 - [x] 4c.2d Red and Green: presentation accounts below the sign-in card from `VITE_DEMO_ACCOUNTS` (MR2-10)
 - [x] 4c.2e Red and Green: one-click presentation sign-in in the local development server only, from `VITE_DEMO_PASSWORD` (MR2-10)
+- [x] 4c.2f Remove the one-click sign-in: no credential in a `VITE_*` value (`AGENTS.md`); a test fails if any module reads one
 - [x] 4c.3 Red and Green: the delivery-truck transition
 - [x] 4c.4 Refactor and rerun `pnpm test`, `pnpm typecheck` and `pnpm lint`
 
@@ -47,12 +48,12 @@
 
 - [x] 4d.1 Red: a check that no screen keeps a v1-only class, and the e2e sweep of every screen at 390, 768 and 1280 px
 - [x] 4d.2 Green: migrate customer search, customer record, new order, my orders, order detail, not found, route error, under construction and `/design-system`, one commit per screen
-- [ ] 4d.3 Refactor and rerun the tests
+- [x] 4d.3 Refactor and rerun the tests
 
 ## 5. Consolidation
 
-- [ ] 5.1 Browser check against the local API at 390, 768 and 1280 px, motion on and off, keyboard only, with screenshots; record contrast on real pixels and what was not tested
+- [x] 5.1 Browser check against the local API at 390, 768 and 1280 px, motion on and off, keyboard only, with screenshots; record contrast on real pixels and what was not tested
 - [ ] 5.2 Run `pnpm format:check` on changed files, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
-- [ ] 5.3 Write ADR 0004, `docs/changes/midnight-radiance-2-base.md`, and update both indexes
+- [x] 5.3 Write ADR 0004, `docs/changes/midnight-radiance-2-base.md`, and update both indexes
 - [ ] 5.4 Review with `citi-review-change` and against the task text
 - [ ] 5.5 Open the paired mobile PR and the single web PR (with the font approval request), after confirmation
