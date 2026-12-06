@@ -143,6 +143,8 @@ export function Input({
   );
 }
 
+export type SelectOption = { value: string; label: string };
+
 /**
  * Native select with the Input contract (DESIGN.md): persistent visible label,
  * control border, 44 px target, and yellow focus.
@@ -155,7 +157,7 @@ export function Select({
 }: {
   label: string;
   value: string;
-  options: readonly { value: string; label: string }[];
+  options: readonly SelectOption[];
   onChange: (value: string) => void;
 }) {
   const id = useId();
@@ -254,10 +256,15 @@ export function Toast({
   );
 }
 
-export function LoadingIndicator() {
+export function LoadingIndicator({
+  label = "Carregando…",
+}: {
+  /** What is loading, e.g. "Carregando contratos…". */
+  label?: string;
+}) {
   return (
     <p role="status" className="text-text-secondary">
-      Carregando…
+      {label}
     </p>
   );
 }
