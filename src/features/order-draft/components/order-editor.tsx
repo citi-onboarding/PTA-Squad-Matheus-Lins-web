@@ -5,13 +5,21 @@ import { Link, useNavigate } from "react-router-dom";
 import { Alert, Button, Toast } from "@/shared/components/workspace-controls";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 
-import { MAX_ITEMS, saveLine } from "../lib/order-view";
+import {
+  customerRecordPath,
+  customerStatusLabel,
+  MAX_ITEMS,
+  saveLine,
+} from "../lib/order-view";
 import { useOrderEditing } from "../hooks/use-order-editing";
+import type { OrderSubmission } from "../hooks/use-order-submission";
 import { orderCustomerQueryOptions } from "../queries/order-queries";
 import type { OrderDetail } from "../types/order";
 import { OrderItemLine } from "./order-item-line";
 import { OrderLimitBlock } from "./order-limit-block";
 import { OrderLimitBox } from "./order-limit-box";
+import { OrderSubmissionFeedback } from "./order-submission-feedback";
+import { OrderSubmitButton } from "./order-submit-button";
 import { OrderSummaryBar } from "./order-summary-bar";
 import { ProductSearch } from "./product-search";
 
@@ -19,19 +27,27 @@ import { ProductSearch } from "./product-search";
 export function OrderEditor({
   sessionKey,
   order,
+  submission,
 }: {
   sessionKey: string;
   order: OrderDetail;
+  submission: OrderSubmission;
 }) {
   const client = useApiClient();
   const navigate = useNavigate();
   const customer = useQuery(
     orderCustomerQueryOptions(client, sessionKey, order.customerCode),
   );
-  const recordPath = `/clientes/${encodeURIComponent(order.customerCode)}`;
-  const changes = useOrderEditing(client, sessionKey, order, () => {
-    void navigate(recordPath);
-  });
+  const recordPath = customerRecordPath(order.customerCode);
+  const changes = useOrderEditing(
+    client,
+    sessionKey,
+    order,
+    () => {
+      void navigate(recordPath);
+    },
+    submission.send,
+  );
 
   return (
     // Bottom padding below 1024 px keeps content clear of the fixed footer.
@@ -66,14 +82,29 @@ export function OrderEditor({
             {saveLine(order)}
           </p>
         </div>
-        <Button
-          variant="secondary"
-          busy={changes.leaving}
-          onClick={changes.requestLeave}
-        >
-          Salvar rascunho e sair
-        </Button>
+        <div className="flex min-w-0 flex-wrap items-start gap-3">
+          <Button
+            variant="secondary"
+            busy={changes.leaving}
+            onClick={changes.requestLeave}
+          >
+            Salvar rascunho e sair
+          </Button>
+          <OrderSubmitButton
+            submission={submission}
+            waiting={changes.sendWaiting}
+            onSend={changes.requestSend}
+            disabled={order.items.length === 0 || order.excessCents > 0}
+          />
+        </div>
       </header>
+      <OrderSubmissionFeedback
+        submission={submission}
+        items={order.items}
+        customerStatus={
+          customer.data ? customerStatusLabel(customer.data.status) : undefined
+        }
+      />
       <OrderLimitBlock excessCents={order.excessCents} />
       {changes.error && <Alert>{changes.error}</Alert>}
       {changes.refusal && <Alert tone="warning">{changes.refusal}</Alert>}

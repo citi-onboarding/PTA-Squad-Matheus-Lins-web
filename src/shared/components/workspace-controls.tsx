@@ -145,17 +145,20 @@ export function Input({
 
 export type SelectOption = { value: string; label: string };
 
-/** A native select with a visible label, styled like `Input`. */
+/**
+ * Native select with the Input contract (DESIGN.md): persistent visible label,
+ * control border, 44 px target, and yellow focus.
+ */
 export function Select({
   label,
   value,
-  onChange,
   options,
+  onChange,
 }: {
   label: string;
   value: string;
-  onChange: (value: string) => void;
   options: readonly SelectOption[];
+  onChange: (value: string) => void;
 }) {
   const id = useId();
   return (

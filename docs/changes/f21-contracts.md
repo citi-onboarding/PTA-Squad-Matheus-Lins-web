@@ -35,9 +35,10 @@ with its notice state, closest deadline first (F21, US-021, EP-09).
 - `src/app/routes/contract-routes.tsx` reads and writes the filters in the
   address (`?situacao=`, `?cliente=`); `src/app/router.tsx` replaces the
   `/contratos` placeholder, still behind `RequireRole page="contracts"`.
-- Design system: a native `Select` control and an optional `label` on
-  `LoadingIndicator` in `workspace-controls.tsx`; `DESIGN.md` documents `Select`
-  and the four contract states in the status mapping.
+- Design system: the filters reuse the shared `Select` that F09 added to
+  `workspace-controls.tsx` (this change only exports its `SelectOption` type);
+  `LoadingIndicator` gains an optional `label`; the Midnight Radiance 2
+  `DESIGN.md` gains the four contract states in the status mapping.
 - Tests: the default MSW handlers answer `GET /contracts`, and the F01 test that
   opened `/contratos` now checks the contracts page instead of "Em construção".
 
@@ -74,9 +75,9 @@ with its notice state, closest deadline first (F21, US-021, EP-09).
   placeholder; access is unchanged (manager only, RN-08).
 - API: consumes `GET /contracts` from the backend change `f21-contracts`, which
   must be deployed with this change.
-- Design system: new `Select`; `LoadingIndicator` keeps "Carregando…" by
-  default. `DESIGN.md` gains rows that may conflict with the open design-system
-  v2 pull request (#13), which replaces the file.
+- Design system: `LoadingIndicator` keeps "Carregando…" by default.
+  `DESIGN.md` (Midnight Radiance 2, merged in #13) gains the four contract
+  status rows; its `Select` contract already existed.
 - No new dependency or environment variable.
 
 ## Validations executed
@@ -124,8 +125,8 @@ is valid`.
 - Tasks: `openspec/changes/f21-contracts/tasks.md`.
 - Backend: change `f21-contracts` in `PTA-Squad-Matheus-Lins-Backend` (the API).
 - ADR: Not applicable. The change adds one feature and one route page inside
-  the existing structure, and extends the design system of ADR 0001 with a
-  native `Select` and four status rows; it adds no dependency or provider,
+  the existing structure, and extends the design system (ADR 0003) with four
+  status rows; it adds no dependency or provider,
   changes no boundary or data contract of the portal, and sets no new
   security or compatibility invariant (access reuses `RequireRole`, RN-08).
   Its choices (filters in the address, the customer list from the unfiltered

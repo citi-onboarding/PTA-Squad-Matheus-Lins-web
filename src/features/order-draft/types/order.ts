@@ -34,6 +34,11 @@ export const orderDetailSchema = z.object({
   excessCents: cents,
   /** Auto-save time. */
   updatedAt: z.iso.datetime({ offset: true }),
+  /**
+   * Whether this user may edit or submit the order (backend F09): a seller
+   * reads portfolio orders created by someone else without changing them.
+   */
+  canEdit: z.boolean(),
 });
 
 const catalogProductSchema = z.object({
@@ -50,6 +55,8 @@ export const productSearchResultSchema = z.object({
 export const orderCustomerSchema = z.object({
   code: z.string(),
   legalName: z.string(),
+  /** Shown when a submission is blocked by the customer status (US-007). */
+  status: z.enum(["ACTIVE", "BLOCKED", "INACTIVE"]),
 });
 
 export type OrderDetail = z.infer<typeof orderDetailSchema>;

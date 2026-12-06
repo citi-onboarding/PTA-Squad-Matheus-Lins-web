@@ -82,6 +82,8 @@ type StoredOrder = {
   status: string;
   lines: Line[];
   updatedAt: string;
+  /** What the API reports; a portfolio order of someone else is false (F09). */
+  canEdit?: boolean;
 };
 
 /** What the fake backend answers for a stored order (backend PR #13 rules). */
@@ -112,6 +114,7 @@ function detail(order: StoredOrder) {
     availableLimitCents: available,
     excessCents: Math.max(0, totalCents - available),
     updatedAt: order.updatedAt,
+    canEdit: order.canEdit ?? true,
   };
 }
 
@@ -409,6 +412,31 @@ describe(
       renderPortal(`/pedidos/novo?cliente=${code}`);
 
       expect(await screen.findByText(message)).toBeInTheDocument();
+    });
+
+    it("opens an order the user may read but not edit as read-only (F09)", async () => {
+      storeOrder({
+        id: 45,
+        status: "DRAFT",
+        canEdit: false,
+        lines: [{ productCode: "P0101", quantity: 3 }],
+      });
+      renderPortal("/pedidos/45");
+
+      expect(
+        await screen.findByText(
+          "Você pode ver este pedido, mas só quem o criou ou a gerência pode alterá-lo.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("searchbox", { name: "Adicionar produto" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("textbox", { name: "Quantidade de P0101" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Ver detalhes do pedido" }),
+      ).toHaveAttribute("href", "/pedidos/45/detalhes");
     });
 
     it("shows an order already sent as not editable", async () => {

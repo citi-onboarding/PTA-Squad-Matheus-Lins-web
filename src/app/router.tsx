@@ -16,6 +16,10 @@ import {
 } from "./routes/customer-routes";
 import { DesignSystemPage } from "./routes/design-system-page";
 import { NewOrderRoute, OrderRoute } from "./routes/order-routes";
+import {
+  MyOrdersRoute,
+  OrderDetailRoute,
+} from "./routes/order-tracking-routes";
 import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { UnderConstructionPage } from "./routes/under-construction-page";
@@ -76,6 +80,22 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole page="customers">
             <CustomerRecordRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "pedidos",
+        element: (
+          <RequireRole page="orders">
+            <MyOrdersRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "pedidos/:id/detalhes",
+        element: (
+          <RequireRole page="orders">
+            <OrderDetailRoute />
           </RequireRole>
         ),
       },

@@ -84,12 +84,12 @@ neutral. The label always carries the meaning, never the color alone.
 - Alternative: `EXPIRED` as error. Rejected: it would compete with the case that
   still needs a decision.
 
-### D6. A `Select` control added to the design system
+### D6. The shared `Select` control for the filters
 
-The filters need a native `<select>` with a visible label. `Select` joins
-`workspace-controls.tsx` with the `Input` styles (8 px radius, control border,
-focus ring, 44 px height) and is documented in the `DESIGN.md` component
-catalogue in this PR, as the task requires for missing components.
+The filters need a native `<select>` with a visible label. They reuse the
+`Select` of `workspace-controls.tsx` (added by F09 and documented in the
+`DESIGN.md` component catalogue), with the `Input` styles (8 px radius, control
+border, focus ring, 44 px height).
 
 - Alternative: a custom listbox. Rejected: a native select is accessible by
   default and needs no dependency.
@@ -107,9 +107,8 @@ reversible; the `Select` and the status rows extend the existing design system.
 
 ## Risks / Trade-offs
 
-- [`DESIGN.md` is replaced by the open design-system v2 PR (#13)] → the new
-  status rows and `Select` entry may conflict when both merge; the manager
-  resolves it, and the PR states it.
+- [`DESIGN.md` was replaced by the design-system v2 PR (#13)] → resolved when
+  merging main: only the four contract status rows are added to the v2 file.
 - [Two requests when a filter is active] → small payloads, cached; acceptable.
 - [The answer-key states depend on today] → the web tests use the API's answer
   as fixtures, so they do not depend on the clock.
