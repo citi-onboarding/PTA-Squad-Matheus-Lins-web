@@ -94,7 +94,7 @@ export function CustomerLookup({
               <li
                 key={label}
                 aria-current={index === 0 ? "location" : undefined}
-                className={`rounded-control flex min-w-0 items-center gap-2.5 px-3 py-2.5 text-sm ${index === 0 ? "bg-surface text-text font-semibold" : "text-text-secondary"} ${index === navigation.length - 1 ? "border-divider mt-3 border-t pt-4" : ""}`}
+                className={`rounded-control-v2 flex min-w-0 items-center gap-2.5 px-3 py-2.5 text-sm ${index === 0 ? "bg-surface text-text font-semibold" : "text-text-secondary"} ${index === navigation.length - 1 ? "border-divider mt-3 border-t pt-4" : ""}`}
               >
                 <Icon
                   aria-hidden="true"
@@ -189,7 +189,7 @@ export function CustomerLookup({
                   </Card>
                   {customer.risk && (
                     <section
-                      className="rounded-card bg-surface border-divider min-w-0 border p-4 sm:p-5"
+                      className="rounded-card-compact bg-surface border-divider min-w-0 border p-4 sm:p-5"
                       aria-labelledby="customer-risk"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

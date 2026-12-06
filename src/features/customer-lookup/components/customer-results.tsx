@@ -63,7 +63,7 @@ function ResultsTable({ customers, showSeller }: ResultsProps) {
   ];
 
   return (
-    <div className="rounded-card border-divider bg-surface min-w-0 overflow-x-auto border">
+    <div className="rounded-table border-divider bg-surface min-w-0 overflow-x-auto border">
       <table aria-label={LABEL} className="w-full text-left text-sm">
         <thead className="border-divider border-b">
           <tr>
@@ -144,7 +144,7 @@ function ResultCards({ customers, showSeller }: ResultsProps) {
           <li key={customer.code} className="min-w-0">
             <Link
               to={recordPath(customer)}
-              className="rounded-card border-control-border bg-surface hover:bg-surface-interactive grid min-w-0 gap-3 border p-4 transition-colors"
+              className="rounded-card-compact border-control-border bg-surface hover:bg-surface-interactive grid min-w-0 gap-3 border p-4 transition-colors"
             >
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="font-heading font-semibold wrap-anywhere">
