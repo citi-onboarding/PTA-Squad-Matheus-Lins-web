@@ -582,6 +582,23 @@ describe("F27 / US-027 empty results and failures", { timeout: 15_000 }, () => {
 
     expect(shownCustomers(await riskTable())).toHaveLength(3);
   });
+
+  it("returns to sign-in without the failure message when the session expired", async () => {
+    let expiredCalls = 0;
+    server.use(
+      http.get(`${API}/churn-risks`, () => {
+        expiredCalls += 1;
+        return HttpResponse.json({ status: 401 }, { status: 401 });
+      }),
+    );
+    const { router } = renderPortal("/clientes-em-risco");
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/entrar"));
+    expect(expiredCalls).toBeGreaterThan(0);
+    expect(
+      screen.queryByText("Não foi possível carregar os clientes em risco."),
+    ).toBeNull();
+  });
 });
 
 describe(

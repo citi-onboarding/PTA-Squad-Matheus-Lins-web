@@ -39,3 +39,9 @@
 - [x] 6.1 Red: a view test and a list test expect a seller whose name equals its code (the ERP uses the name as the code) to read once, in the list and in the seller filter
 - [x] 6.2 Green: the seller label shows the name once when it equals the code
 - [x] 6.3 Refactor if needed, then run `pnpm verify`, `pnpm build`, and `pnpm test:e2e`, and repeat the manual check
+
+## 7. Review fix: expired session
+
+- [x] 7.1 Red: a route test expects a 401 on the listing to return to the sign-in page without the load-failure message; if it passes at once, prove it by a temporary mutation
+- [x] 7.2 Green: the minimum production change, if the test requires one (none: the shared transport already ends the session on a 401)
+- [x] 7.3 Refactor if needed, then run `pnpm verify` and update `docs/changes/f27-churn-risks.md`

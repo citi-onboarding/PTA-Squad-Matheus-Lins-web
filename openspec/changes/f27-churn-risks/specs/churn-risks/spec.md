@@ -119,6 +119,11 @@ session SHALL return to the sign-in page.
 - **WHEN** the listing fails with a server error and the manager selects "Tentar de novo" after the API recovers
 - **THEN** the error message and the button appear first, and the list appears after the retry
 
+#### Scenario: Expired session
+
+- **WHEN** the manager opens Clientes em risco and the listing answers that the session expired (401)
+- **THEN** the portal returns to the sign-in page and does not read "Não foi possível carregar os clientes em risco."
+
 ### Requirement: The manager records a contact from the list
 
 Each item SHALL offer "Marcar contato" to the manager and MUST NOT offer it to

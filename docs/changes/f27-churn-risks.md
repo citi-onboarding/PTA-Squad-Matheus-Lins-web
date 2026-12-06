@@ -73,7 +73,8 @@ showed it nowhere and had no way to record a contact.
 - Empty states read "Nenhum cliente em risco no momento." without filters and
   "Nenhum cliente encontrado com esses filtros." with any filter. A failure
   reads "Não foi possível carregar os clientes em risco." with "Tentar de
-  novo".
+  novo". An expired session (401) returns to the sign-in page without that
+  message.
 - The manager's "Marcar contato" opens a dialog with an optional note of up to
   500 characters. A longer note is not sent and the field explains the limit.
   After the API accepts, the item shows the new last contact. A 404 reads
@@ -105,10 +106,11 @@ showed it nowhere and had no way to record a contact.
 ## Validations executed
 
 - `pnpm verify` (typecheck, lint, test, spec validation, skills): typecheck and
-  lint clean, `Test Files 45 passed (45)`, `Tests 489 passed (489)`,
+  lint clean, `Test Files 45 passed (45)`, `Tests 490 passed (490)`,
   `openspec validate` `Totals: 11 passed, 0 failed (11 items)`, skills check
   clean.
-- `pnpm test:coverage`: `Tests 489 passed (489)`, all files 97.21 %
+- `pnpm test:coverage` (run before the expired-session test, which adds no
+  production code): `Tests 489 passed (489)`, all files 97.21 %
   statements, 95.47 % branches, 97.37 % functions, 98.26 % lines.
   `churn-risk-view.ts` has 100 % lines and branches. The uncovered lines of the
   page and the block are the dialog's `onClose` handlers.
@@ -127,6 +129,11 @@ showed it nowhere and had no way to record a contact.
   stubs before the production code existed. The seller-once fix had its own
   Red (2 view tests and 1 route test failing on the duplicated label) before
   its Green.
+- Expired session (added after the review): the route test passed at once,
+  because the shared transport already ends the session on a 401. A temporary
+  mutation that skipped `clearSessionToken()` in `src/shared/lib/api/client.ts`
+  made it fail with `expected '/clientes-em-risco' to be '/entrar'`; the
+  mutation was reverted and the Green needed no production code.
 - Browser check against the local backend (Docker Postgres, sample churn
   data), keyboard only:
   - manager at 390, 768, and 1280 px: overflow 0 and axe clean;
