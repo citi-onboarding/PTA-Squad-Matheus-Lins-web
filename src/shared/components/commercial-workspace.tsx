@@ -61,7 +61,7 @@ export function CommercialWorkspace({
       <div className="mx-auto grid max-w-[100rem] grid-cols-1 md:grid-cols-[13rem_minmax(0,1fr)]">
         <aside className="border-divider bg-canvas-secondary border-b px-4 py-4 md:min-h-screen md:border-e md:border-b-0 md:px-5 md:py-8">
           <div className="flex flex-wrap items-center justify-between gap-4 md:sticky md:top-8 md:grid md:gap-12">
-            <span className="font-heading text-subtitle font-bold tracking-tight">
+            <span className="font-heading text-subtitle-v2 font-bold tracking-tight">
               DistriLux<span className="text-primary">.</span>
             </span>
             <nav aria-label="Portal">
@@ -69,7 +69,7 @@ export function CommercialWorkspace({
                 href="/design-system"
                 aria-current="page"
                 aria-label="Área comercial"
-                className="rounded-control bg-surface text-text inline-flex min-h-11 max-w-full items-center gap-2.5 px-3 py-2 text-sm font-semibold"
+                className="rounded-control-v2 bg-surface text-text inline-flex min-h-11 max-w-full items-center gap-2.5 px-3 py-2 text-sm font-semibold"
               >
                 <BriefcaseBusiness
                   aria-hidden="true"
@@ -143,7 +143,7 @@ export function CommercialWorkspace({
               </Card>
               {history && (
                 <Card>
-                  <h2 className="font-heading text-section-title mb-4 flex items-center gap-2.5">
+                  <h2 className="font-heading text-section-title-v2 mb-4 flex items-center gap-2.5">
                     <History
                       aria-hidden="true"
                       className="text-text-accent size-5 shrink-0"
