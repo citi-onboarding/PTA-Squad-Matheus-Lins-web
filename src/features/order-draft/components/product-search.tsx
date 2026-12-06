@@ -58,7 +58,7 @@ export function ProductSearch({
       {products && products.length > 0 && (
         <ul
           aria-label="Produtos encontrados"
-          className="rounded-card border-divider divide-divider divide-y border"
+          className="rounded-card-compact border-divider divide-divider divide-y border"
         >
           {products.map((product) => (
             <li

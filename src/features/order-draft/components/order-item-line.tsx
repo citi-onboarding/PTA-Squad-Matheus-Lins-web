@@ -58,7 +58,7 @@ export function OrderItemLine({
   }
 
   return (
-    <li className="rounded-card border-divider bg-surface grid min-w-0 gap-3 border p-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
+    <li className="rounded-card-compact border-divider bg-surface grid min-w-0 gap-3 border p-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
       <div className="grid min-w-0 gap-1">
         <p className="flex flex-wrap gap-x-2 text-sm tabular-nums">
           <span className="font-semibold">{item.productCode}</span>
