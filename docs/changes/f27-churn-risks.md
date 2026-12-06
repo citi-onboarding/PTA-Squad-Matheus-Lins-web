@@ -105,23 +105,26 @@ showed it nowhere and had no way to record a contact.
 
 ## Validations executed
 
+Every gate below ran on the final code of the branch.
+
 - `pnpm verify` (typecheck, lint, test, spec validation, skills): typecheck and
   lint clean, `Test Files 45 passed (45)`, `Tests 490 passed (490)`,
   `openspec validate` `Totals: 11 passed, 0 failed (11 items)`, skills check
   clean.
-- `pnpm test:coverage` (run before the expired-session test, which adds no
-  production code): `Tests 489 passed (489)`, all files 97.21 %
+- `pnpm test:coverage`: `Tests 490 passed (490)`, all files 97.21 %
   statements, 95.47 % branches, 97.37 % functions, 98.26 % lines.
   `churn-risk-view.ts` has 100 % lines and branches. The uncovered lines of the
   page and the block are the dialog's `onClose` handlers.
-- `pnpm build`: `✓ built in 1.76s`, with Vite's existing chunk-size warning.
-- `pnpm test:e2e`: `52 passed`, 6 of them F27: 390, 768, and 1280 px without
+- `pnpm build`: `✓ built in 2.52s`, with Vite's existing chunk-size warning.
+- `pnpm test:e2e`: `52 passed (1.5m)`, 6 of them F27: 390, 768, and 1280 px without
   horizontal overflow (page and record block), axe, the keyboard contact, and
   role access.
 - `pnpm format:check`: `All matched files use Prettier code style!` It first
   failed on this Windows checkout because the working files had CRLF line
   endings while the index holds LF; renormalizing the checkout to the
-  `.gitattributes` rule (`eol=lf`) fixed it with no repository change.
+  `.gitattributes` rule (`eol=lf`) fixed it with no repository change. The
+  git-ignored `.claude/skills/` mirror then kept CRLF copies and failed the
+  skills check until `pnpm skills:sync` regenerated it.
 - `pnpm exec openspec validate f27-churn-risks --strict`:
   `Change 'f27-churn-risks' is valid`.
 - Red: the API, view, Textarea, and route tests failed on assertions against
