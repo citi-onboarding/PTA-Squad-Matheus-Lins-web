@@ -111,25 +111,20 @@ migrated, without changing rules, routes, API calls or workspace copy.
 All ran on 2026-12-06, on Windows with Node 26
 (`NODE_OPTIONS=--no-experimental-webstorage`).
 
-| Command                                                                                  | Result                                                                                                      |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `pnpm format:check`                                                                      | `All matched files use Prettier code style!`                                                                |
-| `pnpm exec prettier --check` on the 74 changed files                                     | `All matched files use Prettier code style!`                                                                |
-| `pnpm typecheck`                                                                         | `tsc --noEmit`, no output                                                                                   |
-| `pnpm lint`                                                                              | `eslint .`, no output                                                                                       |
-| `pnpm test`                                                                              | `Test Files 1 failed, 53 passed (54)`; `Tests 1 failed, 518 passed (519)`                                   |
-| `pnpm spec:validate`                                                                     | `Totals: 11 passed, 0 failed (11 items)`                                                                    |
-| `pnpm skills:check`                                                                      | 7 `citi-*` and 6 `openspec-*` skills in place                                                               |
-| `pnpm test:coverage --exclude tests/generators/sync-design-tokens.test.ts`               | 512 passed; statements 93.95 %, branches 92.15 %, functions 96.57 %, lines 94.83 %                          |
-| `pnpm build`                                                                             | built                                                                                                       |
-| `pnpm test:e2e`                                                                          | `83 passed (1.7m)`, rerun after the last code change                                                        |
-| Browser check against the local API (script, keyboard only, 390/768/1280, motion on/off) | Every screen: horizontal overflow 0, axe violations 0, console errors 0; truck gone in 2.5 s, focus on `h1` |
+| Command                                                                                  | Result                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`                                                                      | `All matched files use Prettier code style!`                                                                                                                      |
+| `pnpm verify`                                                                            | exit 0: `tsc --noEmit` and `eslint .` clean; `Test Files 54 passed (54)`, `Tests 517 passed (517)`; `Totals: 11 passed, 0 failed (11 items)`; skills check passed |
+| `pnpm test:coverage`                                                                     | `Tests 517 passed (517)`; statements 94.73 %, branches 92.09 %, functions 97.17 %, lines 95.68 %                                                                  |
+| `pnpm build`                                                                             | exit 0                                                                                                                                                            |
+| `node scripts/sync-design-tokens.mjs --check`                                            | exit 0                                                                                                                                                            |
+| `pnpm test:e2e`                                                                          | `83 passed (1.7m)`, rerun after the last code change                                                                                                              |
+| Browser check against the local API (script, keyboard only, 390/768/1280, motion on/off) | Every screen: horizontal overflow 0, axe violations 0, console errors 0; truck gone in 2.5 s, focus on `h1`                                                       |
 
-The one failing unit test is
-`tests/generators/sync-design-tokens.test.ts`: `Draft tokens verified. Pin the
-committed mobile revision with --sync before merging.` It fails by design until
-the mobile token commit exists and the web pins it; `pnpm verify` and
-`pnpm test:coverage` therefore do not pass as a whole yet.
+The tokens are pinned to mobile commit `6b9b327`
+(`feat/f04-midnight-radiance-2-tokens`). The e2e and the browser check ran
+before the pin, which changed only `tokens.provenance.json`: the generated
+styles have the same digest.
 
 Browser check details: sign-in, customer search and results (28 links), customer
 record, my orders, order detail, new order, not found, the account menu and the

@@ -11,14 +11,14 @@
 
 ## 3. Green
 
-- [ ] 3.1 Add the v2 keys to the mobile `src/styles/tokens.json` (new keys only) on a branch from `develop`, and pin that commit in the web with `--sync`
+- [x] 3.1 Add the v2 keys to the mobile `src/styles/tokens.json` (new keys only) on a branch from `develop`, and pin that commit in the web with `--sync`
 - [x] 3.2 Extend `scripts/sync-design-tokens.mjs` and regenerate `tokens.generated.css`
 - [x] 3.3 Add the display font (after approval is requested) and the `--font-display` stack
 - [x] 3.4 Move the shared components to the v2 visual contract without changing their API
 - [x] 3.5 Build the v2 shell, the "Menu" drop-down, the status strip and the account menu
 - [x] 3.6 Add the motion preference, the "Movimento" switch and the `html.rm` rules
 - [x] 3.7 Add the lazy atmosphere module
-- [ ] 3.8 Run `pnpm test` and `pnpm typecheck` until green
+- [x] 3.8 Run `pnpm test` and `pnpm typecheck` until green
 
 ## 4. Refactor
 
@@ -53,7 +53,7 @@
 ## 5. Consolidation
 
 - [x] 5.1 Browser check against the local API at 390, 768 and 1280 px, motion on and off, keyboard only, with screenshots; record contrast on real pixels and what was not tested
-- [ ] 5.2 Run `pnpm format:check` on changed files, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
+- [x] 5.2 Run `pnpm format:check` on changed files, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
 - [x] 5.3 Write ADR 0004, `docs/changes/midnight-radiance-2-base.md`, and update both indexes
-- [ ] 5.4 Review with `citi-review-change` and against the task text
+- [x] 5.4 Review with `citi-review-change` and against the task text
 - [ ] 5.5 Open the paired mobile PR and the single web PR (with the font approval request), after confirmation
