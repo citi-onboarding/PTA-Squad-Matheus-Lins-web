@@ -118,11 +118,10 @@ showed it nowhere and had no way to record a contact.
 - `pnpm test:e2e`: `52 passed`, 6 of them F27: 390, 768, and 1280 px without
   horizontal overflow (page and record block), axe, the keyboard contact, and
   role access.
-- `pnpm format:check`: on this Windows checkout (`core.autocrlf=true`) it
-  reports CRLF line endings in 63 files, including files this change does not
-  touch;
-  the index holds LF. `prettier --check --end-of-line auto .` passes:
-  `All matched files use Prettier code style!`
+- `pnpm format:check`: `All matched files use Prettier code style!` It first
+  failed on this Windows checkout because the working files had CRLF line
+  endings while the index holds LF; renormalizing the checkout to the
+  `.gitattributes` rule (`eol=lf`) fixed it with no repository change.
 - `pnpm exec openspec validate f27-churn-risks --strict`:
   `Change 'f27-churn-risks' is valid`.
 - Red: the API, view, Textarea, and route tests failed on assertions against
