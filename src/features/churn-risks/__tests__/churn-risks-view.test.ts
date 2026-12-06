@@ -66,6 +66,12 @@ describe("F27 / US-027 list item display (RN-13, America/Recife)", () => {
     expect(sellerLabel({ code: "V02", name: null })).toBe("V02");
   });
 
+  it("names the seller once when the ERP uses the name as the code", () => {
+    expect(sellerLabel({ code: "Patrícia Lins", name: "Patrícia Lins" })).toBe(
+      "Patrícia Lins",
+    );
+  });
+
   it("shows the last purchase date in Recife, or Sem compras", () => {
     // 02:00Z is still the previous day in Recife (UTC-3).
     expect(lastPurchaseText("2026-08-04T02:00:00.000Z")).toBe("03/08/2026");
@@ -111,6 +117,14 @@ describe("F27 / US-027 filter options from the loaded customers", () => {
     expect(options.segments).toEqual([
       { value: "Construtora", label: "Construtora" },
       { value: "Varejo", label: "Varejo" },
+    ]);
+  });
+
+  it("labels a seller whose name is the code once", () => {
+    const seller = { code: "Patrícia Lins", name: "Patrícia Lins" };
+
+    expect(filterOptions([item({ seller })]).sellers).toEqual([
+      { value: "Patrícia Lins", label: "Patrícia Lins" },
     ]);
   });
 

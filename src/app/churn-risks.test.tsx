@@ -417,6 +417,24 @@ describe("F27 / US-027 list of customers at risk", { timeout: 15_000 }, () => {
     expect(row).toHaveTextContent("V02");
     expect(row).not.toHaveTextContent("(V02)");
   });
+
+  it("shows a seller whose name is the code once, in the list and the filter", async () => {
+    // The ERP identifies the seller by name, so the code is the name.
+    const seller = { code: "Patrícia Lins", name: "Patrícia Lins" };
+    items = allItems
+      .filter((item) => item.customerCode === "C0016")
+      .map((item) => ({ ...item, seller }));
+    renderPortal("/clientes-em-risco");
+
+    const row = rowOf(await riskTable(), "Instaladora Garanhuns Ltda");
+    expect(row).toHaveTextContent("Patrícia Lins");
+    expect(row).not.toHaveTextContent("(Patrícia Lins)");
+    await waitFor(() =>
+      expect(
+        optionLabels(screen.getByRole("combobox", { name: "Vendedor" })),
+      ).toEqual(["Todos", "Patrícia Lins"]),
+    );
+  });
 });
 
 describe(
