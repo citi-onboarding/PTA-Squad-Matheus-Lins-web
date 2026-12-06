@@ -5,11 +5,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// MR2-10: the presentation password is used only by the local development
-// server. Vite replaces `import.meta.env.DEV` with `false` in a production
-// build, so the password read behind it is dropped from the built files.
-
-const ROUTE = "src/app/routes/sign-in-route.tsx";
+// MR2-10: the portal never reads a password from its configuration. Every
+// `VITE_*` value is public (AGENTS.md), so the presenter types the password.
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -21,17 +18,11 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-describe("MR2-10 presentation password stays out of production builds", () => {
-  it("reads the presentation password only behind import.meta.env.DEV", () => {
-    expect(readFileSync(ROUTE, "utf8")).toMatch(
-      /import\.meta\.env\.DEV\s*\?\s*\(?\s*import\.meta\.env\.VITE_DEMO_PASSWORD/,
-    );
-  });
-
-  it("reads it nowhere else, not even through the env module", () => {
+describe("MR2-10 no password in the portal configuration", () => {
+  it("finds no module that reads a password from a VITE_* value", () => {
     const readers = sourceFiles("src").filter((path) =>
-      readFileSync(path, "utf8").includes("VITE_DEMO_PASSWORD"),
+      /VITE_\w*(PASSWORD|SENHA|SECRET)/i.test(readFileSync(path, "utf8")),
     );
-    expect(readers).toEqual([ROUTE]);
+    expect(readers).toEqual([]);
   });
 });

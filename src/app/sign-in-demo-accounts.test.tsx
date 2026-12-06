@@ -10,7 +10,6 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SignInPage } from "@/features/auth/components/sign-in-page";
-import { homePathFor } from "@/features/auth/lib/role-access";
 import { ApiClientProvider } from "@/shared/lib/api/api-client-context";
 import { createBrowserApiClient } from "@/shared/lib/api/client";
 import { server } from "@/shared/testing/msw/server";
@@ -37,11 +36,9 @@ function Landing() {
 
 function renderSignIn(
   demoAccounts?: { name: string; email: string; label: string }[],
-  demoPassword?: string,
 ) {
   const Page = SignInPage as (props: {
     demoAccounts?: typeof demoAccounts;
-    demoPassword?: string;
   }) => React.ReactNode;
   const client = createBrowserApiClient({ baseUrl: API });
   const queryClient = new QueryClient({
@@ -51,9 +48,7 @@ function renderSignIn(
     [
       {
         path: "/entrar",
-        element: (
-          <Page demoAccounts={demoAccounts} demoPassword={demoPassword} />
-        ),
+        element: <Page demoAccounts={demoAccounts} />,
       },
       { path: "*", element: <Landing /> },
     ],
@@ -111,34 +106,5 @@ describe("MR2-10 presentation accounts on the sign-in", () => {
     expect(
       screen.queryByRole("list", { name: "Contas de apresentação" }),
     ).toBeNull();
-  });
-
-  it("signs in with one click when a presentation password is given", async () => {
-    const received: { email: string; password: string }[] = [];
-    server.use(
-      http.post(`${API}/auth/login`, async ({ request }) => {
-        const body = (await request.json()) as {
-          email: string;
-          password: string;
-        };
-        received.push(body);
-        return HttpResponse.json({
-          token: "token-manager",
-          user: { id: 1, name: "Bia", email: body.email, role: "MANAGER" },
-        });
-      }),
-    );
-    const { user } = renderSignIn(ACCOUNTS, "presentation-password");
-
-    await user.click(
-      await screen.findByRole("button", { name: "Bia (gerente)" }),
-    );
-
-    expect(
-      await screen.findByText(`Destino: ${homePathFor("MANAGER")}`),
-    ).toBeInTheDocument();
-    expect(received).toEqual([
-      { email: "bia@example.test", password: "presentation-password" },
-    ]);
   });
 });

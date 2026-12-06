@@ -21,12 +21,9 @@ import { SignInHero } from "./sign-in-hero";
  */
 export function SignInPage({
   demoAccounts = [],
-  demoPassword = "",
 }: {
   /** Presentation accounts listed below the card (MR2-10). */
   demoAccounts?: readonly DemoAccount[];
-  /** With it, choosing an account signs in at once (local development only). */
-  demoPassword?: string;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,19 +36,15 @@ export function SignInPage({
   const headingId = useId();
   const passwordRef = useRef<HTMLInputElement>(null);
 
+  /** Fills the e-mail only: the presenter still types the password. */
   function chooseAccount(account: DemoAccount) {
     setEmail(account.email);
-    setPassword(demoPassword);
-    if (demoPassword) submit(account.email, demoPassword);
-    else passwordRef.current?.focus();
+    setPassword("");
+    passwordRef.current?.focus();
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    submit(email, password);
-  }
-
-  function submit(email: string, password: string) {
     signIn.mutate(
       { email, password },
       {

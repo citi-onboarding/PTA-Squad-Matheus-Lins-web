@@ -212,7 +212,7 @@ Every existing screen (customer search, customer record, new order, my orders, o
 
 ### Requirement: MR2-10 Presentation accounts on the sign-in
 
-When the build is configured with presentation accounts (`VITE_DEMO_ACCOUNTS`, entries `name|e-mail|role` separated by `;`, role one of `SELLER`, `MANAGER`, `FINANCE` or `ADMIN`), the sign-in SHALL show, below the card, a list naming each account with its role in Portuguese ("vendedor", "gerente", "financeiro", "administrador"), in the configured order. Activating an account SHALL fill the e-mail field with its e-mail and move focus to the password field. Only in the local development server, when a presentation password is configured (`VITE_DEMO_PASSWORD`), activating an account SHALL also fill that password and submit the form, so the presenter signs in with one click; a production build SHALL never contain or use that password, and the list SHALL never show it. Signing in always goes through the API, which checks the credentials and the role (US-001, RN-08). Without the configuration, or with no valid entry, the list SHALL not render; malformed entries SHALL be skipped. The accounts SHALL come from local, uncommitted configuration, never from the repository, because seller names come from ERP data.
+When the build is configured with presentation accounts (`VITE_DEMO_ACCOUNTS`, entries `name|e-mail|role` separated by `;`, role one of `SELLER`, `MANAGER`, `FINANCE` or `ADMIN`), the sign-in SHALL show, below the card, a list naming each account with its role in Portuguese ("vendedor", "gerente", "financeiro", "administrador"), in the configured order. Activating an account SHALL fill the e-mail field with its e-mail and move focus to the password field. The portal SHALL never read, hold or show a password from its configuration: the presenter types it, because every `VITE_*` value is public. Signing in always goes through the API, which checks the credentials and the role (US-001, RN-08). Without the configuration, or with no valid entry, the list SHALL not render; malformed entries SHALL be skipped. The accounts SHALL come from local, uncommitted configuration, never from the repository, because seller names come from ERP data.
 
 #### Scenario: Configured accounts are listed below the card
 
@@ -221,18 +221,13 @@ When the build is configured with presentation accounts (`VITE_DEMO_ACCOUNTS`, e
 
 #### Scenario: Choosing an account fills only the e-mail
 
-- **WHEN** the user activates an account in the list and no presentation password is available
+- **WHEN** the user activates an account in the list
 - **THEN** the e-mail field holds that account's e-mail, the password field is empty and focused, and no request is sent until the user submits
 
-#### Scenario: One-click sign-in in the local development server
+#### Scenario: No password in the portal configuration
 
-- **WHEN** the local development server has a presentation password and the user activates an account
-- **THEN** the form is submitted with that account's e-mail and the presentation password, and a successful sign-in leads to that role's home page
-
-#### Scenario: No presentation password in a production build
-
-- **WHEN** the portal is built for production with a presentation password configured
-- **THEN** the built files do not contain the password and choosing an account fills only the e-mail
+- **WHEN** the portal source is searched for a password read from its configuration
+- **THEN** no module reads one, in development or in a production build
 
 #### Scenario: No list without configuration
 
