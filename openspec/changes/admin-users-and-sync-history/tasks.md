@@ -7,10 +7,10 @@
 
 ## 2. Red
 
-- [ ] 2.1 After explicit Red approval, write the account acceptance and regression tests from the [user accounts delta](specs/user-accounts/spec.md). Use the existing Web router, Testing Library, Vitest and MSW at the HTTP boundary. Cover CA01–CA03, partial edits, unsupported data, self-demotion prevention, password handling and session expiry.
-- [ ] 2.2 Write the tests from the [ERP history delta](specs/erp-sync-history/spec.md) for CA04, history fields and order, page requests and boundaries, empty/loading/error/retry states and invalid responses. Test menu and both direct routes for CA05 including other roles and unauthenticated visitors.
-- [ ] 2.3 Add Playwright and axe coverage for both pages, including labelled cards at 390 px, keyboard dialog and pagination use, and desktop presentation. Define the automated acceptance run against the real API for portfolio isolation, direct API denial and session revocation.
-- [ ] 2.4 Run the smallest relevant suites against the Web baseline. Record the exact commands and expected assertion failures that prove missing behavior.
+- [x] 2.1 After explicit Red approval, write the account acceptance and regression tests from the [user accounts delta](specs/user-accounts/spec.md). Use the existing Web router, Testing Library, Vitest and MSW at the HTTP boundary. Cover CA01–CA03, partial edits, unsupported data, self-demotion prevention, password handling and session expiry.
+- [x] 2.2 Write the tests from the [ERP history delta](specs/erp-sync-history/spec.md) for CA04, history fields and order, page requests and boundaries, empty/loading/error/retry states and invalid responses. Test menu and both direct routes for CA05 including other roles and unauthenticated visitors.
+- [x] 2.3 Add Playwright and axe coverage for both pages, including labelled cards at 390 px, keyboard dialog and pagination use, and desktop presentation. Define the automated acceptance run against the real API for portfolio isolation, direct API denial and session revocation.
+- [x] 2.4 Run the smallest relevant suites against the Web baseline. Record the exact commands and expected assertion failures that prove missing behavior.
 
 | Acceptance criterion                            | Delta scenarios                                                                                                 | Evidence                                                                                                  |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -22,10 +22,10 @@
 
 ## 3. Green
 
-- [ ] 3.1 After explicit Green approval, compose both protected routes and menu links in the app. Build the account list and form with the four-role response projection, three allowed assignments, and validated API reads and writes.
-- [ ] 3.2 Add safe Portuguese feedback, list refresh, and the existing session check following a successful self-edit. Keep account credentials out of logs, storage and caches.
-- [ ] 3.3 Build the paginated read-only history using the validated ERP-only projection and the existing UI and Recife formatters.
-- [ ] 3.4 Rerun the narrow tests and Playwright coverage. Against backend commit `710c3bb` and disposable PostgreSQL, verify CA01–CA05, all four API denials for MANAGER, and session effects with synthetic users, portfolios and synchronization runs. Record the exact commands and results.
+- [x] 3.1 After explicit Green approval, compose both protected routes and menu links in the app. Build the account list and form with the four-role response projection, three allowed assignments, and validated API reads and writes.
+- [x] 3.2 Add safe Portuguese feedback, list refresh, and the existing session check following a successful self-edit. Keep account credentials out of logs, storage and caches.
+- [x] 3.3 Build the paginated read-only history using the validated ERP-only projection and the existing UI and Recife formatters.
+- [x] 3.4 Rerun the narrow tests and Playwright coverage. Against backend commit `710c3bb` and disposable PostgreSQL, verify CA01–CA05, all four API denials for MANAGER, and session effects with synthetic users, portfolios and synchronization runs. Record the exact commands and results.
 
 ## 4. Refactor
 

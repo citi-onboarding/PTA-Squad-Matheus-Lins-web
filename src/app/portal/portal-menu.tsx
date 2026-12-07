@@ -16,6 +16,12 @@ const items: { path: string; label: string; page: ProtectedPage }[] = [
   },
   { path: "/contratos", label: "Contratos", page: "contracts" },
   { path: "/admin", label: "Administração", page: "admin" },
+  { path: "/admin/usuarios", label: "Usuários", page: "admin" },
+  {
+    path: "/admin/sincronizacao",
+    label: "Sincronização com o ERP",
+    page: "admin",
+  },
 ];
 
 type PortalMenuProps = {
@@ -49,6 +55,7 @@ export function PortalMenu({
             <li key={item.path}>
               <NavLink
                 to={item.path}
+                end={item.path === "/admin"}
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   `rounded-control flex min-h-11 items-center px-3 text-sm ${isActive ? "bg-surface text-text font-semibold" : "text-text-secondary hover:bg-surface-interactive"}`

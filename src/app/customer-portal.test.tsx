@@ -1073,7 +1073,7 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
       ["Painel", "Clientes", "Meus pedidos", "Clientes em risco", "Contratos"],
     ],
     ["finance", ["Painel", "Clientes", "Clientes em risco"]],
-    ["admin", ["Administração"]],
+    ["admin", ["Administração", "Usuários", "Sincronização com o ERP"]],
   ] as const)(
     "shows only the %s's menu items and Sair",
     async (actor, items) => {

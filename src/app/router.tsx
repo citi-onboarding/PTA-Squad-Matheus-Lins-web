@@ -8,6 +8,7 @@ import { SignInPage } from "@/features/auth/components/sign-in-page";
 import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
+import { ErpSyncHistoryRoute, UserAccountsRoute } from "./routes/admin-routes";
 import { ContractsRoute } from "./routes/contract-routes";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
 import {
@@ -134,6 +135,22 @@ export const routes: RouteObject[] = [
         ),
       },
       rolePage("admin", "admin", "Administração"),
+      {
+        path: "admin/usuarios",
+        element: (
+          <RequireRole page="admin">
+            <UserAccountsRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin/sincronizacao",
+        element: (
+          <RequireRole page="admin">
+            <ErpSyncHistoryRoute />
+          </RequireRole>
+        ),
+      },
     ],
   },
   {
