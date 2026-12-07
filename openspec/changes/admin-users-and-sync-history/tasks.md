@@ -29,18 +29,22 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 After explicit Refactor approval, apply only changes with a concrete readability or maintainability benefit. Record the outcome even if no code change is warranted.
-- [ ] 4.2 Rerun the relevant suites and record the results. Run `pnpm format:check`, `pnpm verify` (including typecheck and strict OpenSpec validation), `pnpm build`, `pnpm test:coverage` and `pnpm test:e2e` through the applicable verification flow.
+- [x] 4.1 After explicit Refactor approval, apply only changes with a concrete readability or maintainability benefit. Record the outcome even if no code change is warranted.
+- [x] 4.2 Rerun the relevant suites and record the results. Run `pnpm format:check`, `pnpm verify` (including typecheck and strict OpenSpec validation), `pnpm build`, `pnpm test:coverage` and `pnpm test:e2e` through the applicable verification flow.
 
 ## 5. Code review
 
-- [ ] 5.1 Review the diff for Task #28 scope, API compatibility, authorization, credential handling, accessibility, acceptance traceability and introduced regressions.
+- [x] 5.1 Review the diff for Task #28 scope, API compatibility, authorization, credential handling, accessibility, acceptance traceability and introduced regressions.
 
 ## 6. Consolidation
 
-- [ ] 6.1 Write the change summary and update the change index from actual validation evidence. Evaluate the ADR criteria against the delivered implementation.
+- [x] 6.1 Write the change summary and update the change index from actual validation evidence. Evaluate the ADR criteria against the delivered implementation.
 
 ## 7. Pull request
 
-- [ ] 7.1 Keep phase commits separate. Prepare the English PR using exactly the requested `What I Did:` and `How to Test:` sections. Include the backend dependency, screenshots, scenario coverage and real Red, Green and Refactor evidence.
+- [x] 7.1 Keep phase commits separate. Prepare the English PR using exactly the requested `What I Did:` and `How to Test:` sections. Include the backend dependency, screenshots, scenario coverage and real Red, Green and Refactor evidence.
 - [ ] 7.2 Wait for explicit push and PR authorization. Leave the change active for review.
+
+## Completion evidence
+
+The Refactor review retained the Green implementation. The [change summary](../../../docs/changes/admin-users-and-sync-history.md) records validation results, the targeted review, the ADR evaluation and the four screenshots. Publication authorization remains pending.
