@@ -41,7 +41,22 @@ const detail = {
       daysOverdue: 10,
     },
   ],
+  churnRisk: null,
 };
+
+/** The latest churn-model result the backend adds to the detail (F27 #24). */
+const churnRisk = {
+  band: "HIGH",
+  mainReason: "Sem compras há 120 dias",
+  calculatedAt: "2026-12-01T09:00:00.000Z",
+};
+
+/** A copy of a response object without one field. */
+function without(value: Record<string, unknown>, field: string) {
+  const copy = { ...value };
+  delete copy[field];
+  return copy;
+}
 
 describe("F04 / US-004 customer API calls", () => {
   it("sends the typed term as q and returns the items", async () => {
@@ -111,6 +126,62 @@ describe("F04 / US-004 customer API calls", () => {
     await expect(refreshCustomer(client(), "C 16")).resolves.toEqual(detail);
     expect(method).toBe("POST");
     expect(path).toBe("/customers/C%2016/refresh");
+  });
+
+  it("F27 / US-004 reads the churn risk of a record", async () => {
+    server.use(
+      http.get(`${API}/customers/:code`, () =>
+        HttpResponse.json({ ...detail, churnRisk }),
+      ),
+    );
+
+    await expect(getCustomer(client(), "C0016")).resolves.toEqual({
+      ...detail,
+      churnRisk,
+    });
+  });
+
+  it("F27 / US-004 reads a record without a risk calculation as null", async () => {
+    server.use(
+      http.get(`${API}/customers/:code`, () => HttpResponse.json(detail)),
+    );
+
+    const record = await getCustomer(client(), "C0016");
+    expect(record.churnRisk).toBeNull();
+  });
+
+  it.each([
+    ["without churnRisk", without(detail, "churnRisk")],
+    [
+      "with an unknown band",
+      { ...detail, churnRisk: { ...churnRisk, band: "CRITICAL" } },
+    ],
+    [
+      "with a risk without a reason",
+      {
+        ...detail,
+        churnRisk: { band: "LOW", calculatedAt: churnRisk.calculatedAt },
+      },
+    ],
+  ])("F27 / US-004 rejects a record %s", async (_case, bad) => {
+    server.use(
+      http.get(`${API}/customers/:code`, () => HttpResponse.json(bad)),
+    );
+
+    await expect(getCustomer(client(), "C0016")).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
+  });
+
+  it("F27 / US-004 keeps the churn risk of a refreshed record", async () => {
+    server.use(
+      http.post(`${API}/customers/:code/refresh`, () =>
+        HttpResponse.json({ ...detail, churnRisk }),
+      ),
+    );
+
+    const record = await refreshCustomer(client(), "C0016");
+    expect(record.churnRisk).toEqual(churnRisk);
   });
 
   it("F03 / US-003 rejects a refreshed record without lastUpdatedAt", async () => {

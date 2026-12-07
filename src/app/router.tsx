@@ -14,6 +14,7 @@ import {
   CustomerRecordRoute,
   CustomerSearchRoute,
 } from "./routes/customer-routes";
+import { ChurnRisksRoute } from "./routes/churn-risk-routes";
 import { DesignSystemPage } from "./routes/design-system-page";
 import { NewOrderRoute, OrderRoute } from "./routes/order-routes";
 import {
@@ -112,6 +113,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole page="new-order">
             <OrderRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "clientes-em-risco",
+        element: (
+          <RequireRole page="churn-risks">
+            <ChurnRisksRoute />
           </RequireRole>
         ),
       },

@@ -2,6 +2,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/features/auth/hooks/use-session";
 import { canAccess } from "@/features/auth/lib/role-access";
+import { CustomerRiskBlock } from "@/features/churn-risks/components/customer-risk-block";
 import { CustomerRecordPage } from "@/features/customer-lookup/components/customer-record-page";
 import { CustomerSearchPage } from "@/features/customer-lookup/components/customer-search-page";
 import { CustomerOrdersBlock } from "@/features/order-tracking/components/customer-orders-block";
@@ -32,7 +33,8 @@ export function CustomerSearchRoute() {
 
 /**
  * `/clientes/:code`: Novo pedido only for roles allowed on the new-order page;
- * the portal orders block only for roles allowed on Meus pedidos (F09).
+ * the portal orders block only for roles allowed on Meus pedidos (F09); the
+ * churn risk block for every role, with Marcar contato for the seller (F27).
  */
 export function CustomerRecordRoute() {
   const { code = "" } = useParams();
@@ -49,6 +51,15 @@ export function CustomerRecordRoute() {
           <CustomerOrdersBlock sessionKey={token} customerCode={code} />
         )
       }
+      risk={(churnRisk) => (
+        <CustomerRiskBlock
+          key={code}
+          sessionKey={token}
+          customerCode={code}
+          risk={churnRisk}
+          canRecordContact={user.role === "SELLER"}
+        />
+      )}
     />
   );
 }

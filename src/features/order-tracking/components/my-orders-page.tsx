@@ -127,8 +127,8 @@ export function MyOrdersPage({
             "createdBy",
           ]}
           orders={list.data}
-          // Seven columns and the action do not fit a 768 px tablet.
-          tableFrom="lg"
+          // Seven columns and the action do not fit beside the menu at 1024 px.
+          tableFrom="xl"
         />
       )}
     </section>

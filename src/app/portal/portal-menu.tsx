@@ -9,6 +9,11 @@ const items: { path: string; label: string; page: ProtectedPage }[] = [
   { path: "/painel", label: "Painel", page: "dashboard" },
   { path: "/clientes", label: "Clientes", page: "customers" },
   { path: "/pedidos", label: "Meus pedidos", page: "orders" },
+  {
+    path: "/clientes-em-risco",
+    label: "Clientes em risco",
+    page: "churn-risks",
+  },
   { path: "/contratos", label: "Contratos", page: "contracts" },
   { path: "/admin", label: "Administração", page: "admin" },
 ];

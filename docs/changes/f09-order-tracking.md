@@ -48,8 +48,10 @@ afterwards: no list, no status, no history.
     `tableFrom="lg"`, and labelled cards below;
   - `StatusTimeline`;
   - a native `Select`.
-- Meus pedidos uses `tableFrom="lg"`: at 768 px its seven columns and the row
-  action overflowed by 37 px, as the e2e found.
+- Meus pedidos uses `tableFrom="xl"`: at 768 px its seven columns and the row
+  action overflowed by 37 px, as the e2e found, and at 1024 px, beside the
+  portal menu, by 34 px, as the responsive sweep of the F27 review found (fixed
+  in the F27 pull request, with 1024 px added to the spec and the e2e).
 - The "Ver pedido" link covers its row or card (`::after`), so a click anywhere
   on it opens the detail, the DESIGN.md "Responsive table/list" rule that came with
   `fix-customer-row-link`.

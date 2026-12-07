@@ -220,15 +220,16 @@ record and SHALL offer a retry inside the block.
 
 ### Requirement: The order screens fit every width
 
-Meus pedidos, the detail, and the record block MUST work at 390, 768, and
-1280 px without horizontal scrolling or cut text, with touch targets of at
+Meus pedidos, the detail, and the record block MUST work at 390, 768, 1024,
+and 1280 px without horizontal scrolling or cut text, with touch targets of at
 least 44 px, keyboard-only operation, and labelled controls; at narrow widths
 tabular orders become labelled cards that keep every field and action.
 
-#### Scenario: Layout at 390, 768, and 1280 px
+#### Scenario: Layout at 390, 768, 1024, and 1280 px
 
-- **WHEN** Meus pedidos and the detail open at 390, 768, and 1280 px
+- **WHEN** Meus pedidos and the detail open at 390, 768, 1024, and 1280 px
 - **THEN** the page has no horizontal scroll and every order field and action stays available
+- **AND** Meus pedidos shows the orders as cards below 1280 px, because its seven columns and the action do not fit beside the portal menu at 1024 px
 
 #### Scenario: Accessibility check
 
