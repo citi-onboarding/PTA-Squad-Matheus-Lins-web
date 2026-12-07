@@ -57,6 +57,11 @@ The shared buttons, fields, selects, badges, alerts, modal, toast, tables, credi
 - **WHEN** a shared data table renders below its breakpoint
 - **THEN** each row becomes a labelled glass card with the same fields, statuses and row action, with no horizontal page scrolling
 
+#### Scenario: Table header rule and row highlight
+
+- **WHEN** a shared data table, or a screen table built from the shared record styles, renders as a table
+- **THEN** its header cells carry a lavender rule at 40 % under them, and a hovered row shows the yellow tint with a 3 px yellow bar inside its first cell (`DESIGN.md` v2, Table and Row highlight)
+
 ### Requirement: MR2-04 v2 portal shell
 
 Every internal page SHALL open in the v2 shell, matching the reference prototype the design system was written from: a 64 px header below 768 px, a floating glass sidebar with the brand lockup, the role group label, the pages the role may open (RN-08) with the current page marked, "Sair", and a user card with the initials, name and role name; and a content column that opens with the status strip and the account menu (US-002, US-004, PRD 4.2).
@@ -128,12 +133,17 @@ Motion SHALL follow the operating system's reduced-motion preference by default 
 
 ### Requirement: MR2-07 Decorative atmosphere layer
 
-The internal pages SHALL show the atmosphere (aurora, grain and the electric constellation) only when motion is on. It SHALL sit behind the content, SHALL be hidden from assistive technology, SHALL never capture input or carry information, SHALL draw at most 44 particles at a device pixel ratio of at most 2, and SHALL stop drawing while the page is hidden (`DESIGN.md` v2, Ambient atmosphere and Performance budget). The aurora SHALL drift on its 32 s loop and a cursor glow SHALL follow the pointer on devices that hover. The constellation particles SHALL vary in size and speed, bounce off the edges, and, inside the pointer field, be repelled, brighten and turn their links into flickering sparks with arcs from the pointer. Lightning SHALL strike at random intervals with branches and sparks, and a click on empty background, never on a control, card, table, form or menu, SHALL send a strike to that point. Fourteen ambient sparks SHALL rise slowly. Inside the workspace every effect SHALL be drawn at reduced strength, with one strike every 14 to 23 s and 4 sparks; on the sign-in, one strike every 4.2 to 7.5 s with 9 sparks.
+The sign-in SHALL show the atmosphere (aurora, grain and the electric constellation) only when motion is on. The internal pages SHALL NOT render or load it, whatever the motion preference, so that a dense table keeps its frame rate on a mid-range laptop (`DESIGN.md` v2, Performance budget: drop the ambient layer first). It SHALL sit behind the content, SHALL be hidden from assistive technology, SHALL never capture input or carry information, SHALL draw at most 44 particles at a device pixel ratio of at most 2, and SHALL stop drawing while the page is hidden (`DESIGN.md` v2, Ambient atmosphere and Performance budget). The aurora SHALL drift on its 32 s loop and a cursor glow SHALL follow the pointer on devices that hover. The constellation particles SHALL vary in size and speed, bounce off the edges, and, inside the pointer field, be repelled, brighten and turn their links into flickering sparks with arcs from the pointer. Lightning SHALL strike at random intervals with branches and sparks, and a click on empty background, never on a control, card, table, form or menu, SHALL send a strike to that point. Fourteen ambient sparks SHALL rise slowly. A strike SHALL come every 4.2 to 7.5 s with 9 sparks. The module MAY keep the reduced workspace scene (a strike every 14 to 23 s with 4 sparks, one particle per 60 000 px²) as long as no page renders it.
 
 #### Scenario: Atmosphere behind content and hidden from assistive technology
 
-- **WHEN** an internal page renders with motion on
+- **WHEN** the sign-in renders with motion on
 - **THEN** the atmosphere is present behind the content, hidden from assistive technology, and clicks on content reach the content
+
+#### Scenario: No atmosphere on the internal pages
+
+- **WHEN** a signed-in user opens an internal page with motion on, or turns motion on from the switch
+- **THEN** no atmosphere is rendered and the page keeps its backdrop, glass surfaces and brand motion
 
 #### Scenario: No atmosphere with motion off
 
@@ -157,8 +167,8 @@ The internal pages SHALL show the atmosphere (aurora, grain and the electric con
 
 #### Scenario: Lightning at the scene's rate
 
-- **WHEN** the atmosphere runs on the sign-in and in the workspace
-- **THEN** the next strike comes 4.2 to 7.5 s later with 9 sparks on the sign-in, and 14 to 23 s later with 4 sparks at reduced strength in the workspace; each bolt is a branched midpoint-displacement path that lives 420 to 680 ms
+- **WHEN** the atmosphere runs on the sign-in
+- **THEN** the next strike comes 4.2 to 7.5 s later with 9 sparks; each bolt is a branched midpoint-displacement path that lives 420 to 680 ms
 
 #### Scenario: A click on empty background strikes, a click on a control does not
 

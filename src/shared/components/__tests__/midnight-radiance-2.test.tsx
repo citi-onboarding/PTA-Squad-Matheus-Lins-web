@@ -4,6 +4,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { CreditProgress } from "../credit-progress";
+import { recordStyles } from "../record-styles";
 import {
   Button,
   Input,
@@ -236,6 +237,32 @@ describe("MR2-03 records become glass cards on narrow screens", () => {
     const table = screen.getByRole("table", { name: "Pedidos" });
     expect(table).toHaveClass("hidden", "md:table");
     expect(table.parentElement).toHaveClass("rounded-table", "border-hairline");
+  });
+
+  it("rules the header in lavender and bars the hovered row in yellow", () => {
+    render(
+      <DataTable
+        caption="Pedidos"
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        rowAction={() => <button type="button">Abrir</button>}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Pedidos" });
+    // The action column too, so the header band and its rule reach the edge.
+    expect(
+      within(table).getByRole("columnheader", { name: "Ações" }),
+    ).toBeInTheDocument();
+    for (const header of within(table).getAllByRole("columnheader"))
+      expect(header).toHaveClass("border-b", "border-text-accent/40");
+    const [, firstRow] = within(table).getAllByRole("row");
+    expect(firstRow).toHaveClass(
+      "hover:bg-primary/7",
+      "hover:[&>td:first-child]:shadow-[inset_3px_0_0_var(--color-primary)]",
+    );
+    // Screens that render their own table take the same surfaces.
+    expect(recordStyles.headerCell).toContain("border-text-accent/40");
   });
 
   it("turns each row into a glass card with a 40 % label column and every field", () => {

@@ -45,10 +45,13 @@ in the portal, and it had to settle four things that outlive it:
   the fallback. The package is pending the ADR 0001 approval, requested in the
   pull request of this change.
 - **Atmosphere.** It is a web-only module in `src/app/portal/atmosphere/`,
-  lazy-loaded only while motion is on, hidden from assistive technology, never
-  capturing input and never carrying information. Its budget is fixed: at most
-  44 particles, a device pixel ratio of at most 2, no drawing while the page is
-  hidden. Removing the module removes one lazy import and nothing else.
+  lazy-loaded only on the sign-in and only while motion is on, hidden from
+  assistive technology, never capturing input and never carrying information.
+  Its budget is fixed: at most 44 particles, a device pixel ratio of at most 2,
+  no drawing while the page is hidden. The internal pages do not load it: with
+  software rendering a dense table ran at 13 fps with it and 66 fps without
+  (measurements in the change's `design.md`, D7). Removing the module removes
+  one lazy import and nothing else.
 - **Motion default.** Motion follows the system `prefers-reduced-motion`
   (PM decision in task #31). The "Movimento" switch in the account menu
   overrides it in both directions; the choice persists in `localStorage` and
@@ -74,8 +77,10 @@ in the portal, and it had to settle four things that outlive it:
 - On a presentation machine with Windows "Animation effects" off, the portal
   starts without motion; the presenter turns it on once with the switch.
 - One more font file is downloaded on first load.
-- The canvas atmosphere costs frames on low-end laptops; it was not measured
-  on one.
+- The internal pages lose the particles and lightning that `DESIGN.md` draws
+  behind every screen.
+- The sign-in keeps the atmosphere and still costs frames without a graphics
+  card: 17–40 fps with software rendering, against 73–75 on a discrete card.
 
 ## Alternatives considered
 

@@ -11,7 +11,6 @@ import { ErpDownBanner } from "@/features/sync-status/components/erp-down-banner
 import { SyncIndicator } from "@/features/sync-status/components/sync-indicator";
 
 import { AccountMenu } from "./account-menu";
-import { LazyAtmosphere } from "./atmosphere/lazy-atmosphere";
 import { PortalMenu } from "./portal-menu";
 import { TruckTransition } from "./truck-transition";
 import { useDismiss } from "./use-dismiss";
@@ -53,7 +52,6 @@ export function PortalLayout({ user }: { user: AuthUser }) {
 
   return (
     <div className="text-text relative isolate flex min-h-dvh flex-col">
-      <LazyAtmosphere />
       {truck && <TruckTransition onEnd={finishTruck} />}
       <header className="border-hairline backdrop-blur-chrome bg-canvas-deep/72 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 md:hidden">
         <button

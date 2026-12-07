@@ -93,7 +93,11 @@ version or licence metadata in the lockfile for the ADR 0001 audit.
 `buttonClassName` keep their props, roles and texts; only classes change, and
 only to token-backed utilities. `Card` carries the glass surface; a
 `BrandLockup` and the shell `Avatar` are added. `DataTable` keeps its 768 px (or 1024 px) breakpoint and renders
-the cards as glass with a 40 % label column. The v1 `components` group of the
+the cards as glass with a 40 % label column. `record-styles.ts` holds the
+table surfaces for `DataTable` and for screens that render their own table:
+the header cells carry the lavender 40 % bottom rule, and a hovered row tints
+and draws the 3 px yellow bar as an inset shadow on its first cell, because a
+table row does not paint its own box shadow in Chromium. The v1 `components` group of the
 tokens is not projected (as today).
 
 The shared `StatusBadge` shows the label and variant it receives; the domain
@@ -126,6 +130,24 @@ Alternatives rejected: a bottom navigation replacing the button (rewrites
 existing tests); a bottom navigation next to the button (two paths to the same
 pages on a phone).
 
+Open for the PM (review of 2026-12-06): `DESIGN.md` "Layout and shell" lists a
+64 px sticky header bar on wide web. The portal shows it only below 768 px and
+this change keeps that, for these reasons:
+
+- Everything the wide header could carry already has a place: the brand lockup
+  opens the sidebar, and the status strip and the account menu open the
+  content column, as `DESIGN.md` itself says of the content column. A wide
+  header would be an empty bar or a second brand lockup.
+- It would take 64 px of height from every table and form at 1280 x 720, where
+  the order screen already scrolls.
+- The scenario "Shell matches the reference prototype" (MR2-04) and its e2e
+  check verify the header below 768 px only; adding it changes what those
+  tests verify.
+
+If the PM wants the bar, the smallest change is to make the existing header
+visible from 768 px and move the status strip and the account menu into it;
+the sidebar then sticks under it (`top` 64 px + 12 px).
+
 ### D6. Motion preference
 
 `src/shared/lib/motion-preference.ts` reads `localStorage["distrilux.motion"]`:
@@ -143,22 +165,49 @@ review: it is `DESIGN.md`'s prototype behaviour, not the product default.
 
 ### D7. Atmosphere module
 
-`src/app/portal/atmosphere/` is lazy-loaded (`React.lazy`) only when motion is
-on: a fixed, `aria-hidden`, `pointer-events: none`, `z-index: -1` container with
-the aurora and grain layers (CSS), a cursor glow and a canvas. The
-constellation is plain canvas 2D: particles = clamp(18, area / 60 000, 30) in
-the workspace and clamp(18, area / 24 000, 44) on the sign-in;
-DPR = min(devicePixelRatio, 2); `requestAnimationFrame` stops on
-`visibilitychange` when hidden and resumes when visible. The workspace draws at
-55 % of the sign-in strength, with lightning at 42 %, every 14–23 s and without
-the screen flash; the sign-in strikes every 4.2–7.5 s. A press on the empty
-background strikes at the pointer (user request, 2026-12-06). The pure maths
-lives in `atmosphere-physics.ts` so it is tested without a canvas. The circuit
-board is out.
+`src/app/portal/atmosphere/` is lazy-loaded (`React.lazy`) only on the sign-in
+and only when motion is on: a fixed, `aria-hidden`, `pointer-events: none`,
+`z-index: -1` container with the aurora and grain layers (CSS), a cursor glow
+and a canvas. The constellation is plain canvas 2D: particles =
+clamp(18, area / 24 000, 44); DPR = min(devicePixelRatio, 2);
+`requestAnimationFrame` stops on `visibilitychange` when hidden and resumes
+when visible; one strike every 4.2–7.5 s. A press on the empty background
+strikes at the pointer (user request, 2026-12-06). The pure maths lives in
+`atmosphere-physics.ts` so it is tested without a canvas. The circuit board is
+out.
 
-`DESIGN.md` gives one particle per 38 000 px² for the workspace; the code uses
-60 000 px² so the constellation stays behind the data. Reported in the pull
-request.
+Decision (task #31, 2026-12-07): the internal pages do not load the
+atmosphere. The first version drew it there at reduced strength. The review
+measured 20–30 fps with motion on against 60 without, and the task set the
+order of cuts, each one measured: (1) drop `mix-blend-screen` from the canvas,
+(2) keep the aurora still, (3) do not load the atmosphere in the workspace.
+Measured on "Meus pedidos" with 80 rows at 1366 x 768, pointer moving and page
+scrolling, frames counted with `requestAnimationFrame` (fps):
+
+| Case, motion on         | RTX 4050 (74 Hz cap) | Software rendering | CPU 4x slower |
+| ----------------------- | -------------------- | ------------------ | ------------- |
+| Before                  | 74                   | 13                 | 34–40         |
+| Cut 1                   | 73                   | 17–18              | 33–37         |
+| Cuts 1 and 2            | 73                   | 41–57              | 36–46         |
+| Cut 3                   | 74                   | 63–67              | 37–43         |
+| After, the shipped code | 74                   | 66                 | 40            |
+| Reference: motion off   | 72–75                | 60–69              | 56–60         |
+
+The rows "Cut 1" to "Cut 3" were measured by switching each effect off in
+the running page; "After" is the code of this change. Only cut 3 reaches 60 fps without a graphics card, so cuts 1 and 2 were not
+kept: with no atmosphere in the workspace they have nothing to act on, and the
+sign-in keeps the full effect. Under the slower processor the atmosphere is
+not the bottleneck: the gap to motion off stays with it gone, and its cause
+was not found. The sign-in with motion on measured 73–75 fps on the RTX 4050,
+17–40 with software rendering and 50–65 with the slower processor; the task
+asks for cuts in the internal pages only, so it is reported, not changed.
+
+The reduced "workspace" scene (55 % strength, a strike every 14–23 s, one
+particle per 60 000 px²) stays in the module, tested and unused, so that the
+PM can bring it back by rendering `LazyAtmosphere` in `PortalLayout` again.
+
+Alternative rejected: cuts 1 and 2 only. They keep the particles and lightning
+behind the data, but stay at 41–57 fps in the software-rendering run.
 
 ### D7b. Sign-in and truck
 
@@ -189,7 +238,8 @@ its OFL check (D3), and the atmosphere as a web-only, lazy, removable module
 - Shell: role links, `aria-current`, user card, status strip texts, account
   menu keyboard, the "Menu" drop-down below 768 px.
 - Motion: default from the system, override and persistence, `html.rm`.
-- Atmosphere: hidden from assistive technology, absent with motion off,
+- Atmosphere: on the sign-in only, hidden from assistive technology, absent
+  with motion off and on the internal pages,
   particle and DPR caps, pause on `visibilitychange` (canvas and rAF stubbed).
 - Playwright + axe: the shell at 390, 768 and 1280 px without horizontal
   scrolling, keyboard path, motion on/off.
@@ -201,7 +251,8 @@ its OFL check (D3), and the atmosphere as a web-only, lazy, removable module
   screen so the reviewer can read them in order; the user chose this over two
   pull requests on 2026-12-06 so the portal never looks half-migrated.
 - [Backdrop blur cost on low-end laptops] → solid fallbacks per `DESIGN.md`
-  when `backdrop-filter` is unsupported; atmosphere goes first if frames drop.
+  when `backdrop-filter` is unsupported; the atmosphere went first when the
+  frames dropped: the internal pages do not load it (D7).
 - [The font approval may not come in time] → the fallback chain keeps Manrope;
   dropping the package removes only one import and one preload.
 - [Token PR conflicts with #27] → only new keys; the owner of #27 is told

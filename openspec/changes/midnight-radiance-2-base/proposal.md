@@ -36,7 +36,7 @@ charged sign-in, so the portal shows v2 everywhere at the homologation on
 - A web-only, lazy-loaded atmosphere layer (aurora, grain and the electric
   constellation canvas) sits behind content, `aria-hidden`, with at most 44
   particles, a device pixel ratio capped at 2 and a pause while the tab is
-  hidden. It is not rendered when motion is off.
+  hidden. It is rendered on the sign-in only, and not when motion is off.
 - The sign-in screen becomes the charged login of `DESIGN.md` §7: the hero
   column (eyebrow, typewriter sentence, paragraph, stat pills, hidden below
   900 px), the static glass card with the rotating conic border, the shake on a

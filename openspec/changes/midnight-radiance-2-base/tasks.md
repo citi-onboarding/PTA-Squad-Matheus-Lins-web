@@ -49,8 +49,10 @@
 - [x] 4d.3 Refactor and rerun the tests
 - [x] 4d.4 Merge `main` and migrate the screens it brought: contracts (F21) and customers at risk (F27), the shared textarea, and the record styles shared with `DataTable`
 - [x] 4d.5 Headings in the display face through `--font-heading`; financial values in Inter 800; mobile action bar in `glass-strong`
-- [ ] 4d.6 Frame-rate trace on the sign-in and a dense table on a mid-range laptop, motion on (`DESIGN.md` "Verification"); reduce the atmosphere if it misses 60 fps
-- [ ] 4d.7 Screenshots of every screen (contracts and customers at risk included) at 390, 768 and 1280 px, motion on and off
+- [x] 4d.5a Red and Green: lavender rule under the table header and the yellow bar on the hovered row (`DESIGN.md` "Table")
+- [x] 4d.5b Record why the 64 px header stays below 768 px only, for the PM to decide (design D5)
+- [x] 4d.6 Frame rate on the sign-in and a dense table with motion on, counted by script on a fast laptop under software rendering and a 4x slower processor (no real mid-range laptop, no trace file); the internal pages lost the atmosphere because they missed 60 fps (design D7)
+- [x] 4d.7 Screenshots of every screen (contracts and customers at risk included) at 390, 768 and 1280 px, motion on and off
 
 ## 5. Consolidation
 
@@ -58,4 +60,4 @@
 - [x] 5.2 Run `pnpm format:check` on changed files, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
 - [x] 5.3 Write ADR 0004, `docs/changes/midnight-radiance-2-base.md`, and update both indexes
 - [x] 5.4 Review with `citi-review-change` and against the task text
-- [ ] 5.5 Open the paired mobile PR and the single web PR (with the font approval request), after confirmation
+- [x] 5.5 Open the paired mobile PR and the single web PR (with the font approval request), after confirmation

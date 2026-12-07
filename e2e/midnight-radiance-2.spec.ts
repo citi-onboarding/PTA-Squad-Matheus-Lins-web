@@ -164,10 +164,9 @@ test("MR2-06 follows system reduced motion until the switch turns motion on", as
   await page.getByRole("switch", { name: "Movimento" }).click();
 
   await expect(page.locator("html")).not.toHaveClass(/\brm\b/);
-  await expect(page.locator("[data-atmosphere]")).toHaveAttribute(
-    "aria-hidden",
-    "true",
-  );
+  // MR2-07: the internal pages never load the atmosphere.
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("[data-atmosphere]")).toHaveCount(0);
 
   await page.reload();
   await expect(page.locator("html")).not.toHaveClass(/\brm\b/);
@@ -185,6 +184,11 @@ for (const width of [390, 1280]) {
     await expect(card.getByLabel("E-mail")).toBeVisible();
     if (width >= 900) await expect(hero).toBeVisible();
     else await expect(hero).toBeHidden();
+    // MR2-07: the atmosphere lives on the sign-in only.
+    await expect(page.locator("[data-atmosphere]")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);

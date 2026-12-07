@@ -383,11 +383,12 @@ function useConstellation(
 }
 
 /**
- * The decorative layer behind the workspace (MR2-07) and, at full strength,
- * behind the sign-in (MR2-08): the drifting aurora, the grain, the cursor
- * glow and the living electric constellation with its lightning and sparks.
- * Hidden from assistive technology and the pointer; the portal renders it
- * only while motion is on.
+ * The decorative layer behind the sign-in (MR2-07, MR2-08): the drifting
+ * aurora, the grain, the cursor glow and the living electric constellation
+ * with its lightning and sparks. Hidden from assistive technology and the
+ * pointer; rendered only while motion is on. The internal pages do not load
+ * it: it cost frames behind dense tables. The reduced "workspace" scene stays
+ * so that the PM can bring it back by rendering it in the portal layout.
  */
 export function Atmosphere({
   scene = "workspace",

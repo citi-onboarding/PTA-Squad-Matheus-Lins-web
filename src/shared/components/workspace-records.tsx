@@ -295,8 +295,9 @@ export function DataTable<T>({
                 </th>
               ))}
               {rowAction && (
-                <th scope="col" className="sr-only">
-                  Ações
+                // A real cell, so the header band and its rule reach the edge.
+                <th scope="col" className={recordStyles.headerCell}>
+                  <span className="sr-only">Ações</span>
                 </th>
               )}
             </tr>

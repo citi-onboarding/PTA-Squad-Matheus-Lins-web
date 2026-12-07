@@ -369,18 +369,23 @@ describe(
       expect(toggle).toHaveAttribute("aria-checked", "true");
       expect(document.documentElement).not.toHaveClass("rm");
       expect(localStorage.getItem("distrilux.motion")).toBe("on");
-      await waitFor(() =>
-        expect(document.querySelector("[data-atmosphere]")).not.toBeNull(),
-      );
     });
 
-    it("removes the atmosphere when the switch turns motion off", async () => {
+    it("keeps the atmosphere out of the internal pages with motion on", async () => {
+      systemReducedMotion(false);
+      renderPortal();
+
+      await screen.findByRole("button", { name: /Menu da conta/ });
+      expect(document.documentElement).not.toHaveClass("rm");
+      // Long enough for a lazy module to load and render, were there one.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(document.querySelector("[data-atmosphere]")).toBeNull();
+    });
+
+    it("stores the choice when the switch turns motion off", async () => {
       systemReducedMotion(false);
       const { user } = renderPortal();
 
-      await waitFor(() =>
-        expect(document.querySelector("[data-atmosphere]")).not.toBeNull(),
-      );
       await user.click(
         await screen.findByRole("button", { name: /Menu da conta/ }),
       );
