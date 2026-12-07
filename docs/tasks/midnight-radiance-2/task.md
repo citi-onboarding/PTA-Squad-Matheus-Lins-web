@@ -18,7 +18,8 @@ use the v2 look through shared tokens and components, and work at 390, 768 and
 1280 px, so that DistriLux sees the new standard on every screen at the
 homologation on 2026-12-10. The web work ships in one pull request (user, 2026-12-06):
 the base (tokens, font, shared components, shell, atmosphere) and the migration
-of the existing screens, paired with one mobile pull request for the tokens.
+of the existing screens. The mobile token pull request (#7) merges first,
+because the portal pins its commit.
 
 ## Scope
 
@@ -52,7 +53,7 @@ of the existing screens, paired with one mobile pull request for the tokens.
 
 - Changing copy, business rules, routes or API calls: presentation only.
 - The manager app (task #27).
-- New screens of this sprint (#20, #23, #26): they use the PR 1 components in
+- New screens of this sprint (#20, #23, #26): they use the shared v2 components in
   their own tasks.
 - Prototype-only items: "Central de telas", "Ver como", US/RN annotations,
   the command palette (not listed in the task), the circuit-board ambient.
@@ -137,4 +138,4 @@ of the existing screens, paired with one mobile pull request for the tokens.
 - [ ] Not blocking: Sofia (DistriLux) has not seen v2; record her review in
       `DESIGN.md` when it happens.
 
-None blocking: implementation of PR 1 may start through `/openspec-propose`.
+None blocking: implementation may start through `/openspec-propose`.

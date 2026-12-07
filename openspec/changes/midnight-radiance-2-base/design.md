@@ -56,7 +56,7 @@ The mobile `tokens.json` gains:
   resolve).
 
 The `-v2` suffix marks a v2 value whose v1 key already exists with another
-value (the task rule "valor diferente vira chave nova"). Once #27 and PR 2 move
+value (the task rule "valor diferente vira chave nova"). Once #27 and this change move
 both clients, a later change can retire the v1 keys.
 
 Alternative rejected: changing the v1 keys (`control` 8 → 14 px). It is shorter,
