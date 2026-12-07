@@ -3,22 +3,40 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 /** Where the Movimento switch keeps its choice: "on" or "off" (MR2-06). */
 export const MOTION_STORAGE_KEY = "distrilux.motion";
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
 const listeners = new Set<() => void>();
 
+/** The system preference; browsers without `matchMedia` allow motion. */
+function systemReduced() {
+  return typeof window.matchMedia === "function"
+    ? window.matchMedia(REDUCED_MOTION).matches
+    : false;
+}
+
 /**
- * Motion is on unless the switch turned it off: the system reduced-motion
- * preference does not turn it off (MR2-06).
+ * The switch's stored choice wins; without one, motion follows the system
+ * reduced-motion preference (MR2-06, DESIGN.md "Motion control").
  */
 function readMotion() {
-  return localStorage.getItem(MOTION_STORAGE_KEY) !== "off";
+  const stored = localStorage.getItem(MOTION_STORAGE_KEY);
+  if (stored === "on") return true;
+  if (stored === "off") return false;
+  return !systemReduced();
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   window.addEventListener("storage", listener);
+  const query =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia(REDUCED_MOTION)
+      : undefined;
+  query?.addEventListener("change", listener);
   return () => {
     listeners.delete(listener);
     window.removeEventListener("storage", listener);
+    query?.removeEventListener("change", listener);
   };
 }
 

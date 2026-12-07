@@ -143,6 +143,69 @@ export function Input({
   );
 }
 
+export type SelectOption = { value: string; label: string };
+
+/**
+ * Multi-line text field with the Input contract (DESIGN.md): persistent visible
+ * label, hint, a character counter against `limit` that explains the limit
+ * instead of cutting the text, and an error tied to the field.
+ */
+export function Textarea({
+  label,
+  value,
+  onChange,
+  hint,
+  error,
+  limit,
+  rows = 4,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  hint?: string;
+  error?: string;
+  /** Shows "N/limit"; the field still accepts more so the error can explain it. */
+  limit?: number;
+  rows?: number;
+}) {
+  const id = useId();
+  return (
+    <div className="grid gap-2">
+      <label htmlFor={id} className="text-text-secondary text-sm font-semibold">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        value={value}
+        rows={rows}
+        onChange={(event) => onChange(event.target.value)}
+        className="rounded-control-v2 border-control-border bg-canvas/65 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 resize-y border px-3 py-2 transition-[border-color,box-shadow] focus:ring-4"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={
+          [
+            hint && id + "-hint",
+            limit !== undefined && id + "-count",
+            error && id + "-error",
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
+      />
+      {(hint || limit !== undefined) && (
+        <div className="text-text-secondary flex flex-wrap justify-between gap-x-3 text-sm">
+          {hint && <p id={id + "-hint"}>{hint}</p>}
+          {limit !== undefined && (
+            <p id={id + "-count"} className="ms-auto tabular-nums">
+              {value.length}/{limit}
+            </p>
+          )}
+        </div>
+      )}
+      {error && <Alert>{<span id={id + "-error"}>{error}</span>}</Alert>}
+    </div>
+  );
+}
+
 /**
  * Native select with the Input contract (DESIGN.md): persistent visible label,
  * control border, 44 px target, and yellow focus.
@@ -155,7 +218,7 @@ export function Select({
 }: {
   label: string;
   value: string;
-  options: readonly { value: string; label: string }[];
+  options: readonly SelectOption[];
   onChange: (value: string) => void;
 }) {
   const id = useId();
@@ -258,10 +321,15 @@ export function Toast({
   );
 }
 
-export function LoadingIndicator() {
+export function LoadingIndicator({
+  label = "Carregando…",
+}: {
+  /** What is loading, e.g. "Carregando contratos…". */
+  label?: string;
+}) {
   return (
     <p role="status" className="text-text-secondary">
-      Carregando…
+      {label}
     </p>
   );
 }

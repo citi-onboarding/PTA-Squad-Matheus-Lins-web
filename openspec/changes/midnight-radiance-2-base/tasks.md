@@ -37,10 +37,8 @@
 - [x] 4c.2 Green: build the charged sign-in with the atmosphere at login strength
 - [x] 4c.2a Red: living atmosphere (drift, cursor glow, pointer field, lightning, click strike, ambient sparks) and sign-in entrances and hero parallax
 - [x] 4c.2b Green: implement them, with the workspace at reduced strength
-- [x] 4c.2c Red and Green: motion on by default whatever the system asks; only the "Movimento" switch turns it off (MR2-06)
-- [x] 4c.2d Red and Green: presentation accounts below the sign-in card from `VITE_DEMO_ACCOUNTS` (MR2-10)
-- [x] 4c.2e Red and Green: one-click presentation sign-in in the local development server only, from `VITE_DEMO_PASSWORD` (MR2-10)
-- [x] 4c.2f Remove the one-click sign-in: no credential in a `VITE_*` value (`AGENTS.md`); a test fails if any module reads one
+- [x] 4c.2c Red and Green: motion follows the system by default; the "Movimento" switch overrides it (MR2-06, review 2026-12-06)
+- [x] 4c.2d Remove the presentation account list (out of scope, review 2026-12-06)
 - [x] 4c.3 Red and Green: the delivery-truck transition
 - [x] 4c.4 Refactor and rerun `pnpm test`, `pnpm typecheck` and `pnpm lint`
 
@@ -49,6 +47,10 @@
 - [x] 4d.1 Red: a check that no screen keeps a v1-only class, and the e2e sweep of every screen at 390, 768 and 1280 px
 - [x] 4d.2 Green: migrate customer search, customer record, new order, my orders, order detail, not found, route error, under construction and `/design-system`, one commit per screen
 - [x] 4d.3 Refactor and rerun the tests
+- [x] 4d.4 Merge `main` and migrate the screens it brought: contracts (F21) and customers at risk (F27), the shared textarea, and the record styles shared with `DataTable`
+- [x] 4d.5 Headings in the display face through `--font-heading`; financial values in Inter 800; mobile action bar in `glass-strong`
+- [ ] 4d.6 Frame-rate trace on the sign-in and a dense table on a mid-range laptop, motion on (`DESIGN.md` "Verification"); reduce the atmosphere if it misses 60 fps
+- [ ] 4d.7 Screenshots of every screen (contracts and customers at risk included) at 390, 768 and 1280 px, motion on and off
 
 ## 5. Consolidation
 

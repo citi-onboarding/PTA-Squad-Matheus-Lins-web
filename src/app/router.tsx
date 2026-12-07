@@ -7,11 +7,13 @@ import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect"
 import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
+import { ContractsRoute } from "./routes/contract-routes";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
 import {
   CustomerRecordRoute,
   CustomerSearchRoute,
 } from "./routes/customer-routes";
+import { ChurnRisksRoute } from "./routes/churn-risk-routes";
 import { DesignSystemPage } from "./routes/design-system-page";
 import { NewOrderRoute, OrderRoute } from "./routes/order-routes";
 import {
@@ -114,8 +116,23 @@ export const routes: RouteObject[] = [
           </RequireRole>
         ),
       },
+      {
+        path: "clientes-em-risco",
+        element: (
+          <RequireRole page="churn-risks">
+            <ChurnRisksRoute />
+          </RequireRole>
+        ),
+      },
       rolePage("painel", "dashboard", "Painel"),
-      rolePage("contratos", "contracts", "Contratos"),
+      {
+        path: "contratos",
+        element: (
+          <RequireRole page="contracts">
+            <ContractsRoute />
+          </RequireRole>
+        ),
+      },
       rolePage("admin", "admin", "Administração"),
     ],
   },

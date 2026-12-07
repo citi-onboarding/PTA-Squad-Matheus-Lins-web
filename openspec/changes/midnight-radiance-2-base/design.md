@@ -129,21 +129,17 @@ pages on a phone).
 ### D6. Motion preference
 
 `src/shared/lib/motion-preference.ts` reads `localStorage["distrilux.motion"]`:
-motion is on unless the value is `"off"`. A hook exposes
+`"on"` or `"off"` wins; without it, motion follows the system. A hook exposes
 `{ motion, setMotion }` and toggles `html.rm`. The switch is a button with
 `role="switch"` and `aria-checked`, labelled "Movimento", in the account menu.
 `globals.css` shortens every animation under `html.rm`. `localStorage` holds
 no personal data.
 
-Decision (user, 2026-12-06): the system "reduce motion" setting no longer turns
-motion off; only the switch does. The portal is presented on machines with
-Windows animation effects disabled, and the first version showed no motion
-there. Trade-off: WCAG 2.3.3 (AAA) is not met by default; 2.2.2 (AA) still is,
-because the switch stops every animation. Reported in the pull request.
-
-Alternative rejected: following the system by default (the first version). It
-is the more accessible default, but it hid the v2 motion in the client
-presentation.
+Decision (PM, 2026-12-06, task #31): without a stored choice, motion follows
+the system `prefers-reduced-motion`; the switch overrides it in both
+directions. The hook also listens to the media query, so a system change
+applies at once. An "always on" default was built first and reverted in the
+review: it is `DESIGN.md`'s prototype behaviour, not the product default.
 
 ### D7. Atmosphere module
 
@@ -164,7 +160,7 @@ board is out.
 60 000 px² so the constellation stays behind the data. Reported in the pull
 request.
 
-### D7b. Sign-in, truck and presentation accounts
+### D7b. Sign-in and truck
 
 - The sign-in is a static glass card, first in reading order, and a hero column
   from 900 px (`sign-in-hero.tsx`: entrances, typewriter, pointer parallax).
@@ -173,21 +169,16 @@ request.
   already rendered page, then clears the state and focuses the page `h1`. A
   reload or a direct link never replays it. The old screen is a curtain with the
   sign-in backdrop clipped behind the truck, not a snapshot of the real page.
-- Presentation accounts (MR2-10): `VITE_DEMO_ACCOUNTS` (`name|email|ROLE;…`)
-  lists accounts below the card; unset, nothing renders. Choosing one fills the
-  e-mail and focuses the password. It lives in the git-ignored `.env.local`; a
-  local build made with it set embeds the names and e-mails.
-- A one-click sign-in from a `VITE_DEMO_PASSWORD`, read only by the development
-  server, was built and then removed (user, 2026-12-06): `AGENTS.md` forbids
-  any credential in a `VITE_*` value. `tests/architecture/demo-password.test.ts`
-  now fails if any module reads one.
+- The presentation account list below the card (a prototype aid, like "Ver
+  como") was built and then removed in the review (PM, 2026-12-06): it is out
+  of the task's scope, and a build with it set would embed seller names and
+  e-mails in the bundle.
 
 ### D8. ADR 0004
 
 A new ADR records: the v2 token groups and naming rule (D1, D2), the font and
 its OFL check (D3), and the atmosphere as a web-only, lazy, removable module
-(D7), plus the motion default (D6) and the rule of no credential in the
-configuration (D7b). ADR 0003 stays as the visual decision.
+(D7), plus the motion default (D6). ADR 0003 stays as the visual decision.
 
 ### D9. Tests
 

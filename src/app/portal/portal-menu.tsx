@@ -3,6 +3,7 @@ import {
   FileText,
   LayoutDashboard,
   Settings,
+  TriangleAlert,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -36,6 +37,12 @@ const items: {
     label: "Meus pedidos",
     page: "orders",
     icon: ClipboardList,
+  },
+  {
+    path: "/clientes-em-risco",
+    label: "Clientes em risco",
+    page: "churn-risks",
+    icon: TriangleAlert,
   },
   { path: "/contratos", label: "Contratos", page: "contracts", icon: FileText },
   { path: "/admin", label: "Administração", page: "admin", icon: Settings },

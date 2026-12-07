@@ -32,9 +32,10 @@ migrated, without changing rules, routes, API calls or workspace copy.
 - **Shell.** A floating glass sidebar from 768 px (200 px wide up to 1000 px,
   256 px above), the "Menu" drop-down below 768 px, the status strip, and the
   account menu with the "Movimento" switch.
-- **Motion.** `motion-preference.ts` keeps motion on unless
-  `localStorage["distrilux.motion"]` is `"off"`; the switch sets it and toggles
-  `html.rm`, which shortens every animation.
+- **Motion.** `motion-preference.ts` follows the system
+  `prefers-reduced-motion` until the switch stores `"on"` or `"off"` in
+  `localStorage["distrilux.motion"]`; the result toggles `html.rm`, which
+  shortens every animation.
 - **Atmosphere.** `src/app/portal/atmosphere/` is lazy-loaded only with motion
   on: aurora, grain, cursor glow, and a canvas constellation with a pointer
   field, lightning, click strikes on empty background, and ambient sparks. The
@@ -42,13 +43,15 @@ migrated, without changing rules, routes, API calls or workspace copy.
 - **Sign-in.** A static glass card first in reading order, a hero column from
   900 px (entrances, typewriter, parallax), a shake on a failed attempt, and
   the delivery-truck transition after a real sign-in.
-- **Presentation accounts.** `VITE_DEMO_ACCOUNTS` lists accounts below the
-  card. The portal reads no password from its configuration;
-  `tests/architecture/demo-password.test.ts` fails if a module does.
 - **Screens.** Customer search, customer record, new order, my orders, order
-  detail, not found, route error, under construction and `/design-system` use
-  v2 classes only. `tests/architecture/no-v1-classes.test.ts` derives the
+  detail, not found, route error, under construction, `/design-system`, and
+  the screens merged from `main` (contracts of F21, customers at risk of F27)
+  use v2 classes only. Contracts keeps its own table and cards, styled through
+  the shared `recordStyles`. `tests/architecture/no-v1-classes.test.ts` derives the
   replaced v1 classes from the `-v2` tokens and fails on any left.
+- **Typography.** `--font-heading` now starts with Bricolage Grotesque, so
+  every page `h1` and section title uses the display face; credit values use
+  Inter 800 (`DESIGN.md` "Typography").
 - **Brand halo.** The `brand-pulse` halo is blurred as it fades. The reference
   values drew a hard brown ring around the yellow tile over the violet glass.
 
@@ -56,8 +59,9 @@ migrated, without changing rules, routes, API calls or workspace copy.
 
 - Every screen shows the v2 look at 390, 768 and 1280 px without horizontal
   scrolling and without axe violations (WCAG 2.1 A and AA).
-- Motion is on by default, whatever the operating system asks. The "Movimento"
-  switch in the account menu turns it off and the choice survives a reload.
+- Motion follows the system's reduced-motion preference. The "Movimento"
+  switch in the account menu overrides it either way and the choice survives a
+  reload.
 - With motion off there is no atmosphere, no truck, no typewriter and no card
   entrance; the content and its order are the same.
 - The atmosphere sits behind the content, is hidden from assistive technology,
@@ -70,12 +74,8 @@ migrated, without changing rules, routes, API calls or workspace copy.
 - Below 768 px the navigation and "Sair" open from the "Menu" button. Between
   768 and 1000 px the sidebar shows the brand tile and "DistriLux" without
   "Portal".
-- With `VITE_DEMO_ACCOUNTS` set, the sign-in lists each account with its role
-  in Portuguese; choosing one fills the e-mail and focuses the password. The
-  presenter types the password. Without the configuration the list does not
-  render.
-- Customer record orders render as cards up to 1024 px, because the table no
-  longer fits beside the sidebar at 768 px.
+- Customer record orders and the contracts list render as cards up to
+  1024 px, because their tables no longer fit beside the sidebar at 768 px.
 
 ## Impact
 
@@ -84,22 +84,21 @@ migrated, without changing rules, routes, API calls or workspace copy.
   rendering as before. The web pins that commit with `--sync`.
 - **Dependencies.** One new package, the display font, which needs the ADR
   0001 approval requested in the pull request. No blur or animation library.
-- **Accessibility.** WCAG 2.3.3 (AAA) is not met by default, because the
-  system "reduce motion" setting is no longer followed. WCAG 2.2.2 (AA) is met:
-  the switch stops every animation. This was the user's decision of 2026-12-06
-  for presentations on machines with animation effects disabled.
-- **Environment.** One optional variable, `VITE_DEMO_ACCOUNTS`, documented in
-  `.env.example` and meant for the git-ignored `.env.local` only. A build made
-  with it set embeds those names and e-mails. No credential is read from any
-  `VITE_*` value: a one-click sign-in from a local password was built and
-  removed before the pull request, because `AGENTS.md` forbids it.
+- **Accessibility.** The system reduced-motion preference is honoured from the
+  first screen; on a presentation machine with animation effects off, the
+  presenter turns motion on with the switch.
+- **Environment.** No new variable. A presentation account list on the sign-in
+  was built and removed in the review: it was a prototype aid out of scope, and
+  a build with it set would embed seller names and e-mails.
 - **API, routes, rules.** No impact. No request, route or business rule changed.
 - **Existing tests.** Five e2e tests that verified the v1 layout (header at
   every width, static sidebar position, account button label) were updated to
-  the v2 layout.
-- **Out of the task's scope, kept on the user's request.** Lightning strikes on
-  click, the presentation accounts and the motion default. Each is reported in
-  the pull request for the manager to accept or drop.
+  the v2 layout. After the merge with `main`, the contracts tests expect the
+  table from 1024 px instead of 768 px, the e2e customer fixture gained
+  `churnRisk: null`, and the menu link "Clientes" is matched exactly because
+  "Clientes em risco" now sits beside it.
+- **Beyond the task text.** Lightning strikes on a click on empty background
+  are kept: they are part of `DESIGN.md` §6 and cost nothing while idle.
 - **Differences from `DESIGN.md` reported in the pull request.** The workspace
   uses one particle per 60 000 px² (the document says 38 000); the brand halo
   is blurred; `AWAITING_FINANCE` still shows its raw value, because changing it
@@ -121,6 +120,12 @@ All ran on 2026-12-06, on Windows with Node 26
 | `pnpm test:e2e`                                                                          | `83 passed (1.7m)`, rerun after the last code change                                                                                                              |
 | Browser check against the local API (script, keyboard only, 390/768/1280, motion on/off) | Every screen: horizontal overflow 0, axe violations 0, console errors 0; truck gone in 2.5 s, focus on `h1`                                                       |
 
+Rerun after the merge with `main` and the review fixes (2026-12-06):
+`pnpm format:check` clean; `pnpm verify` exit 0 with `Test Files 58 passed
+(58)`, `Tests 611 passed (611)` and `Totals: 13 passed, 0 failed (13 items)`;
+`pnpm test:coverage` statements 94.83 %, branches 92.31 %, functions 97.21 %,
+lines 95.8 %; `pnpm build` exit 0; `pnpm test:e2e` `94 passed (2.5m)`.
+
 The tokens are pinned to mobile commit `6b9b327`
 (`feat/f04-midnight-radiance-2-tokens`). The e2e and the browser check ran
 before the pin, which changed only `tokens.provenance.json`: the generated
@@ -137,13 +142,16 @@ because it holds ERP data. Screenshots in
 fictional data.
 
 Not tested: Safari and Firefox, a real phone, a screen reader, frame rate on a
-low-end laptop, and `backdrop-filter` unsupported.
+mid-range laptop, and `backdrop-filter` unsupported. A rough headless check in
+the review, on a loaded machine, dropped from 60 fps with motion off to about
+20–30 fps with motion on, on the sign-in and on a 40-row "Meus pedidos": the
+frame-rate trace that `DESIGN.md` asks for is still owed.
 
 ## Related artifacts
 
 - Proposal: `openspec/changes/midnight-radiance-2-base/proposal.md`
 - Specification: `openspec/changes/midnight-radiance-2-base/specs/commercial-workspace/spec.md`
-  (MR2-01 to MR2-10)
+  (MR2-01 to MR2-09)
 - Design: `openspec/changes/midnight-radiance-2-base/design.md`
 - Tasks: `openspec/changes/midnight-radiance-2-base/tasks.md`
 - Task: `docs/tasks/midnight-radiance-2/task.md`
@@ -151,19 +159,13 @@ low-end laptop, and `backdrop-filter` unsupported.
   [0002](../adr/0002-spacing-tokens-outside-tailwind-theme.md),
   [0003](../adr/0003-midnight-radiance-2.md),
   [0004](../adr/0004-midnight-radiance-2-in-the-portal.md), created by this
-  change: it sets a durable token naming rule, adds a dependency, and takes an
-  accessibility trade-off
+  change: it sets a durable token naming rule, adds a dependency, and fixes the
+  motion default
 
 ## Usage
 
-To present the portal locally, create `.env.local` (never committed):
-
-```dotenv
-VITE_DEMO_ACCOUNTS=Name|email@example.test|SELLER;Other Name|other@example.test|MANAGER
-```
-
-Run `pnpm dev`, choose an account on the sign-in and type its password. To turn motion off, open
-the account menu and use the "Movimento" switch.
+Motion follows the system setting. To turn it on or off regardless, open the
+account menu and use the "Movimento" switch.
 
 New screens use the shared components and the token utilities; a v2 value that
 replaced a v1 one carries the `-v2` suffix.
@@ -172,8 +174,6 @@ replaced a v1 one carries the `-v2` suffix.
 
 - jsdom has no `AnimationEvent`; `src/shared/testing/animation-event.ts` adds
   one for the tests.
-- The e2e preview build reads `.env.local`. Capture screenshots with
-  `VITE_DEMO_ACCOUNTS=""` so no local account name reaches an image.
 - The truck's "old screen" is a curtain with the sign-in backdrop, not a
   snapshot of the page.
 - `e2e/*.spec.ts` repeat the API simulation helpers in each file; sharing them

@@ -25,9 +25,9 @@ in the portal, and it had to settle four things that outlive it:
 - v2 has an ambient atmosphere (aurora, grain, a canvas constellation with
   lightning). It is decoration, it costs frames, and the manager app has no
   equivalent.
-- v2 animates by default. The portal is presented to the client on machines
-  where Windows "Animation effects" is off, which sets
-  `prefers-reduced-motion: reduce`.
+- v2 animates by default, and `DESIGN.md` left the product default open:
+  follow the system `prefers-reduced-motion` (recommended) or always animate,
+  as the prototype does for presentations.
 
 ## Decision
 
@@ -49,13 +49,10 @@ in the portal, and it had to settle four things that outlive it:
   capturing input and never carrying information. Its budget is fixed: at most
   44 particles, a device pixel ratio of at most 2, no drawing while the page is
   hidden. Removing the module removes one lazy import and nothing else.
-- **Motion default.** Motion is on by default, whatever the operating system
-  asks. The "Movimento" switch in the account menu is the only way to turn it
-  off; it persists in `localStorage` and sets `html.rm`, which stops every
-  animation and unloads the atmosphere.
-- **No credential in configuration.** The presentation accounts
-  (`VITE_DEMO_ACCOUNTS`) carry names, e-mails and roles only. The portal never
-  reads a password from a `VITE_*` value; a test fails if a module does.
+- **Motion default.** Motion follows the system `prefers-reduced-motion`
+  (PM decision in task #31). The "Movimento" switch in the account menu
+  overrides it in both directions; the choice persists in `localStorage` and
+  sets `html.rm`, which stops every animation and unloads the atmosphere.
 
 ## Consequences
 
@@ -67,16 +64,15 @@ in the portal, and it had to settle four things that outlive it:
 - The font has a version and a licence in the lockfile, and the portal still
   reads correctly without it.
 - The atmosphere can be dropped or throttled without touching any screen.
-- The client sees the v2 motion in a presentation on any machine.
+- People who asked their system for reduced motion get it from the first
+  screen, the sign-in included (WCAG 2.3.3).
 
 ### Negative
 
 - The token file carries two generations of keys until #27 migrates the
   manager app; a later change must retire the v1 keys and the `-v2` suffix.
-- WCAG 2.3.3 (Animation from Interactions, level AAA) is not met by default,
-  because the system "reduce motion" setting is not followed. WCAG 2.2.2 (level
-  AA) is met through the switch. A person who needs reduced motion must find
-  the switch on first use, and the sign-in animates before they can reach it.
+- On a presentation machine with Windows "Animation effects" off, the portal
+  starts without motion; the presenter turns it on once with the switch.
 - One more font file is downloaded on first load.
 - The canvas atmosphere costs frames on low-end laptops; it was not measured
   on one.
@@ -93,19 +89,12 @@ outside its task, in a pull request its owner does not review.
 The same bytes, but no version or licence metadata in the lockfile for the ADR
 0001 audit.
 
-### Follow the system "reduce motion" setting by default
+### Motion always on, with the switch as the only way off
 
-This was the first implementation and it is the more accessible default. It
-was replaced on the user's decision of 2026-12-06, because it hid the v2 motion
-on the machines used to present the portal. Returning to it is a one-line
-change in `src/shared/lib/motion-preference.ts` and is the first option if the
-manager or the client rejects the trade-off.
-
-### One-click presentation sign-in from a local password
-
-Built with a `VITE_DEMO_PASSWORD` read only by the development server, then
-removed: `AGENTS.md` forbids any credential in a `VITE_*` value, with no
-exception for local use.
+The prototype's behaviour, built first so the motion shows on presentation
+machines with animation effects off. Rejected in the review (PM, 2026-12-06):
+it ignores an accessibility preference the person already set, and the
+presenter can turn motion on with the switch instead.
 
 ## References
 

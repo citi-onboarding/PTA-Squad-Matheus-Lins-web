@@ -1,11 +1,6 @@
 import { SignInPage } from "@/features/auth/components/sign-in-page";
-import { parseDemoAccounts } from "@/features/auth/lib/demo-accounts";
-import { env } from "@/shared/lib/env/env";
 
 import { LazyAtmosphere } from "../portal/atmosphere/lazy-atmosphere";
-
-/** Read once: the presentation accounts come from local configuration. */
-const DEMO_ACCOUNTS = parseDemoAccounts(env.VITE_DEMO_ACCOUNTS);
 
 /**
  * The sign-in route (US-001, MR2-08): the charged sign-in page over the
@@ -16,7 +11,7 @@ export function SignInRoute() {
   return (
     <div className="relative isolate">
       <LazyAtmosphere scene="login" />
-      <SignInPage demoAccounts={DEMO_ACCOUNTS} />
+      <SignInPage />
     </div>
   );
 }

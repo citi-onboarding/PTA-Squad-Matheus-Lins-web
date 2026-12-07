@@ -82,6 +82,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
       daysOverdue: 10,
     },
   ],
+  churnRisk: null,
   ...overrides,
 });
 
@@ -1070,8 +1071,11 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
   it.each([
     // F09 / US-009 adds Meus pedidos for sellers and managers.
     ["seller", ["Clientes", "Meus pedidos"]],
-    ["manager", ["Painel", "Clientes", "Meus pedidos", "Contratos"]],
-    ["finance", ["Painel", "Clientes"]],
+    [
+      "manager",
+      ["Painel", "Clientes", "Meus pedidos", "Clientes em risco", "Contratos"],
+    ],
+    ["finance", ["Painel", "Clientes", "Clientes em risco"]],
     ["admin", ["Administração"]],
   ] as const)(
     "shows only the %s's menu items and Sair",

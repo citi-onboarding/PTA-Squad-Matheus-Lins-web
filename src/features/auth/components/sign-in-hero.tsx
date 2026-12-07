@@ -115,7 +115,7 @@ function HeroStat({
   children: React.ReactNode;
 }) {
   return (
-    <li className="rounded-pill border-hairline bg-canvas-secondary/55 text-text-secondary inline-flex items-center gap-2 border px-3.5 py-2 text-[0.8rem] backdrop-blur-md">
+    <li className="rounded-pill border-hairline bg-canvas-secondary/55 text-text-secondary backdrop-blur-glass inline-flex items-center gap-2 border px-3.5 py-2 text-[0.8rem]">
       <Icon aria-hidden="true" className="text-primary size-4" />
       <span>{children}</span>
     </li>

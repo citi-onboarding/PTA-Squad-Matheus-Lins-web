@@ -336,24 +336,19 @@ describe(
   "MR2-06 / MR2-07 Movimento switch and atmosphere",
   { timeout: 15_000 },
   () => {
-    it("starts on with the atmosphere even under system reduced motion", async () => {
+    it("starts off without the atmosphere under system reduced motion", async () => {
       systemReducedMotion(true);
       const { user } = renderPortal();
 
-      const layer = await waitFor(() => {
-        const found = document.querySelector("[data-atmosphere]");
-        expect(found).not.toBeNull();
-        return found;
-      });
-      expect(layer).toHaveAttribute("aria-hidden", "true");
-      expect(document.documentElement).not.toHaveClass("rm");
       await user.click(
         await screen.findByRole("button", { name: /Menu da conta/ }),
       );
       expect(screen.getByRole("switch", { name: "Movimento" })).toHaveAttribute(
         "aria-checked",
-        "true",
+        "false",
       );
+      expect(document.documentElement).toHaveClass("rm");
+      expect(document.querySelector("[data-atmosphere]")).toBeNull();
     });
 
     it("turns motion back on from the switch after it was turned off", async () => {

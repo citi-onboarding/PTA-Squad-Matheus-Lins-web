@@ -3,7 +3,10 @@
 
 @theme {
   --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-heading: "Manrope Variable", system-ui, sans-serif;
+  /* h1, section titles and the brand use the display face (DESIGN.md v2
+     "Typography"); Manrope stays as the first fallback. */
+  --font-heading:
+    "Bricolage Grotesque Variable", "Manrope Variable", system-ui, sans-serif;
   --font-display:
     "Bricolage Grotesque Variable", "Manrope Variable", system-ui, sans-serif;
   --color-background: var(--color-canvas);
@@ -155,7 +158,8 @@ body {
   outline-offset: 2px;
 }
 
-/* Only the Movimento switch turns motion off, not the system (MR2-06). */
+/* Motion off (MR2-06): the system reduced-motion preference by default, or
+   the Movimento switch. The hook mirrors the choice in `html.rm`. */
 html.rm *,
 html.rm *::before,
 html.rm *::after {

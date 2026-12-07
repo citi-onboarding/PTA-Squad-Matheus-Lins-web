@@ -38,14 +38,14 @@ afterEach(() => {
 });
 
 describe("MR2-06 motion preference and the Movimento switch", () => {
-  it("is on by default even when the system asks for reduced motion, without html.rm", async () => {
+  it("is off by default when the system asks for reduced motion, with html.rm", async () => {
     systemReducedMotion(true);
     const { useMotionPreference } = await load();
 
     const { result } = renderHook(() => useMotionPreference());
 
-    expect(result.current.motion).toBe(true);
-    expect(document.documentElement).not.toHaveClass("rm");
+    expect(result.current.motion).toBe(false);
+    expect(document.documentElement).toHaveClass("rm");
   });
 
   it("is on by default when the system does not ask for reduced motion", async () => {
@@ -56,6 +56,18 @@ describe("MR2-06 motion preference and the Movimento switch", () => {
 
     expect(result.current.motion).toBe(true);
     expect(document.documentElement).not.toHaveClass("rm");
+  });
+
+  it("lets the switch turn motion on over the system's reduced motion", async () => {
+    systemReducedMotion(true);
+    const { useMotionPreference, MOTION_STORAGE_KEY } = await load();
+    const { result } = renderHook(() => useMotionPreference());
+
+    act(() => result.current.setMotion(true));
+
+    expect(result.current.motion).toBe(true);
+    expect(document.documentElement).not.toHaveClass("rm");
+    expect(localStorage.getItem(MOTION_STORAGE_KEY)).toBe("on");
   });
 
   it("remembers the switch's choice after a reload", async () => {
@@ -76,8 +88,8 @@ describe("MR2-06 motion preference and the Movimento switch", () => {
     expect(second.result.current.motion).toBe(true);
   });
 
-  it("turns motion off only through the switch", async () => {
-    systemReducedMotion(true);
+  it("turns motion off through the switch when the system allows motion", async () => {
+    systemReducedMotion(false);
     const { useMotionPreference, MOTION_STORAGE_KEY } = await load();
     const { result } = renderHook(() => useMotionPreference());
 

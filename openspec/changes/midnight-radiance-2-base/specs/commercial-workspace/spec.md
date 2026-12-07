@@ -106,17 +106,20 @@ The shell SHALL fit 390, 768 and 1280 px without horizontal page scrolling. Belo
 
 ### Requirement: MR2-06 Motion preference and the "Movimento" switch
 
-Motion SHALL be on by default, also when the operating system asks for reduced motion (for example, Windows with "Animation effects" turned off): the portal is presented to the client with its animations, and honouring that system preference is WCAG 2.3.3, a level AAA criterion outside the project's AA target. A "Movimento" switch SHALL be the only way to turn motion off; it SHALL be remembered on the device and SHALL expose its state to assistive technology. With motion off there SHALL be no entrance animation, no transition and no atmosphere, and the same information SHALL be shown (`DESIGN.md` v2, Motion control and reduced motion).
+Motion SHALL follow the operating system's reduced-motion preference by default (`prefers-reduced-motion`), as `DESIGN.md` recommends and the task decided. A "Movimento" switch SHALL override the system in both directions; it SHALL be remembered on the device and SHALL expose its state to assistive technology. With motion off there SHALL be no entrance animation, no transition and no atmosphere, and the same information SHALL be shown (`DESIGN.md` v2, Motion control and reduced motion).
 
-#### Scenario: Motion is on by default, whatever the system asks
+#### Scenario: Motion follows the system by default
 
 - **WHEN** the system asks for reduced motion and the user never used the switch
-- **THEN** motion is on, the switch shows it as on, and the sign-in and internal pages animate
+- **THEN** motion is off, the switch shows it as off, and no page animates or shows the atmosphere
+
+- **WHEN** the system does not ask for reduced motion and the user never used the switch
+- **THEN** motion is on and the sign-in and internal pages animate
 
 #### Scenario: The switch overrides the system and is remembered
 
 - **WHEN** the user turns the switch on or off and later reloads the portal
-- **THEN** motion stays as the user chose, and only the switch turns it off
+- **THEN** motion stays as the user chose, whatever the system asks
 
 #### Scenario: Same information with motion off
 
@@ -198,7 +201,7 @@ The sign-in screen SHALL follow the charged login of `DESIGN.md` §7 and the ref
 
 ### Requirement: MR2-09 Existing screens in v2
 
-Every existing screen (customer search, customer record, new order, my orders, order detail, not found, route error, under construction and `/design-system`, plus any screen merged before this change) SHALL render with the v2 classes through the shared components, keeping its copy, fields, actions, states, accessible names and routes, and SHALL fit 390, 768 and 1280 px without horizontal page scrolling.
+Every existing screen (customer search, customer record, new order, my orders, order detail, not found, route error, under construction and `/design-system`, plus the screens merged before this change: contracts of F21 and customers at risk of F27) SHALL render with the v2 classes through the shared components, keeping its copy, fields, actions, states, accessible names and routes, and SHALL fit 390, 768 and 1280 px without horizontal page scrolling.
 
 #### Scenario: Same content, v2 look
 
@@ -209,27 +212,3 @@ Every existing screen (customer search, customer record, new order, my orders, o
 
 - **WHEN** each existing screen opens at 390, 768 and 1280 px
 - **THEN** it has no horizontal page scrolling and no axe violations
-
-### Requirement: MR2-10 Presentation accounts on the sign-in
-
-When the build is configured with presentation accounts (`VITE_DEMO_ACCOUNTS`, entries `name|e-mail|role` separated by `;`, role one of `SELLER`, `MANAGER`, `FINANCE` or `ADMIN`), the sign-in SHALL show, below the card, a list naming each account with its role in Portuguese ("vendedor", "gerente", "financeiro", "administrador"), in the configured order. Activating an account SHALL fill the e-mail field with its e-mail and move focus to the password field. The portal SHALL never read, hold or show a password from its configuration: the presenter types it, because every `VITE_*` value is public. Signing in always goes through the API, which checks the credentials and the role (US-001, RN-08). Without the configuration, or with no valid entry, the list SHALL not render; malformed entries SHALL be skipped. The accounts SHALL come from local, uncommitted configuration, never from the repository, because seller names come from ERP data.
-
-#### Scenario: Configured accounts are listed below the card
-
-- **WHEN** the sign-in opens with presentation accounts configured
-- **THEN** each account is shown as a button named with its name and its role in Portuguese, in the configured order, and malformed entries are skipped
-
-#### Scenario: Choosing an account fills only the e-mail
-
-- **WHEN** the user activates an account in the list
-- **THEN** the e-mail field holds that account's e-mail, the password field is empty and focused, and no request is sent until the user submits
-
-#### Scenario: No password in the portal configuration
-
-- **WHEN** the portal source is searched for a password read from its configuration
-- **THEN** no module reads one, in development or in a production build
-
-#### Scenario: No list without configuration
-
-- **WHEN** the sign-in opens without presentation accounts
-- **THEN** no account list is rendered

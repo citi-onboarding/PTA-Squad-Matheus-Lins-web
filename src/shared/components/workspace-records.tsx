@@ -5,14 +5,13 @@ import type { ReactNode } from "react";
 import { reais } from "@/shared/lib/brl";
 
 import { CreditProgress } from "./credit-progress";
+import { glass, recordStyles } from "./record-styles";
 import { Button, StatusBadge } from "./workspace-controls";
-
-/** The v2 glass surface (DESIGN.md "glass-card"): gradient fill and blur. */
-const glass = "bg-(image:--gradient-glass) backdrop-blur-glass";
 
 export type Row = { name: string; cents: number };
 export type Credit = { limitCents: number; usedCents: number; percent: number };
 export type Entry = { label: string; timestamp: string };
+
 export function Card({
   children,
   onActivate,
@@ -128,7 +127,7 @@ export function CreditLimitCard({ credit }: { credit: Credit }) {
           <dl className="mt-4 grid gap-2">
             <div>
               <dt className="text-text-secondary text-sm">Crédito utilizado</dt>
-              <dd className="font-heading text-page-title-mobile md:text-page-title font-bold tracking-tight wrap-anywhere tabular-nums">
+              <dd className="text-page-title-mobile md:text-page-title font-sans font-extrabold tracking-tight wrap-anywhere tabular-nums">
                 {reais(credit.usedCents)}
               </dd>
             </div>
@@ -219,7 +218,7 @@ function FixedActionBar({
     <section
       ref={bar}
       aria-label={label}
-      className="border-primary/30 bg-surface/95 fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
+      className="border-primary/30 bg-glass-strong backdrop-blur-chrome fixed inset-x-0 bottom-0 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
     >
       {children}
     </section>
@@ -247,11 +246,17 @@ const tableBreakpoints = {
     table: "hidden w-full lg:table",
     cards: "grid gap-3 lg:hidden",
   },
+  xl: {
+    frame: "hidden xl:block",
+    table: "hidden w-full xl:table",
+    cards: "grid gap-3 xl:hidden",
+  },
 };
 
 /**
- * Responsive table/list (DESIGN.md): a semantic table from 768 px, or from
- * 1024 px for tables too wide for a tablet, labelled cards below, keeping
+ * Responsive table/list (DESIGN.md): a semantic table from 768 px, from
+ * 1024 px for tables too wide for a tablet, or from 1280 px for tables too
+ * wide for 1024 px beside the portal menu; labelled cards below, keeping
  * every field and the row action.
  */
 export function DataTable<T>({
@@ -275,9 +280,7 @@ export function DataTable<T>({
     numeric ? "text-right tabular-nums" : "text-left";
   return (
     <>
-      <div
-        className={`rounded-table border-hairline bg-canvas-secondary/55 overflow-x-auto border ${breakpoint.frame}`}
-      >
+      <div className={`${recordStyles.frame} ${breakpoint.frame}`}>
         <table className={breakpoint.table}>
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -286,7 +289,7 @@ export function DataTable<T>({
                 <th
                   key={column.key}
                   scope="col"
-                  className={`text-text-secondary bg-surface/85 px-3 py-2.5 text-sm font-medium ${align(column.numeric)}`}
+                  className={`${recordStyles.headerCell} ${align(column.numeric)}`}
                 >
                   {column.header}
                 </th>
@@ -302,10 +305,7 @@ export function DataTable<T>({
             {rows.map((row) => (
               // A row action that is a link may cover the row (after:inset-0)
               // so the whole row opens the record (DESIGN.md).
-              <tr
-                key={rowKey(row)}
-                className="border-hairline hover:bg-primary/7 relative border-t transition-colors"
-              >
+              <tr key={rowKey(row)} className={recordStyles.row}>
                 {columns.map((column) => (
                   <td
                     key={column.key}
@@ -328,10 +328,7 @@ export function DataTable<T>({
       </div>
       <ul aria-label={caption} className={breakpoint.cards}>
         {rows.map((row) => (
-          <li
-            key={rowKey(row)}
-            className={`rounded-card-compact border-hairline relative grid min-w-0 gap-3 border p-3.5 ${glass}`}
-          >
+          <li key={rowKey(row)} className={recordStyles.card}>
             <dl className="grid grid-cols-[40%_minmax(0,1fr)] gap-x-3 gap-y-1">
               {columns.map((column) => (
                 <div key={column.key} className="contents">

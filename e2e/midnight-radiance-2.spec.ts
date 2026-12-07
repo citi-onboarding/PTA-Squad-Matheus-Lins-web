@@ -121,7 +121,9 @@ test("MR2-05 opens the glass drop-down from Menu at 390 px and returns focus on 
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(nav).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Clientes" })).toBeVisible();
+  await expect(
+    nav.getByRole("link", { name: "Clientes", exact: true }),
+  ).toBeVisible();
   await expect(nav.getByRole("button", { name: "Sair" })).toBeVisible();
   expect((await axe(page)).violations).toEqual([]);
 
@@ -147,7 +149,7 @@ test("MR2-04 reaches the account menu and the Movimento switch from the keyboard
   await expect(account).toBeFocused();
 });
 
-test("MR2-06 keeps motion on under system reduced motion until the switch turns it off", async ({
+test("MR2-06 follows system reduced motion until the switch turns motion on", async ({
   page,
 }) => {
   await simulateApi(page);
@@ -155,20 +157,20 @@ test("MR2-06 keeps motion on under system reduced motion until the switch turns 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/clientes");
 
+  await expect(page.locator("html")).toHaveClass(/\brm\b/);
+  await expect(page.locator("[data-atmosphere]")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Menu da conta" }).click();
+  await page.getByRole("switch", { name: "Movimento" }).click();
+
   await expect(page.locator("html")).not.toHaveClass(/\brm\b/);
   await expect(page.locator("[data-atmosphere]")).toHaveAttribute(
     "aria-hidden",
     "true",
   );
 
-  await page.getByRole("button", { name: "Menu da conta" }).click();
-  await page.getByRole("switch", { name: "Movimento" }).click();
-
-  await expect(page.locator("html")).toHaveClass(/\brm\b/);
-  await expect(page.locator("[data-atmosphere]")).toHaveCount(0);
-
   await page.reload();
-  await expect(page.locator("html")).toHaveClass(/\brm\b/);
+  await expect(page.locator("html")).not.toHaveClass(/\brm\b/);
 });
 
 for (const width of [390, 1280]) {

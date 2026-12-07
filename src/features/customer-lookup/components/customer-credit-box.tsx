@@ -45,7 +45,7 @@ export function CustomerCreditBox({
             </h2>
           </div>
           <p
-            className={`font-heading mt-4 text-3xl leading-tight font-bold tracking-tight wrap-anywhere tabular-nums ${customer.availableLimitCents < 0 ? "text-error" : "text-primary"}`}
+            className={`mt-4 font-sans text-3xl leading-tight font-extrabold tracking-tight wrap-anywhere tabular-nums ${customer.availableLimitCents < 0 ? "text-error" : "text-primary"}`}
           >
             {reais(customer.availableLimitCents)}
           </p>

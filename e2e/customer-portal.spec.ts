@@ -38,6 +38,7 @@ const record = {
       daysOverdue: 10,
     },
   ],
+  churnRisk: null,
 };
 const synced = {
   lastSuccessAt: "2026-11-30T17:00:00.000Z",

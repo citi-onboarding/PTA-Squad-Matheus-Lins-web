@@ -251,27 +251,23 @@ describe("MR2-08 charged sign-in", { timeout: 15_000 }, () => {
     expect(hero.style.getPropertyValue("--parallax-x")).toBe("");
   });
 
-  it("animates even when the system asks for reduced motion (MR2-06)", async () => {
+  it("does not animate when the system asks for reduced motion (MR2-06)", async () => {
     systemReducedMotion(true);
     renderSignIn();
 
     const card = await screen.findByRole("region", {
       name: "Entrar no portal",
     });
-    expect(card).toHaveClass("animate-pop");
+    expect(card).not.toHaveClass("animate-pop");
     const hero = screen.getByRole("complementary", { name: "Sobre o portal" });
-    expect(hero.querySelectorAll(".animate-rise")).toHaveLength(4);
-    await waitFor(() =>
-      expect(document.querySelector("[data-atmosphere]")).not.toBeNull(),
-    );
+    expect(hero.querySelectorAll(".animate-rise")).toHaveLength(0);
+    expect(document.querySelector("[data-atmosphere]")).toBeNull();
     window.dispatchEvent(
       new MouseEvent("pointermove", {
         clientX: window.innerWidth,
         clientY: window.innerHeight,
       }),
     );
-    await waitFor(() =>
-      expect(hero.style.getPropertyValue("--parallax-x")).toBe("12px"),
-    );
+    expect(hero.style.getPropertyValue("--parallax-x")).toBe("");
   });
 });

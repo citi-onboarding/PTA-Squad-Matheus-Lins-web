@@ -31,6 +31,8 @@ to date as the change evolves.
 | Change ID                                               | Title                                                              | Status      | Related ADRs                                                 |
 | ------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
 | [midnight-radiance-2-base](midnight-radiance-2-base.md) | Move the portal to Midnight Radiance 2                             | in-progress | [0004](../adr/0004-midnight-radiance-2-in-the-portal.md)     |
+| [f27-churn-risks](f27-churn-risks.md)                   | Clientes em risco and the churn risk on the customer record        | in-progress | —                                                            |
+| [f21-contracts](f21-contracts.md)                       | Contracts page with the notice state, for the manager              | in-progress | —                                                            |
 | [f03-customer-refresh](f03-customer-refresh.md)         | Refresh the customer record from the ERP                           | in-progress | —                                                            |
 | [f09-order-tracking](f09-order-tracking.md)             | Meus pedidos, the order detail, and the customer's portal orders   | in-progress | —                                                            |
 | [f07-order-submission](f07-order-submission.md)         | Send the order to the ERP from the order screen                    | in-progress | —                                                            |

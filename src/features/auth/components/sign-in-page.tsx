@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -8,23 +8,16 @@ import { ApiError } from "@/shared/lib/api/errors";
 import { useMotionPreference } from "@/shared/lib/motion-preference";
 
 import { useSignIn } from "../hooks/use-sign-in";
-import type { DemoAccount } from "../lib/demo-accounts";
 import { homePathFor } from "../lib/role-access";
 import { returnPathFrom } from "../lib/return-path";
 import type { SignInLocationState } from "../lib/return-path";
-import { DemoAccountList } from "./demo-account-list";
 import { SignInHero } from "./sign-in-hero";
 
 /**
  * The charged sign-in (US-001, MR2-08): the static glass card with the form,
  * first in reading order, and the hero column beside it from 900 px.
  */
-export function SignInPage({
-  demoAccounts = [],
-}: {
-  /** Presentation accounts listed below the card (MR2-10). */
-  demoAccounts?: readonly DemoAccount[];
-}) {
+export function SignInPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const signIn = useSignIn();
@@ -34,14 +27,6 @@ export function SignInPage({
   const [shaking, setShaking] = useState(false);
   const [entered, setEntered] = useState(false);
   const headingId = useId();
-  const passwordRef = useRef<HTMLInputElement>(null);
-
-  /** Fills the e-mail only: the presenter still types the password. */
-  function chooseAccount(account: DemoAccount) {
-    setEmail(account.email);
-    setPassword("");
-    passwordRef.current?.focus();
-  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,7 +84,6 @@ export function SignInPage({
                 label="Senha"
                 type="password"
                 autoComplete="current-password"
-                inputRef={passwordRef}
                 required
                 value={password}
                 onChange={setPassword}
@@ -117,9 +101,6 @@ export function SignInPage({
               </Button>
             </form>
           </section>
-          {demoAccounts.length > 0 && (
-            <DemoAccountList accounts={demoAccounts} onChoose={chooseAccount} />
-          )}
         </div>
         <SignInHero motion={motion} />
       </div>
