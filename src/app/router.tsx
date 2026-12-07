@@ -22,6 +22,7 @@ import {
 } from "./routes/order-tracking-routes";
 import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
+import { HistoryLoadRoute } from "./routes/history-load-routes";
 import { SignInRoute } from "./routes/sign-in-route";
 import { UnderConstructionPage } from "./routes/under-construction-page";
 
@@ -134,6 +135,14 @@ export const routes: RouteObject[] = [
         ),
       },
       rolePage("admin", "admin", "Administração"),
+      {
+        path: "admin/carga",
+        element: (
+          <RequireRole page="history-load">
+            <HistoryLoadRoute />
+          </RequireRole>
+        ),
+      },
     ],
   },
   {
