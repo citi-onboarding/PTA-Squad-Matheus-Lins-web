@@ -213,20 +213,24 @@ only, at 1280 px with motion on (`keyboard-1` to `keyboard-8`): every target
 was reached with Tab and showed a 2 px solid outline; after the truck the
 focus is on the page heading.
 
-**Findings, not fixed here.**
+**Findings of the round, fixed in the review of 2026-12-07.**
 
-- The rule and the bar reach the tables built from `recordStyles`
-  (`DataTable`, used by "Meus pedidos", and contracts). The three tables of
-  the customer feature (search results, and "Títulos vencidos" and "Pedidos
-  deste cliente no portal" in the record) render their own header and row
-  classes and do not have them yet.
-- At exactly 1280 px the table "Pedidos deste cliente no portal" in the
-  customer record is cut by 40 px inside its frame when a total has seven
-  digits (it scrolls inside the frame; the page does not scroll). It fits at
-  1024 px and from 1366 px. Visible in `customer-record-1280-motion-on.jpg`.
-- After "Novo pedido" opens the order (`/pedidos/:id`), the focus is on the
-  document body, not on the page heading
-  (`keyboard-7-order-opened-1280.jpg`).
+- The customer search results still drew their own v1 surfaces (solid
+  `bg-surface` cards and table, `border-divider`). They now take the shared
+  `recordStyles`: the glass frame, the header with the lavender rule, the row
+  tint with the yellow bar, and glass cards below 768 px. "Pedidos deste
+  cliente no portal" already used `DataTable`; "Títulos vencidos" is a list,
+  not a table.
+- "Pedidos deste cliente no portal" was cut by 40 px inside its frame at
+  1280 px with a seven-digit total. It now shows cards up to 1536 px
+  (`tableFrom="2xl"`, a new `DataTable` breakpoint); no overflow at 1280 or
+  1366 px. The captures `customer-search-*` and `customer-record-1280-*`
+  predate this fix.
+
+**Finding left open (not caused by this change).** After "Novo pedido" opens
+the order (`/pedidos/:id`), the focus is on the document body, not on the page
+heading (`keyboard-7-order-opened-1280.jpg`). It is navigation behaviour from
+F05, outside a presentation-only task.
 
 **Not tested.** Safari and Firefox; a real phone; a screen reader; a real
 mid-range laptop (the two approximations above stand in for it); a DevTools

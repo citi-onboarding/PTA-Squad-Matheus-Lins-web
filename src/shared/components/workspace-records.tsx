@@ -234,7 +234,7 @@ export type DataColumn<T> = {
   numeric?: boolean;
 };
 
-/** Where a `DataTable` turns from cards into a table: 768 px or 1024 px. */
+/** Where a `DataTable` turns from cards into a table: 768 to 1536 px. */
 const tableBreakpoints = {
   md: {
     frame: "hidden md:block",
@@ -250,6 +250,11 @@ const tableBreakpoints = {
     frame: "hidden xl:block",
     table: "hidden w-full xl:table",
     cards: "grid gap-3 xl:hidden",
+  },
+  "2xl": {
+    frame: "hidden 2xl:block",
+    table: "hidden w-full 2xl:table",
+    cards: "grid gap-3 2xl:hidden",
   },
 };
 

@@ -92,7 +92,7 @@ version or licence metadata in the lockfile for the ADR 0001 audit.
 `CreditLimitCard`, `CreditProgress`, `StatusTimeline`, `MobileActionBar` and
 `buttonClassName` keep their props, roles and texts; only classes change, and
 only to token-backed utilities. `Card` carries the glass surface; a
-`BrandLockup` and the shell `Avatar` are added. `DataTable` keeps its 768 px (or 1024 px) breakpoint and renders
+`BrandLockup` and the shell `Avatar` are added. `DataTable` keeps its 768 px (or 1024, 1280 or 1536 px) breakpoint and renders
 the cards as glass with a 40 % label column. `record-styles.ts` holds the
 table surfaces for `DataTable` and for screens that render their own table:
 the header cells carry the lavender 40 % bottom rule, and a hovered row tints
