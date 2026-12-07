@@ -1,3 +1,5 @@
+// Must stay first: React DOM reads it when it loads.
+import "./animation-event";
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup } from "@testing-library/react";

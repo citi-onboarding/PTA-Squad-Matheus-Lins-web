@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { glass, recordStyles } from "@/shared/components/record-styles";
 import { StatusBadge } from "@/shared/components/workspace-controls";
 import { reais } from "@/shared/lib/brl";
 import { useMediaQuery } from "@/shared/lib/use-media-query";
@@ -63,29 +64,26 @@ function ResultsTable({ customers, showSeller }: ResultsProps) {
   ];
 
   return (
-    <div className="rounded-card border-divider bg-surface min-w-0 overflow-x-auto border">
+    <div className={`${recordStyles.frame} min-w-0`}>
       <table aria-label={LABEL} className="w-full text-left text-sm">
-        <thead className="border-divider border-b">
+        <thead>
           <tr>
             {headers.map((header) => (
               <th
                 key={header}
                 scope="col"
-                className={`text-text-secondary px-4 py-3 font-semibold whitespace-nowrap ${header === "Limite disponível" ? "text-right" : ""}`}
+                className={`${recordStyles.headerCell} whitespace-nowrap ${header === "Limite disponível" ? "text-right" : ""}`}
               >
                 {header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-divider divide-y">
+        <tbody>
           {customers.map((customer) => (
             // The name link covers the whole row (::after), so a click on any
             // cell opens the record while the row keeps one link (design D1).
-            <tr
-              key={customer.code}
-              className="hover:bg-surface-interactive relative"
-            >
+            <tr key={customer.code} className={recordStyles.row}>
               <td className="px-4 py-3">
                 <Link
                   to={recordPath(customer)}
@@ -144,7 +142,7 @@ function ResultCards({ customers, showSeller }: ResultsProps) {
           <li key={customer.code} className="min-w-0">
             <Link
               to={recordPath(customer)}
-              className="rounded-card border-control-border bg-surface hover:bg-surface-interactive grid min-w-0 gap-3 border p-4 transition-colors"
+              className={`rounded-card-compact border-control-border hover:border-primary/35 duration-hover ease-standard grid min-w-0 gap-3 border p-4 transition-colors ${glass}`}
             >
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="font-heading font-semibold wrap-anywhere">

@@ -1,4 +1,5 @@
 import { StatusBadge } from "@/shared/components/workspace-controls";
+import { recordStyles } from "@/shared/components/record-styles";
 import { useMediaQuery } from "@/shared/lib/use-media-query";
 
 import {
@@ -10,8 +11,9 @@ import type { Contract } from "../types/contract";
 
 const LABEL = "Contratos";
 
-// DESIGN.md "Responsive table/list": five short columns fit from 768 px.
-const WIDE_SCREEN = "(min-width: 768px)";
+// DESIGN.md "Responsive": five columns do not fit beside the portal menu at
+// 768 px, so the table starts at 1024 px.
+const WIDE_SCREEN = "(min-width: 1024px)";
 
 const HEADERS = ["Cliente", "Número", "Término", "Prazo de aviso", "Situação"];
 
@@ -49,24 +51,24 @@ export function ContractRecords({ contracts }: { contracts: Contract[] }) {
 
 function ContractTable({ contracts }: { contracts: Contract[] }) {
   return (
-    <div className="rounded-card border-divider bg-surface min-w-0 overflow-x-auto border">
+    <div className={`${recordStyles.frame} min-w-0`}>
       <table aria-label={LABEL} className="w-full text-left text-sm">
-        <thead className="border-divider border-b">
+        <thead>
           <tr>
             {HEADERS.map((header) => (
               <th
                 key={header}
                 scope="col"
-                className="text-text-secondary px-4 py-3 font-semibold whitespace-nowrap"
+                className={`${recordStyles.headerCell} whitespace-nowrap`}
               >
                 {header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-divider divide-y">
+        <tbody>
           {contracts.map((contract) => (
-            <tr key={contract.id}>
+            <tr key={contract.id} className={recordStyles.row}>
               <td className="px-4 py-3">
                 <Customer contract={contract} />
               </td>
@@ -101,18 +103,17 @@ function ContractCards({ contracts }: { contracts: Contract[] }) {
           ["Prazo de aviso", formatCalendarDate(contract.noticeDeadline)],
         ] as const;
         return (
-          <li
-            key={contract.id}
-            className="rounded-card border-control-border bg-surface grid min-w-0 gap-3 border p-4"
-          >
+          <li key={contract.id} className={recordStyles.card}>
             <div>
               <Status contract={contract} />
             </div>
-            <dl className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-2 text-sm">
+            <dl className="grid grid-cols-[40%_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
               {fields.map(([label, value]) => (
-                <div key={label} className="min-w-0">
+                <div key={label} className="contents">
                   <dt className="text-text-secondary">{label}</dt>
-                  <dd className="wrap-anywhere tabular-nums">{value}</dd>
+                  <dd className="min-w-0 wrap-anywhere tabular-nums">
+                    {value}
+                  </dd>
                 </div>
               ))}
             </dl>

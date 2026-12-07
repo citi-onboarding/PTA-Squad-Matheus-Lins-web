@@ -140,7 +140,8 @@ async function expectNoHorizontalScroll(page: Page) {
 
 for (const viewport of [
   { name: "390 px", width: 390, height: 844 },
-  // The table replaces the cards from 768 px (design D7).
+  // The table replaces the cards from 1024 px: at 768 px five columns do not
+  // fit beside the v2 portal menu (midnight-radiance-2-base).
   { name: "768 px", width: 768, height: 1024 },
   { name: "desktop", width: 1280, height: 800 },
 ]) {
@@ -159,7 +160,7 @@ for (const viewport of [
       // The records only: "Vencido" is also an option of the state filter.
       const records = page.getByLabel("Contratos", { exact: true });
       await expect(
-        page.getByRole(viewport.width >= 768 ? "table" : "list", {
+        page.getByRole(viewport.width >= 1024 ? "table" : "list", {
           name: "Contratos",
         }),
       ).toBeVisible();

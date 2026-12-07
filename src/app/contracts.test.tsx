@@ -185,10 +185,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** jsdom has no layout; this simulates a screen at least 768 px wide. */
+/** jsdom has no layout; this simulates a screen at least 1024 px wide. */
 function useWideScreen() {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === "(min-width: 768px)",
+    matches: query === "(min-width: 1024px)",
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,

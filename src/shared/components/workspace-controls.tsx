@@ -122,7 +122,7 @@ export function Input({
           onKeyDown={onKeyDown}
           onBlur={onBlur}
           ref={inputRef}
-          className={`rounded-control border-control-border bg-canvas-secondary duration-feedback min-h-11 w-full min-w-0 border py-2 pe-3 transition-colors ${leadingIcon ? "ps-10" : "ps-3"}`}
+          className={`rounded-control-v2 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border py-2 pe-3 transition-[border-color,box-shadow] focus:ring-4 ${error ? "border-error bg-error-surface" : "border-control-border bg-canvas/65"} ${leadingIcon ? "ps-10" : "ps-3"}`}
           aria-invalid={error ? true : undefined}
           disabled={disabled}
           readOnly={readOnly}
@@ -179,7 +179,7 @@ export function Textarea({
         value={value}
         rows={rows}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded-control border-control-border bg-canvas-secondary duration-feedback min-h-11 w-full min-w-0 resize-y border px-3 py-2 transition-colors"
+        className="rounded-control-v2 border-control-border bg-canvas/65 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 resize-y border px-3 py-2 transition-[border-color,box-shadow] focus:ring-4"
         aria-invalid={error ? true : undefined}
         aria-describedby={
           [
@@ -231,7 +231,7 @@ export function Select({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded-control border-control-border bg-canvas-secondary duration-feedback min-h-11 w-full min-w-0 border px-3 py-2 transition-colors"
+        className="rounded-control-v2 border-control-border bg-canvas/65 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border px-3 py-2 transition-[border-color,box-shadow] focus:ring-4"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -275,7 +275,7 @@ export function Alert({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-control border p-3 ${style.surface} ${style.text}`}
+      className={`rounded-banner border px-3.5 py-3 ${style.surface} ${style.text}`}
     >
       <Icon aria-hidden="true" size={16} className="me-2 inline" />
       {children}
@@ -297,10 +297,14 @@ export function Toast({
   const style = feedbackStyles[tone];
   return (
     <div
-      className={`rounded-control flex items-center justify-between gap-2 p-3 ${style.surface} ${style.text}`}
+      className={`rounded-pill bg-glass-strong shadow-toast backdrop-blur-glass text-text flex items-center justify-between gap-2 border py-1 ps-4.5 pe-1 ${tone === "error" ? "border-error" : "border-primary"}`}
     >
       <div role={tone === "error" ? "alert" : "status"}>
-        <Icon aria-hidden="true" size={16} className="me-2 inline" />
+        <Icon
+          aria-hidden="true"
+          size={16}
+          className={`me-2 inline ${style.text}`}
+        />
         {children}
       </div>
       {onDismiss && (
@@ -308,7 +312,7 @@ export function Toast({
           type="button"
           aria-label="Dispensar aviso"
           onClick={onDismiss}
-          className="inline-grid min-h-11 min-w-11 place-items-center"
+          className="rounded-pill hover:bg-primary-tint inline-grid min-h-11 min-w-11 place-items-center"
         >
           <X aria-hidden="true" size={16} />
         </button>
@@ -347,7 +351,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`rounded-badge inline-flex items-center px-2 py-1 ${badgeStyles[tone]}`}
+      className={`rounded-pill text-chip inline-flex items-center px-2.25 py-0.5 ${badgeStyles[tone]}`}
     >
       {label}
     </span>
@@ -366,13 +370,13 @@ export function Tabs({
     >
       <TabsPrimitive.List
         aria-label="Detalhes operacionais"
-        className="border-divider flex flex-wrap gap-x-3 border-b"
+        className="border-hairline flex flex-wrap gap-1 rounded-[18px] border bg-white/4 p-1"
       >
         {sections.map(({ label }, index) => (
           <TabsPrimitive.Trigger
             key={label}
             value={`section-${index}`}
-            className="data-[state=active]:border-primary data-[state=active]:text-primary duration-tab min-h-11 border-b-2 border-transparent px-2 py-2 text-sm font-semibold transition-colors"
+            className="rounded-control-v2 text-text-secondary hover:text-text data-[state=active]:bg-primary data-[state=active]:text-on-primary duration-tab-v2 min-h-11 px-3 py-2 text-sm font-semibold transition-colors"
           >
             {label}
           </TabsPrimitive.Trigger>
@@ -407,7 +411,7 @@ export function Modal({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="bg-overlay fixed inset-0" />
+        <Dialog.Overlay className="bg-overlay backdrop-blur-overlay fixed inset-0" />
         <Dialog.Content
           onOpenAutoFocus={(event) => {
             trigger.current =
@@ -421,15 +425,15 @@ export function Modal({
             event.preventDefault();
             trigger.current?.focus();
           }}
-          className="rounded-dialog border-control-border bg-surface text-text fixed start-1/2 top-1/2 max-h-[90dvh] w-[min(30rem,90vw)] -translate-x-1/2 -translate-y-1/2 overflow-auto border p-6"
+          className="rounded-dialog-v2 bg-glass-strong border-primary/25 shadow-floating text-text fixed start-1/2 top-1/2 max-h-[90dvh] w-[min(30rem,90vw)] -translate-x-1/2 -translate-y-1/2 overflow-auto border p-6"
         >
-          <Dialog.Title className="font-heading text-section-title">
+          <Dialog.Title className="font-display text-section-title-v2">
             {title}
           </Dialog.Title>
           <Dialog.Description asChild>{children}</Dialog.Description>
           <Dialog.Close
             ref={closeButton}
-            className="rounded-control border-control-border mt-4 min-h-11 border px-4"
+            className={`${buttonClassName("secondary")} mt-4`}
           >
             Fechar
           </Dialog.Close>

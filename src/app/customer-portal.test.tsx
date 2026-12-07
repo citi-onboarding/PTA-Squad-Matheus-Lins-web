@@ -589,9 +589,12 @@ describe("F04 / US-004 customer search", { timeout: 15_000 }, () => {
 
     act(() => setSessionToken("token-manager"));
 
-    expect(
-      await screen.findByText("Fernanda", { selector: "span" }),
-    ).toBeInTheDocument();
+    // The name also shows in the account pill; the user card is enough here.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("group", { name: "Usuário conectado" }),
+      ).toHaveTextContent("Fernanda"),
+    );
     await waitFor(() => expect(customerCalls).toHaveLength(2));
   });
 

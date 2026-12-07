@@ -4,7 +4,6 @@ import type { RouteObject } from "react-router-dom";
 import { ProtectedLayout } from "@/features/auth/components/protected-layout";
 import { RequireRole } from "@/features/auth/components/require-role";
 import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect";
-import { SignInPage } from "@/features/auth/components/sign-in-page";
 import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
@@ -23,6 +22,7 @@ import {
 } from "./routes/order-tracking-routes";
 import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
+import { SignInRoute } from "./routes/sign-in-route";
 import { UnderConstructionPage } from "./routes/under-construction-page";
 
 /** A provisional internal page, shown only to the roles allowed on it. */
@@ -44,7 +44,7 @@ function rolePage(
 export const routes: RouteObject[] = [
   {
     path: "/entrar",
-    element: <SignInPage />,
+    element: <SignInRoute />,
     errorElement: <RouteErrorPage />,
   },
   // F04 visual proposal: fixture-only previews outside the session shell.

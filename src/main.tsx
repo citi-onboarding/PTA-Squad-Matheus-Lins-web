@@ -1,3 +1,4 @@
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/inter";
 import { StrictMode } from "react";

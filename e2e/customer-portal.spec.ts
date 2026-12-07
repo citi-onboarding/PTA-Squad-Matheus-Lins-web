@@ -189,7 +189,8 @@ test.describe("F04 portal menu at 390 px", () => {
     await simulateApi(page);
     await page.goto("/clientes");
 
-    const toggle = page.getByRole("button", { name: "Menu" });
+    // "Menu da conta" also contains "Menu": the drop-down toggle is the exact one.
+    const toggle = page.getByRole("button", { name: "Menu", exact: true });
     await toggle.focus();
     await page.keyboard.press("Enter");
 
@@ -261,38 +262,40 @@ test.describe("F04 search while typing at 390 px", () => {
 
 test.describe("F04 portal structure across widths", () => {
   for (const width of [1920, 2560]) {
-    test(`reaches the screen edges at ${width} px`, async ({ page }) => {
+    test(`floats the side menu along the screen edge at ${width} px`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 900 });
       await simulateApi(page);
       await page.goto("/clientes");
 
+      // MR2-04: the v2 sidebar floats 12 px from the edges, full height.
       const menu = page.getByRole("navigation", { name: "Menu principal" });
       await expect(menu).toBeVisible();
       const box = await menu.boundingBox();
-      expect(box?.x).toBe(0);
-      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThanOrEqual(899);
-      const brand = await page
-        .locator("header")
-        .getByText(/^DistriLux/)
-        .boundingBox();
-      expect(brand?.x ?? Infinity).toBeLessThanOrEqual(32);
+      expect(box?.x).toBe(12);
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThanOrEqual(887);
+      const brand = await menu.getByText(/^DistriLux/).boundingBox();
+      // The lockup's tile comes first, so the word starts about 60 px in.
+      expect((brand?.x ?? Infinity) - (box?.x ?? 0)).toBeLessThanOrEqual(64);
       await expectNoHorizontalScroll(page);
     });
   }
 
-  test("uses the drop-down on a tablet and the side menu from 1024 px", async ({
+  test("uses the drop-down on a phone and the side menu from 768 px", async ({
     page,
   }) => {
     await simulateApi(page);
-    const menuButton = page.getByRole("button", { name: "Menu" });
+    const menuButton = page.getByRole("button", { name: "Menu", exact: true });
     const menu = page.getByRole("navigation", { name: "Menu principal" });
 
-    await page.setViewportSize({ width: 768, height: 1024 });
+    // MR2-05: the v2 sidebar starts at 768 px.
+    await page.setViewportSize({ width: 767, height: 1024 });
     await page.goto("/clientes");
     await expect(menuButton).toBeVisible();
     await expect(menu).toBeHidden();
 
-    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.setViewportSize({ width: 768, height: 1024 });
     await expect(menu).toBeVisible();
     await expect(menuButton).toBeHidden();
   });

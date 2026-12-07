@@ -1,19 +1,25 @@
 import { Menu } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { useCallback, useId, useRef, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import { SignOutButton } from "@/features/auth/components/sign-out-button";
+import { BrandLockup } from "@/shared/components/brand-lockup";
 import { buttonClassName } from "@/shared/components/button-styles";
 import { Toast } from "@/shared/components/workspace-controls";
+import { useMotionPreference } from "@/shared/lib/motion-preference";
 import type { AuthUser } from "@/features/auth/types/auth";
 import { ErpDownBanner } from "@/features/sync-status/components/erp-down-banner";
 import { SyncIndicator } from "@/features/sync-status/components/sync-indicator";
 
+import { AccountMenu } from "./account-menu";
 import { PortalMenu } from "./portal-menu";
+import { TruckTransition } from "./truck-transition";
+import { useDismiss } from "./use-dismiss";
 
 /**
- * Structure of every internal page (US-002, US-004): the last ERP sync, the
- * ERP-down banner, the role menu, and Sair.
+ * Structure of every internal page (US-002, US-004, MR2-04, MR2-05): the
+ * header with the brand, the floating sidebar with the role menu, Sair and the
+ * user card, the status strip with the last ERP sync, the account menu, and
+ * the ERP-down banner.
  */
 export function PortalLayout({ user }: { user: AuthUser }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -23,71 +29,60 @@ export function PortalLayout({ user }: { user: AuthUser }) {
   const location = useLocation();
   const [dismissed, setDismissed] = useState<string | null>(null);
   const notice = navigationNotice(location.state);
+  const navigate = useNavigate();
+  const { motion } = useMotionPreference();
+  const truck = motion && arrivedByTruck(location.state);
+  const mainRef = useRef<HTMLElement>(null);
 
-  // While the drop-down is open, Escape closes it and returns the focus to
-  // its button, and a press outside the menu and its button closes it.
-  useEffect(() => {
-    if (!menuOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setMenuOpen(false);
-      toggleRef.current?.focus();
+  /** The truck has delivered the page: focus its heading, forget the trip. */
+  const finishTruck = useCallback(() => {
+    const heading = mainRef.current?.querySelector<HTMLElement>("h1");
+    if (heading) {
+      if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+      heading.focus();
     }
-    function onPointerDown(event: PointerEvent) {
-      const target = event.target as Node;
-      if (
-        menuRef.current?.contains(target) ||
-        toggleRef.current?.contains(target)
-      )
-        return;
-      setMenuOpen(false);
-    }
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [menuOpen]);
+    void navigate(
+      { pathname: location.pathname, search: location.search },
+      { replace: true, state: null },
+    );
+  }, [location.pathname, location.search, navigate]);
+
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  useDismiss(menuOpen, closeMenu, toggleRef, menuRef);
 
   return (
-    <div className="bg-canvas text-text flex min-h-dvh flex-col">
-      <header className="border-divider bg-canvas-secondary border-b">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:px-6">
-          <button
-            ref={toggleRef}
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls={menuId}
-            onClick={() => setMenuOpen((open) => !open)}
-            className={`${buttonClassName("secondary")} text-sm lg:hidden`}
-          >
-            <Menu aria-hidden="true" className="size-4" />
-            Menu
-          </button>
-          <span className="font-heading text-xl font-bold tracking-tight">
-            DistriLux<span className="text-primary">.</span>
-          </span>
-          <div className="order-last w-full min-w-0 lg:order-0 lg:ms-auto lg:w-auto">
-            <SyncIndicator />
-          </div>
-          <div className="ms-auto flex items-center gap-3 lg:ms-0">
-            <span className="text-sm font-semibold wrap-anywhere">
-              {user.name}
-            </span>
-            <SignOutButton />
-          </div>
-        </div>
+    <div className="text-text relative isolate flex min-h-dvh flex-col">
+      {truck && <TruckTransition onEnd={finishTruck} />}
+      <header className="border-hairline backdrop-blur-chrome bg-canvas-deep/72 sticky top-0 z-20 flex h-16 items-center gap-3 border-b px-4 md:hidden">
+        <button
+          ref={toggleRef}
+          type="button"
+          aria-expanded={menuOpen}
+          aria-controls={menuId}
+          onClick={() => setMenuOpen((open) => !open)}
+          className={`${buttonClassName("secondary")} text-sm md:hidden`}
+        >
+          <Menu aria-hidden="true" className="size-4" />
+          Menu
+        </button>
+        <BrandLockup className="flex" areaClassName="max-[360px]:hidden" />
       </header>
-      <div className="grid w-full flex-1 grid-cols-1 content-start lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:content-stretch">
+      <div className="relative flex w-full flex-1 items-start">
         <PortalMenu
           ref={menuRef}
           id={menuId}
-          role={user.role}
+          user={user}
           open={menuOpen}
           onNavigate={() => setMenuOpen(false)}
         />
-        <main className="grid min-w-0 content-start gap-4 px-4 pt-5 pb-9 sm:px-7">
+        <main
+          ref={mainRef}
+          className="mx-auto grid w-full max-w-[1180px] min-w-0 content-start gap-4 px-4 pt-5 pb-9 sm:px-7"
+        >
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            <SyncIndicator />
+            <AccountMenu user={user} />
+          </div>
           <ErpDownBanner />
           {notice && dismissed !== location.key && (
             <Toast onDismiss={() => setDismissed(location.key)}>{notice}</Toast>
@@ -100,6 +95,16 @@ export function PortalLayout({ user }: { user: AuthUser }) {
 }
 
 /** A notice a page passes on when it navigates, such as a sent order (US-007). */
+/** Whether the sign-in sent the user here with the truck transition. */
+function arrivedByTruck(state: unknown) {
+  return (
+    !!state &&
+    typeof state === "object" &&
+    "truck" in state &&
+    state.truck === true
+  );
+}
+
 function navigationNotice(state: unknown): string | null {
   if (
     state &&
