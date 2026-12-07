@@ -153,6 +153,11 @@ merge with `main`.
   `element(s) not found`. Green: a new `xl` breakpoint of `DataTable`, used by
   the list, so the table starts at 1280 px; the F27 e2e then passed at the four
   widths (`7 passed`).
+- The same sweep found Meus pedidos (F09) overflowing at 1024 px for the same
+  reason. Fixed here at the PM's request: its spec and e2e gained 1024 px (Red:
+  `Received: 59` px of overflow), and it uses the `xl` breakpoint too (Green:
+  `9 passed`). Every gate then passed again, `pnpm test:e2e` with
+  `57 passed (1.2m)`.
 - Browser check against the local backend (Docker Postgres, sample churn
   data), keyboard only:
   - manager at 390, 768, and 1280 px: overflow 0 and axe clean;

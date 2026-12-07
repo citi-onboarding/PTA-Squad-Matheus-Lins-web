@@ -64,7 +64,9 @@ customerCode }]`, so every input that changes the response is in the key.
 
 7. **Design-system growth.** Add `DataTable` (generic columns: header, cell,
    numeric alignment; a semantic table from 768 px, labelled cards below, every
-   field and action kept) and `StatusTimeline` (entries with a title, a
+   field and action kept; Meus pedidos shows the table only from 1280 px,
+   because its seven columns and the action do not fit beside the portal menu
+   at 1024 px) and `StatusTimeline` (entries with a title, a
    timestamp, an actor, and an optional note; oldest first; text, never dot
    color alone) to `workspace-records.tsx`, documented in DESIGN.md's component
    table. The fixture-shaped `ResponsiveTable` and `Timeline` stay as they are

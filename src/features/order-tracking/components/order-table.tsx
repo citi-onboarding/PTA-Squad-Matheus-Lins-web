@@ -71,7 +71,7 @@ export function OrderTable({
   columns: readonly OrderColumn[];
   orders: OrderSummary[];
   /** Wide column sets switch to the table only from 1024 px. */
-  tableFrom?: "md" | "lg";
+  tableFrom?: "md" | "lg" | "xl";
 }) {
   return (
     <DataTable

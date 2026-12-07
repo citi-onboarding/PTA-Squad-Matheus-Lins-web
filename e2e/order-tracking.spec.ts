@@ -174,7 +174,8 @@ async function expectNoHorizontalScroll(page: Page) {
 }
 
 test.describe("F09 / US-009 Meus pedidos and the order detail across widths", () => {
-  for (const width of [390, 768, 1280]) {
+  // 1024 px: the portal menu leaves too little room for the table.
+  for (const width of [390, 768, 1024, 1280]) {
     test(`fits at ${width} px and opens a detail with the keyboard`, async ({
       page,
     }) => {
@@ -262,10 +263,10 @@ test.describe("F09 / US-009 whole order row (DESIGN.md Responsive table/list)", 
       await simulateApi(page);
       await page.goto("/pedidos");
 
-      // The table from 1024 px, the labelled cards below it.
+      // The table from 1280 px, the labelled cards below it.
       const order8 = { has: page.getByText("#8", { exact: true }) };
       const row =
-        width >= 1024
+        width >= 1280
           ? page
               .getByRole("table", { name: "Meus pedidos" })
               .getByRole("row")
