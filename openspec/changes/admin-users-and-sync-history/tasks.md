@@ -1,0 +1,46 @@
+## 1. SDD
+
+- [x] 1.1 Confirm the Web baseline and toolchain. Read PRD §4.2, the offline prototype, the Web design system and active auth deltas, and the backend contract at `710c3bb`.
+- [x] 1.2 Specify account administration and ERP history. Record the prototype adaptations, session handling, and test plan.
+- [x] 1.3 Validate the proposal, design, deltas, and tasks with strict OpenSpec validation.
+- [x] 1.4 Record technical SDD approval, the confirmed seller-code field and FINANCE edit behavior, and the existing ERP_SYNC contract.
+
+## 2. Red
+
+- [ ] 2.1 After explicit Red approval, write the account acceptance and regression tests from the [user accounts delta](specs/user-accounts/spec.md). Use the existing Web router, Testing Library, Vitest and MSW at the HTTP boundary. Cover CA01–CA03, partial edits, unsupported data, self-demotion prevention, password handling and session expiry.
+- [ ] 2.2 Write the tests from the [ERP history delta](specs/erp-sync-history/spec.md) for CA04, history fields and order, page requests and boundaries, empty/loading/error/retry states and invalid responses. Test menu and both direct routes for CA05 including other roles and unauthenticated visitors.
+- [ ] 2.3 Add Playwright and axe coverage for both pages, including labelled cards at 390 px, keyboard dialog and pagination use, and desktop presentation. Define the automated acceptance run against the real API for portfolio isolation, direct API denial and session revocation.
+- [ ] 2.4 Run the smallest relevant suites against the Web baseline. Record the exact commands and expected assertion failures that prove missing behavior.
+
+| Acceptance criterion                            | Delta scenarios                                                                                                 | Evidence                                                                                                  |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| CA01 — Provision a seller with an existing code | User accounts: An administrator provisions a seller                                                             | Router flow and browser verification with the real backend and two synthetic portfolios                   |
+| CA02 — Report a duplicate email                 | User accounts: The email is already in use                                                                      | Router flow with a 409 Problem Details response                                                           |
+| CA03 — Report a nonexistent seller code         | User accounts: The seller code does not exist                                                                   | Router flow with a 422 Problem Details response                                                           |
+| CA04 — Read synchronization attempts            | ERP sync history: The API returns attempts with different outcomes                                              | Router flow for every field and browser coverage for narrow and desktop layouts                           |
+| CA05 — Deny a manager direct access             | User accounts: Another role opens the user page. ERP sync history: Another role opens the history page directly | Router flow for exact denial and absent API calls, with real backend checks for 403 on all four endpoints |
+
+## 3. Green
+
+- [ ] 3.1 After explicit Green approval, compose both protected routes and menu links in the app. Build the account list and form with the four-role response projection, three allowed assignments, and validated API reads and writes.
+- [ ] 3.2 Add safe Portuguese feedback, list refresh, and the existing session check following a successful self-edit. Keep account credentials out of logs, storage and caches.
+- [ ] 3.3 Build the paginated read-only history using the validated ERP-only projection and the existing UI and Recife formatters.
+- [ ] 3.4 Rerun the narrow tests and Playwright coverage. Against backend commit `710c3bb` and disposable PostgreSQL, verify CA01–CA05, all four API denials for MANAGER, and session effects with synthetic users, portfolios and synchronization runs. Record the exact commands and results.
+
+## 4. Refactor
+
+- [ ] 4.1 After explicit Refactor approval, apply only changes with a concrete readability or maintainability benefit. Record the outcome even if no code change is warranted.
+- [ ] 4.2 Rerun the relevant suites and record the results. Run `pnpm format:check`, `pnpm verify` (including typecheck and strict OpenSpec validation), `pnpm build`, `pnpm test:coverage` and `pnpm test:e2e` through the applicable verification flow.
+
+## 5. Code review
+
+- [ ] 5.1 Review the diff for Task #28 scope, API compatibility, authorization, credential handling, accessibility, acceptance traceability and introduced regressions.
+
+## 6. Consolidation
+
+- [ ] 6.1 Write the change summary and update the change index from actual validation evidence. Evaluate the ADR criteria against the delivered implementation.
+
+## 7. Pull request
+
+- [ ] 7.1 Keep phase commits separate. Prepare the English PR using exactly the requested `What I Did:` and `How to Test:` sections. Include the backend dependency, screenshots, scenario coverage and real Red, Green and Refactor evidence.
+- [ ] 7.2 Wait for explicit push and PR authorization. Leave the change active for review.
