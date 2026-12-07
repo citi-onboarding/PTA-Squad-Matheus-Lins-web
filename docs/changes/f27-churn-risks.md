@@ -32,7 +32,7 @@ showed it nowhere and had no way to record a contact.
     seller label, Recife dates, filter options, note limit, error messages.
 - Screens and components:
   - Clientes em risco (`/clientes-em-risco`): a band selector and seller and
-    segment filters, the list (`DataTable` with `tableFrom="lg"`), empty and
+    segment filters, the list (`DataTable` with `tableFrom="xl"`), empty and
     error states, and a "Marcar contato" dialog;
   - `CustomerRiskBlock`, the "Risco de deixar de comprar" block of the
     customer record.
@@ -144,7 +144,15 @@ merge with `main`.
   `Totals: 12 passed, 0 failed (12 items)`; `pnpm test:coverage` with
   97.27 % statements, 95.37 % branches, 97.53 % functions, 98.35 % lines;
   `pnpm build` passed;
-  `pnpm test:e2e` with `55 passed (1.2m)`.
+  `pnpm test:e2e` with `55 passed (1.2m)`, and `56 passed (1.2m)` after the
+  1024 px fix below, with the other gates unchanged.
+- Responsive sweep of every portal screen and role at 390, 768, 1024, and
+  1280 px (review of the pull request): at 1024 px the seven-column table sat
+  beside the portal menu, broke words inside its cells, and overflowed the
+  page by 7 px. Red: the e2e at 1024 px expected the cards and failed with
+  `element(s) not found`. Green: a new `xl` breakpoint of `DataTable`, used by
+  the list, so the table starts at 1280 px; the F27 e2e then passed at the four
+  widths (`7 passed`).
 - Browser check against the local backend (Docker Postgres, sample churn
   data), keyboard only:
   - manager at 390, 768, and 1280 px: overflow 0 and axe clean;

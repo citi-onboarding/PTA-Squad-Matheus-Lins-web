@@ -211,9 +211,10 @@ opened again.
 
 ### Requirement: The list and the record fit every width and the keyboard
 
-At 390, 768, and 1280 px the page and the record MUST NOT scroll horizontally.
-On narrow screens the list SHALL show each customer as a card with every field
-and its action, and on wide screens as a table. The filters, "Marcar contato",
+At 390, 768, 1024, and 1280 px the page and the record MUST NOT scroll
+horizontally. Below 1280 px the list SHALL show each customer as a card with
+every field and its action, and from 1280 px as a table: with the portal menu
+beside the content, seven columns and the action do not fit a 1024 px screen. The filters, "Marcar contato",
 the note field, and its confirmation MUST be labelled and usable with the
 keyboard alone, and the page MUST pass an automated accessibility check.
 
@@ -221,6 +222,11 @@ keyboard alone, and the page MUST pass an automated accessibility check.
 
 - **WHEN** the manager opens Clientes em risco at 390 px
 - **THEN** the customers appear as cards with every field and no horizontal scrolling
+
+#### Scenario: Laptop screen beside the menu
+
+- **WHEN** the manager opens Clientes em risco at 1024 px
+- **THEN** the customers appear as cards, without horizontal scrolling and without words broken inside a squeezed table
 
 #### Scenario: Keyboard only
 

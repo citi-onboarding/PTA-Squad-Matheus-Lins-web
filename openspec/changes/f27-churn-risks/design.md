@@ -97,8 +97,9 @@ change `f27-churn-risks` (#24): `ChurnRiskList`, `ChurnRiskItem`,
    other failure to the generic message, never the API `detail` (same rule as
    F07). The dialog keeps the typed note on failure.
 
-6. **Presentation.** `DataTable` with `tableFrom="lg"` (seven columns do not
-   fit a tablet), the row action "Marcar contato", and labelled cards below.
+6. **Presentation.** `DataTable` with `tableFrom="xl"` (seven columns and
+   the action do not fit a tablet, nor a 1024 px screen once the portal menu
+   takes its side column; a new `xl` breakpoint of the design system), the row action "Marcar contato", and labelled cards below.
    Band badges: Alto → `error`, Médio → `warning`, Baixo → `neutral`, added
    to the "Domain status mapping" of `DESIGN.md`. Dates through
    `parseAbsolute` and the `format-recife` helpers; money through `reais`. The

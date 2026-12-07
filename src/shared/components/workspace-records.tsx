@@ -234,11 +234,13 @@ export type DataColumn<T> = {
 const tableBreakpoints = {
   md: { table: "hidden w-full md:table", cards: "grid gap-3 md:hidden" },
   lg: { table: "hidden w-full lg:table", cards: "grid gap-3 lg:hidden" },
+  xl: { table: "hidden w-full xl:table", cards: "grid gap-3 xl:hidden" },
 };
 
 /**
- * Responsive table/list (DESIGN.md): a semantic table from 768 px, or from
- * 1024 px for tables too wide for a tablet, labelled cards below, keeping
+ * Responsive table/list (DESIGN.md): a semantic table from 768 px, from
+ * 1024 px for tables too wide for a tablet, or from 1280 px for tables too
+ * wide for 1024 px beside the portal menu; labelled cards below, keeping
  * every field and the row action.
  */
 export function DataTable<T>({

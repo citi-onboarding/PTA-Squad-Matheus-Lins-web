@@ -89,8 +89,8 @@ export function ChurnRiskTable({
       columns={columns}
       rows={items}
       rowKey={(item) => item.customerCode}
-      // Seven columns and the action do not fit a 768 px tablet.
-      tableFrom="lg"
+      // Seven columns and the action do not fit beside the menu at 1024 px.
+      tableFrom="xl"
       {...(onRecordContact && {
         rowAction: (item: ChurnRiskItem) => (
           <Button

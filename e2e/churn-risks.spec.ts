@@ -169,7 +169,8 @@ async function expectNoHorizontalScroll(page: Page) {
 }
 
 test.describe("F27 / US-027 Clientes em risco across widths", () => {
-  for (const width of [390, 768, 1280]) {
+  // 1024 px: the portal menu leaves too little room for the table.
+  for (const width of [390, 768, 1024, 1280]) {
     test(`fits at ${width} px and records a contact with the keyboard`, async ({
       page,
     }) => {
@@ -180,9 +181,9 @@ test.describe("F27 / US-027 Clientes em risco across widths", () => {
       await expect(
         page.getByRole("heading", { level: 1, name: "Clientes em risco" }),
       ).toBeVisible();
-      // The table from 1024 px, the labelled cards below it.
+      // The table from 1280 px, the labelled cards below it.
       const list =
-        width >= 1024
+        width >= 1280
           ? page.getByRole("table", { name: "Clientes em risco" })
           : page.getByRole("list", { name: "Clientes em risco" });
       await expect(list).toBeVisible();
