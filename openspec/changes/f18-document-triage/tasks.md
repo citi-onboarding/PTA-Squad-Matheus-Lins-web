@@ -2,11 +2,11 @@
 
 - [x] 1.1 Write the task, proposal, document-triage spec, design, and tasks for F18, F19, and F20 (US-018, US-019, US-020, RN-08, RN-10, RN-13, RN-19)
 - [x] 1.2 Run `pnpm exec openspec validate f18-document-triage --strict`
-- [ ] 1.3 Send the backend team the request for `GET /documents/:id/file` (same visibility as `GET /documents/:id`, `application/pdf`)
+- [x] 1.3 Add `GET /documents/:id/file` to the backend (same visibility as `GET /documents/:id`, `application/pdf`): backend PR #30
 
 ## 2. Red
 
-- [ ] 2.1 Developer writes transport tests in `client.test.ts`: a `FormData` body is sent untouched without a JSON `Content-Type`; `requestBlob` returns a Blob, keeps the auth headers, the relative-path guard, the 401 flow, and throws `ApiError` on non-2xx
+- [ ] 2.1 Developer writes transport tests in `create-client.test.ts`: a `FormData` body is sent untouched without a JSON `Content-Type`; `requestBlob` returns a Blob, keeps the auth headers, the relative-path guard, the 401 flow, and throws `ApiError` on non-2xx
 - [ ] 2.2 Developer writes API and view tests for the feature: Zod validation of the list, the detail (with and without `proposal` and `contractProposal`), the created document, the confirmed order, and the saved contract; type and status labels; the derived triage state (processing, unreadable, spending limit, AI error, result); notes from the latest finished run; the order review functions (initial items, corrections, removal and undo, missing fields, confirmation body); the contract form functions (proposal to values, validation, money in reais to cents, payment terms, body); the per-action error messages
 - [ ] 2.3 Developer writes component and routing tests with MSW, in the shape of backend `main` and `feat/f20-contract-from-pdf`, for every scenario of the spec: menu by role; finance refused without a request; upload (success, not a PDF, over 10 MB, 400); list fields, order, empty, and failure with retry; PDF next to the result, link fallback, and file failure; processing that refreshes on its own (fake timers); order, other, and contract results; customer choice with 409; unreadable, spending limit, and other AI error without confirmation; not found; order review, removal and undo, blocked confirmation, success opening `/pedidos/:id`, 409, and 422; contract save by the manager with the corrected end date and the list invalidated, amendment notice, seller read-only, 409, 404, and 400; leaving without confirming sends nothing; English detail never shown
 - [ ] 2.4 Developer writes a Playwright + axe test for the triage flow at 390, 768, and 1280 px, including the keyboard path to upload, correct an item, and confirm

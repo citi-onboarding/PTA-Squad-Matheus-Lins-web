@@ -69,7 +69,7 @@ fails to load, the page SHALL say so and offer "Tentar de novo".
 #### Scenario: Newest first with every field
 
 - **WHEN** the API returns an order uploaded on 2026-12-08 10:15 (Recife) and a contract uploaded on 2026-12-07
-- **THEN** the order is listed first with its file name, "Pedido", its customer code, its status label, and "08/12/2026 10:15"
+- **THEN** the order is listed first with its file name, "Pedido", its customer code, its status label, and "08/12/2026 às 10:15"
 
 #### Scenario: No documents
 

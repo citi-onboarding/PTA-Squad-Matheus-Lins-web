@@ -33,11 +33,16 @@ export type RequestOptions<TSchema extends z.ZodType> = Omit<
   timeoutMs?: number;
 };
 
+/** Options of a binary request: the answer is read as a Blob, not parsed. */
+export type BlobRequestOptions = Omit<RequestOptions<z.ZodType>, "schema">;
+
 export type ApiClient = {
   request<TSchema extends z.ZodType>(
     path: string,
     options: RequestOptions<TSchema>,
   ): Promise<z.output<TSchema>>;
+  /** Reads a binary answer, such as a PDF (F18, design D1). */
+  requestBlob(path: string, options?: BlobRequestOptions): Promise<Blob>;
 };
 
 function createUrl(
@@ -208,6 +213,10 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       }
 
       return parsedBody.data;
+    },
+
+    requestBlob(): Promise<Blob> {
+      return Promise.reject(new Error("Not implemented"));
     },
   };
 }

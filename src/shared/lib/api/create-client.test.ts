@@ -227,3 +227,138 @@ describe("createApiClient", () => {
     ).rejects.toThrow("relative URLs");
   });
 });
+
+// F18 / US-018 design D1: the upload sends a multipart body and the PDF is
+// read as binary, through the same guards as every other request.
+describe("createApiClient files", () => {
+  it("F18 / US-018 sends a FormData body untouched, letting the browser set the multipart type", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        Response.json({ id: 42, status: "RECEIVED" }, { status: 201 }),
+      );
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      getAuthHeaders: () => ({ Authorization: "Bearer sent-token" }),
+      fetch: fetchMock,
+    });
+    const form = new FormData();
+    form.append(
+      "file",
+      new File(["%PDF-1.7"], "pedido.pdf", { type: "application/pdf" }),
+    );
+
+    await expect(
+      client.request("documents", {
+        method: "POST",
+        body: form,
+        schema: z.object({ id: z.number(), status: z.string() }),
+      }),
+    ).resolves.toEqual({ id: 42, status: "RECEIVED" });
+
+    const init = fetchMock.mock.calls[0][1];
+    expect(init?.body).toBe(form);
+    const headers = new Headers(init?.headers);
+    expect(headers.has("Content-Type")).toBe(false);
+    expect(headers.get("Authorization")).toBe("Bearer sent-token");
+    expect(headers.get("Accept")).toBe("application/json");
+  });
+
+  it("F18 / US-018 reads a binary answer as a Blob with the session headers", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(new Blob(["%PDF-1.7 bytes"]), {
+        headers: { "Content-Type": "application/pdf" },
+      }),
+    );
+    const client = createApiClient({
+      baseUrl: "https://api.example.com/v1",
+      getAuthHeaders: () => ({ Authorization: "Bearer sent-token" }),
+      fetch: fetchMock,
+    });
+
+    const blob = await client.requestBlob("documents/42/file");
+
+    expect(blob).toBeInstanceOf(Blob);
+    expect(blob.type).toBe("application/pdf");
+    await expect(blob.text()).resolves.toBe("%PDF-1.7 bytes");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe("https://api.example.com/v1/documents/42/file");
+    expect(init?.credentials).toBe("same-origin");
+    expect(new Headers(init?.headers).get("Authorization")).toBe(
+      "Bearer sent-token",
+    );
+  });
+
+  it("F18 / US-018 throws ApiError with the problem body when a binary request fails", async () => {
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json(
+            { status: 404, detail: "Document 77 was not found" },
+            { status: 404 },
+          ),
+        ),
+    });
+
+    const promise = client.requestBlob("documents/77/file");
+
+    await expect(promise).rejects.toBeInstanceOf(ApiError);
+    await expect(promise).rejects.toMatchObject({
+      status: 404,
+      url: "https://api.example.com/documents/77/file",
+      body: { status: 404, detail: "Document 77 was not found" },
+    });
+  });
+
+  it("F01 / RN-08 runs the unauthorized hook with the sent headers on a binary 401", async () => {
+    const onUnauthorized = vi.fn();
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      getAuthHeaders: () => ({ Authorization: "Bearer sent-token" }),
+      onUnauthorized,
+      fetch: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json({ message: "Unauthorized" }, { status: 401 }),
+        ),
+    });
+
+    await expect(client.requestBlob("documents/42/file")).rejects.toMatchObject(
+      { name: "ApiError", status: 401 },
+    );
+
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+    const [, sent] = onUnauthorized.mock.calls[0] as [
+      Response,
+      { headers: Headers },
+    ];
+    expect(sent.headers.get("Authorization")).toBe("Bearer sent-token");
+  });
+
+  it("rejects absolute URLs and honours the timeout for binary requests", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            "abort",
+            () => reject(init.signal?.reason),
+            { once: true },
+          );
+        }),
+    );
+    const client = createApiClient({
+      baseUrl: "https://api.example.com",
+      timeoutMs: 5,
+      fetch: fetchMock,
+    });
+
+    await expect(
+      client.requestBlob("https://malicious.example/documents/42/file"),
+    ).rejects.toThrow("relative URLs");
+    await expect(
+      client.requestBlob("documents/42/file"),
+    ).rejects.toHaveProperty("name", "TimeoutError");
+  });
+});
