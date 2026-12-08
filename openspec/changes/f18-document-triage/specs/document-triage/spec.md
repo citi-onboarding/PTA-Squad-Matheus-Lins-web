@@ -1,0 +1,308 @@
+## Purpose
+
+Lets sellers and the manager upload order and contract PDFs, check the AI triage
+next to the document, correct it, and confirm it, so nothing read from a
+document is saved without a person's confirmation (F18, F19, F20, US-018,
+US-019, US-020, RN-10).
+
+## ADDED Requirements
+
+### Requirement: Sellers and the manager open Triagem
+
+The menu MUST offer "Triagem" to sellers and the manager and MUST NOT offer it
+to finance or administrators. Opening `/triagem` or a document under it SHALL
+show the page to sellers and the manager. Finance or an administrator opening it
+MUST see "Você não tem acesso a esta página", and the portal MUST NOT request any
+document for them (RN-08).
+
+#### Scenario: Menu entry by role
+
+- **WHEN** a seller, the manager, finance, or an administrator opens the portal
+- **THEN** the menu shows "Triagem" only to the seller and the manager
+
+#### Scenario: Finance is refused
+
+- **WHEN** finance opens `/triagem`
+- **THEN** the page reads "Você não tem acesso a esta página" and no document request is made
+
+### Requirement: A person uploads one PDF for triage
+
+The page SHALL let the person choose one PDF of at most 10 MB, by pointer or
+keyboard, and send it. A file that is not a PDF or is larger than 10 MB MUST NOT
+be sent, and the page MUST explain why: "Envie um arquivo PDF." or "O arquivo
+passa de 10 MB.". When the API refuses the file (400), the page MUST read
+"Não foi possível enviar este arquivo. Envie um PDF de até 10 MB.". After a
+successful upload the page SHALL open the new document's detail, which shows it
+as processing.
+
+#### Scenario: Upload opens the processing document
+
+- **WHEN** a seller sends a 2 MB PDF and the API answers 201 with id 42
+- **THEN** the detail of document 42 opens and shows that the document is being processed
+
+#### Scenario: Not a PDF
+
+- **WHEN** a seller chooses a `.png` file
+- **THEN** the page reads "Envie um arquivo PDF." and nothing is sent
+
+#### Scenario: Larger than 10 MB
+
+- **WHEN** a seller chooses an 11 MB PDF
+- **THEN** the page reads "O arquivo passa de 10 MB." and nothing is sent
+
+#### Scenario: The API refuses the file
+
+- **WHEN** the upload answers 400
+- **THEN** the page reads "Não foi possível enviar este arquivo. Envie um PDF de até 10 MB." and the list is unchanged
+
+### Requirement: The list shows the visible documents newest first
+
+The page SHALL list the documents the API returns, in the order returned (newest
+first). Each item SHALL show the file name; the type as "Pedido", "Contrato",
+"Outro", or "Ainda não classificado"; the customer code, or "Cliente não
+identificado"; the status as "Na fila" (RECEIVED), "Processando" (PROCESSING),
+"Pronto para revisão" (DONE), "Não lido" (UNREADABLE), or "Falhou" (FAILED); and
+the upload date and time in America/Recife. Each item SHALL open its detail.
+With no document the page SHALL read "Nenhum documento enviado". When the list
+fails to load, the page SHALL say so and offer "Tentar de novo".
+
+#### Scenario: Newest first with every field
+
+- **WHEN** the API returns an order uploaded on 2026-12-08 10:15 (Recife) and a contract uploaded on 2026-12-07
+- **THEN** the order is listed first with its file name, "Pedido", its customer code, its status label, and "08/12/2026 10:15"
+
+#### Scenario: No documents
+
+- **WHEN** the API returns no document
+- **THEN** the page reads "Nenhum documento enviado"
+
+#### Scenario: Load failure
+
+- **WHEN** the list answers 500
+- **THEN** the page says the documents could not be loaded and "Tentar de novo" asks again
+
+### Requirement: The detail shows the PDF next to the result
+
+The detail SHALL show the document's PDF on one side and the result on the
+other; on a screen 390 px wide they SHALL be stacked, the PDF first. The PDF
+MUST be fetched with the person's session. When the browser cannot show the PDF
+inline, or the PDF cannot be loaded, the detail SHALL offer "Abrir PDF em nova
+aba" where it can and MUST still show the result.
+
+#### Scenario: PDF next to the result
+
+- **WHEN** a seller opens a DONE document whose file loads
+- **THEN** the PDF and the result are shown side by side
+
+#### Scenario: Browser without an inline viewer
+
+- **WHEN** the browser cannot show the PDF inline
+- **THEN** the detail offers "Abrir PDF em nova aba", which opens the document, and the result is still shown
+
+#### Scenario: File unavailable
+
+- **WHEN** the file request fails
+- **THEN** the detail reads "Não foi possível carregar o PDF." and the result is still shown
+
+### Requirement: A processing document refreshes on its own
+
+While a document is RECEIVED or PROCESSING, the detail SHALL show that it is
+being processed and SHALL ask the API again on its own, without a reload, until
+the status changes. It MUST NOT offer any confirmation meanwhile.
+
+#### Scenario: Processing turns into a result
+
+- **WHEN** the detail first answers PROCESSING and a later answer is DONE
+- **THEN** the processing message gives way to the result without any action from the person
+
+### Requirement: The result shows type, reason, customer, notes, and steps
+
+For a DONE document the result SHALL show the type and the reason for it; the
+customer as legal name, CNPJ, and code, marked "Fora da sua carteira" when the
+API says so, or "Cliente não identificado" when there is none; the notes found
+in the document, presented as text found in the document that was not followed
+(RN-19); and the agent steps in order, each with what was asked and what was
+found. For an "Outro" document the result SHALL show only the type and the
+reason, besides the steps. No credit data is shown (backend ADR 0015).
+
+#### Scenario: Order result
+
+- **WHEN** a seller opens a DONE order document with a customer, one note, and three steps
+- **THEN** the result shows "Pedido", the reason, the customer's legal name, CNPJ, and code, the note as text found in the document, and the three steps in order
+
+#### Scenario: Other document
+
+- **WHEN** the document type is OTHER
+- **THEN** the result shows "Outro", the reason, and the steps, and offers no confirmation
+
+### Requirement: The person chooses the customer among the options
+
+When a DONE document has no customer and has customer options, the result SHALL
+list each option with legal name, CNPJ, code, and why it was offered, and let the
+person choose one. Choosing saves the choice and the result SHALL then show the
+chosen customer. A 409 MUST read "O cliente deste documento já foi escolhido."
+and show the current document; a 422 MUST read "Este cliente não está entre as
+opções.".
+
+#### Scenario: Choosing an option
+
+- **WHEN** a seller chooses the option with code C-102 and the API answers with that customer
+- **THEN** the result shows customer C-102 and the options are no longer offered
+
+#### Scenario: Customer already chosen
+
+- **WHEN** the choice answers 409
+- **THEN** the page reads "O cliente deste documento já foi escolhido." and shows the document as it now is
+
+### Requirement: Failed triage states offer no confirmation
+
+An UNREADABLE document SHALL read "Não foi possível ler este arquivo". A FAILED
+document whose latest run error is "Limite de gasto de IA atingido" SHALL show
+that message and say that the triage did not run. Any other FAILED document
+SHALL read "A análise deste documento falhou." and MUST NOT show the run's error
+text. None of these states MUST offer a confirmation.
+
+#### Scenario: Unreadable document
+
+- **WHEN** the document is UNREADABLE
+- **THEN** the detail reads "Não foi possível ler este arquivo" and no confirm button is shown
+
+#### Scenario: AI spending limit reached
+
+- **WHEN** the document is FAILED and its latest run error is "Limite de gasto de IA atingido"
+- **THEN** the detail shows "Limite de gasto de IA atingido" and "A triagem não rodou.", without a confirm button
+
+#### Scenario: Other AI error
+
+- **WHEN** the document is FAILED with the run error "Model not found"
+- **THEN** the detail reads "A análise deste documento falhou." and "Model not found" is not shown
+
+### Requirement: A document the person cannot see is not found
+
+When the detail answers 404, or the address holds an invalid id, the page SHALL
+read "Documento não encontrado" and offer the way back to the list.
+
+#### Scenario: Another seller's document
+
+- **WHEN** a seller opens `/triagem/77`, uploaded by another seller, and the API answers 404
+- **THEN** the page reads "Documento não encontrado"
+
+### Requirement: The seller reviews the order proposal
+
+For a DONE order document with a proposal, the result SHALL list each proposed
+item with its description, unit, quantity, product code, and the PDF excerpt it
+came from (page and text), and SHALL list the alerts with their messages. Items
+marked for review SHALL stand out with their reason and SHALL let the person
+type the product code and the quantity. Any item SHALL be removable; a removed
+item SHALL stay visible as removed with "Desfazer" until confirmation. The
+proposal total SHALL be shown in reais. Corrections MUST stay on the screen only:
+leaving the page without confirming saves nothing.
+
+#### Scenario: Items, excerpts, and alerts
+
+- **WHEN** the proposal has two items and a PRICE_DIFFERS alert
+- **THEN** each item shows its excerpt with the page, and the alert message is shown
+
+#### Scenario: Removing and restoring an item
+
+- **WHEN** the seller removes a freight line and then chooses "Desfazer"
+- **THEN** the line is back among the items to be confirmed
+
+#### Scenario: Leaving without confirming
+
+- **WHEN** the seller corrects a quantity and leaves the page
+- **THEN** no request other than reads is made
+
+### Requirement: Confirming the order opens the Draft order
+
+"Confirmar e abrir o pedido" SHALL be offered only for a DONE order document with
+a customer. When an item kept for confirmation has no product code or no
+positive whole quantity, or every item was removed, confirming MUST NOT send
+anything and MUST show which items are missing what. Otherwise it SHALL send the
+kept items as corrected and, on success, open the Draft order on the new-order
+screen. A 409 MUST read "Este documento já foi confirmado."; a 422 MUST read
+"Não foi possível abrir o pedido. Confira os códigos dos produtos e as
+quantidades."; a 404 MUST read "Documento não encontrado". When the order
+document has no customer, the result SHALL read "Escolha o cliente antes de
+abrir o pedido." if there are options, or "Cliente não identificado: não é
+possível abrir este pedido pela triagem." if there are none.
+
+#### Scenario: Confirmation blocked by items for review
+
+- **WHEN** an item kept for confirmation still has no product code and the seller confirms
+- **THEN** nothing is sent and the page shows that item as missing the product code
+
+#### Scenario: Confirmation opens the order
+
+- **WHEN** every kept item has a product code and a quantity and the API answers with order 310
+- **THEN** the new-order screen opens order 310 as a Draft
+
+#### Scenario: Already confirmed
+
+- **WHEN** the confirmation answers 409
+- **THEN** the page reads "Este documento já foi confirmado." and no order is opened
+
+#### Scenario: Unknown product code
+
+- **WHEN** the confirmation answers 422
+- **THEN** the page reads "Não foi possível abrir o pedido. Confira os códigos dos produtos e as quantidades." and keeps the corrections
+
+### Requirement: The manager saves the contract proposal
+
+For a DONE contract document with a contract proposal, the result SHALL show a
+form with number, customer code, start date, end date, notice days, automatic
+renewal, payment terms in days, and minimum monthly volume in reais, filled with
+the proposal; fields marked for review SHALL stand out with their reason and PDF
+excerpt; and an amendment SHALL be announced as "Este contrato tem aditivo".
+When no customer was identified the customer code SHALL be typed. "Salvar
+contrato" SHALL be offered only to the manager; when a required field is empty
+or invalid, saving MUST NOT send anything and MUST show the field's problem. On
+success the page SHALL read "Contrato salvo" and offer the contracts list, where
+the contract appears. A 409 MUST read "Já existe um contrato com este número."; a
+404 MUST read "Cliente não encontrado. Confira o código."; a 400 MUST read
+"Confira os campos do contrato.". A seller SHALL see the proposal read-only with
+"Somente a gerente pode salvar contratos." and no save button. When the API sends
+no contract proposal, only the type, reason, customer, notes, and steps are
+shown.
+
+#### Scenario: Corrected end date is saved
+
+- **WHEN** the manager changes the end date from 31/12/2026 to 30/06/2027 and saves, and the API answers 201
+- **THEN** the page reads "Contrato salvo", the contract was sent with end date 2027-06-30, and the contracts list shows it
+
+#### Scenario: Amendment notice
+
+- **WHEN** the contract proposal has an amendment
+- **THEN** the result shows "Este contrato tem aditivo"
+
+#### Scenario: Seller sees it read-only
+
+- **WHEN** a seller opens a DONE contract document with a proposal
+- **THEN** the proposal is shown read-only with "Somente a gerente pode salvar contratos." and no "Salvar contrato"
+
+#### Scenario: Duplicate number
+
+- **WHEN** saving answers 409
+- **THEN** the page reads "Já existe um contrato com este número." and keeps the form as typed
+
+### Requirement: Errors are shown in Portuguese only
+
+Every error from the API (400, 404, 409, 422, server, or network) SHALL be shown
+with a Brazilian Portuguese message; the API's own text MUST NOT be shown. A 401
+SHALL follow the existing expired-session flow.
+
+#### Scenario: English detail is hidden
+
+- **WHEN** a request answers 422 with the detail "An item is still for review"
+- **THEN** the page shows only its Portuguese message
+
+### Requirement: The flow works at 390 px and by keyboard
+
+At 390 px wide the list, the detail, the order review, and the contract form
+MUST NOT scroll horizontally, every field SHALL have a label, and every action
+SHALL be reachable and usable by keyboard, with AA contrast.
+
+#### Scenario: Whole flow by keyboard at 390 px
+
+- **WHEN** a seller uploads, opens the result, corrects an item, and confirms using only the keyboard on a 390 px screen
+- **THEN** every step is reachable, the page never scrolls horizontally, and axe reports no violation
