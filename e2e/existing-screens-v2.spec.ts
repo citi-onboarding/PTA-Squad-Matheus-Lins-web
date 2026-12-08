@@ -96,7 +96,7 @@ async function simulateApi(page: Page, user: typeof seller | typeof manager) {
     sessionStorage.setItem("distrilux.session-token", token);
   }, TOKEN);
   await page.route(
-    /localhost:3001\/(auth|sync|customers|orders|products)/,
+    /localhost:3001\/(auth|sync|customers|orders|products|dashboard)/,
     async (route) => {
       const request = route.request();
       if (request.method() === "OPTIONS") return answer(route, 204);
@@ -137,6 +137,32 @@ async function simulateApi(page: Page, user: typeof seller | typeof manager) {
         });
       if (path === "/orders/42") return answer(route, 200, draft);
       if (path === "/products") return answer(route, 200, { items: [] });
+      if (path === "/dashboard/weekly-revenue")
+        return answer(route, 200, {
+          weekStart: "2026-11-30",
+          weekEnd: "2026-12-06",
+          totalCents: 1_000_000,
+          previousTotalCents: 800_000,
+          variationCents: 200_000,
+          variationPercent: 25,
+          bySeller: [
+            { sellerCode: "Paty", sellerName: "Paty", totalCents: 1_000_000 },
+          ],
+          byState: [{ state: "PE", totalCents: 1_000_000 }],
+          lastSyncAt: "2026-12-02T13:00:00.000Z",
+        });
+      if (path === "/dashboard/overdue-customers")
+        return answer(route, 200, [
+          {
+            code: "C0016",
+            legalName: "Instaladora Garanhuns Ltda",
+            sellerCode: "Paty",
+            sellerName: "Paty",
+            overdueCents: 125_000,
+            maxDaysLate: 12,
+            overdueCount: 1,
+          },
+        ]);
       return answer(route, 404, { status: 404 });
     },
   );
@@ -149,7 +175,12 @@ const screens = [
   { name: "order draft", path: "/pedidos/42", user: seller },
   { name: "my orders", path: "/pedidos", user: seller },
   { name: "order detail", path: "/pedidos/8/detalhes", user: seller },
-  { name: "under construction", path: "/painel", user: manager },
+  {
+    name: "dashboard",
+    path: "/painel",
+    user: manager,
+    ready: "Faturamento da semana",
+  },
   { name: "not found", path: "/pagina-que-nao-existe", user: seller },
   { name: "design system", path: "/design-system", user: seller },
 ] as const;
@@ -164,6 +195,9 @@ for (const screen of screens)
       await page.goto(screen.path);
 
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // A screen with data is checked loaded, not in its error state.
+      if ("ready" in screen)
+        await expect(page.getByText(screen.ready)).toBeVisible();
       await page.waitForLoadState("networkidle");
       expect(
         await page.evaluate(

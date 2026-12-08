@@ -1,0 +1,90 @@
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+
+import {
+  Alert,
+  LoadingIndicator,
+} from "@/shared/components/workspace-controls";
+import { useApiClient } from "@/shared/lib/api/api-client-context";
+import { ApiError } from "@/shared/lib/api/errors";
+
+import { todayInRecife } from "../lib/dashboard-view";
+import {
+  overdueCustomersQueryOptions,
+  weeklyRevenueQueryOptions,
+} from "../queries/dashboard-queries";
+import type { DashboardFilters } from "../types/dashboard";
+import { OverdueCustomers } from "./overdue-customers";
+import { RetryAlert } from "./retry-alert";
+import { WeekRevenue } from "./week-revenue";
+
+type DashboardPageProps = {
+  /** The current session; the numbers are cached per session. */
+  sessionKey: string;
+  /** The week and the seller kept in the page address (design D1). */
+  filters: DashboardFilters;
+  onFiltersChange: (filters: DashboardFilters) => void;
+};
+
+/** "Painel": the commercial dashboard of the manager and finance (F13, F14). */
+export function DashboardPage({
+  sessionKey,
+  filters,
+  onFiltersChange,
+}: DashboardPageProps) {
+  const client = useApiClient();
+  const revenue = useQuery(
+    weeklyRevenueQueryOptions(client, sessionKey, filters.week),
+  );
+  // The same query as the overdue block, shared through the cache: a 403
+  // from either request denies the whole page (design D6).
+  const overdue = useQuery(
+    overdueCustomersQueryOptions(client, sessionKey, filters.sellerCode),
+  );
+  const today = todayInRecife();
+
+  if (isForbidden(revenue.error) || isForbidden(overdue.error))
+    return (
+      <PageFrame>
+        <Alert>Você não tem acesso a esta página</Alert>
+      </PageFrame>
+    );
+
+  return (
+    <PageFrame>
+      {revenue.isPending ? (
+        <LoadingIndicator label="Carregando o faturamento…" />
+      ) : revenue.isError ? (
+        <RetryAlert
+          message="Não foi possível carregar o faturamento."
+          onRetry={() => void revenue.refetch()}
+        />
+      ) : (
+        <WeekRevenue
+          revenue={revenue.data}
+          chosenDay={filters.week ?? today}
+          today={today}
+          onWeek={(week) => onFiltersChange({ ...filters, week })}
+        />
+      )}
+      <OverdueCustomers
+        sessionKey={sessionKey}
+        sellerCode={filters.sellerCode}
+        onSeller={(sellerCode) => onFiltersChange({ ...filters, sellerCode })}
+      />
+    </PageFrame>
+  );
+}
+
+function isForbidden(error: Error | null): boolean {
+  return error instanceof ApiError && error.status === 403;
+}
+
+function PageFrame({ children }: { children: ReactNode }) {
+  return (
+    <section className="mx-auto grid w-full max-w-6xl min-w-0 gap-6">
+      <h1 className="font-heading text-2xl font-bold tracking-tight">Painel</h1>
+      {children}
+    </section>
+  );
+}
