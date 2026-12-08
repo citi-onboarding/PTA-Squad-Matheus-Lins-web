@@ -318,6 +318,7 @@ describe("F12 / US-012 one block per file", { timeout: 15_000 }, () => {
     expect(countOf(customers, "Corrigidas")).toBe("9");
     expect(countOf(customers, "Descartadas")).toBe("6");
     expect(countOf(customers, "Pendentes")).toBe("2");
+    expect(customers).toHaveTextContent("Última carga em 28/11/2026 às 10:00");
     expect(
       screen.getByRole("region", {
         name: "Pedidos 2025-2026 - Comercial.xlsx",
@@ -383,6 +384,20 @@ describe("F12 / US-012 the issue list", { timeout: 15_000 }, () => {
     expect(issueCalls.at(-1)?.get("file")).toBe("RECEIVABLES");
     expect(router.state.location.search).toContain("arquivo=RECEIVABLES");
     expect(router.state.location.search).toContain("tratamento=PENDING");
+  });
+
+  it("labels the fields of each issue card", async () => {
+    renderPortal();
+
+    const list = await screen.findByRole("list", {
+      name: "Problemas da carga",
+    });
+    for (const card of within(list).getAllByRole("listitem"))
+      expect(
+        within(card)
+          .getAllByRole("term")
+          .map((term) => term.textContent),
+      ).toEqual(["Arquivo", "Linha", "Motivo", "Tratamento"]);
   });
 
   it("reads the filters from the address", async () => {

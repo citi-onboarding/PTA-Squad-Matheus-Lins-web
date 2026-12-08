@@ -27,3 +27,10 @@
 - [x] 5.3 Write `docs/changes/f12-history-load-report.md`, evaluate the ADR, update the indexes
 - [x] 5.4 Review with `citi-review-change` and fix what belongs to this task
 - [x] 5.5 Prepare the pull request with `citi-prepare-pr`; commit, push, and open it after confirmation
+
+## 6. Review fixes
+
+- [x] 6.1 Update the spec (Recife date format, only the current menu item, counts never overlap, failed request, no match, labelled cards and 44 px controls); run `openspec validate --strict`
+- [x] 6.2 Red: tests for the date format, the labelled cards, and the 44 px "Ver"
+- [x] 6.3 Green: the shared date helpers, `Button` for "Ver", labelled issue cards
+- [x] 6.4 Rerun the gates with `citi-verify-scope`, new screenshots at 390, 768, and 1280 px, and update the change document with `citi-close-change`

@@ -13,17 +13,6 @@ export const TREATMENT_TONES = {
   CORRECTED: "success",
 } as const satisfies Record<IssueTreatment, string>;
 
-const dateTime = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Recife",
-  dateStyle: "short",
-  timeStyle: "short",
-});
-
-/** "28/11/2026 às 10:00", in Recife time. */
-export function formatRunTime(iso: string): string {
-  return dateTime.format(new Date(iso)).replace(", ", " às ");
-}
-
 const integer = new Intl.NumberFormat("pt-BR");
 
 export function formatCount(value: number): string {

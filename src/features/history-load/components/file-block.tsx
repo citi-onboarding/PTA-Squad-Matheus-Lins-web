@@ -1,11 +1,12 @@
 import { useId } from "react";
 
-import { StatusBadge } from "@/shared/components/workspace-controls";
+import { Button, StatusBadge } from "@/shared/components/workspace-controls";
 import { recordStyles } from "@/shared/components/record-styles";
+import { parseAbsolute } from "@/shared/lib/datetime";
+import { formatRecifeDateTime } from "@/shared/lib/format-recife";
 
 import {
   formatCount,
-  formatRunTime,
   TREATMENT_LABELS,
   TREATMENT_TONES,
 } from "../lib/history-load-labels";
@@ -49,7 +50,8 @@ export function FileBlock({ report, onChooseProblem }: FileBlockProps) {
           {report.fileName}
         </h2>
         <p className="text-text-secondary text-sm">
-          Última carga em {formatRunTime(report.startedAt)}
+          Última carga em{" "}
+          {formatRecifeDateTime(parseAbsolute(report.startedAt))}
           {report.result === "SUCCESS" ? "" : ` (${report.result})`}
         </p>
       </div>
@@ -89,20 +91,21 @@ export function FileBlock({ report, onChooseProblem }: FileBlockProps) {
                   tone={TREATMENT_TONES[problem.treatment]}
                 />
               </span>
-              <button
-                type="button"
-                className="text-text-accent justify-self-end text-sm underline"
-                aria-label={`Ver ${problem.reasonLabel}`}
-                onClick={() =>
-                  onChooseProblem({
-                    file: report.file,
-                    treatment: problem.treatment,
-                    reason: problem.reason,
-                  })
-                }
-              >
-                Ver
-              </button>
+              <span className="justify-self-end">
+                <Button
+                  variant="tertiary"
+                  ariaLabel={`Ver ${problem.reasonLabel}`}
+                  onClick={() =>
+                    onChooseProblem({
+                      file: report.file,
+                      treatment: problem.treatment,
+                      reason: problem.reason,
+                    })
+                  }
+                >
+                  Ver
+                </Button>
+              </span>
             </li>
           ))}
         </ul>

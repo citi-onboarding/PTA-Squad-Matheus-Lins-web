@@ -50,7 +50,12 @@ issue with its row, reason, and original value.
   `pnpm load:history`.
 - A manager or seller, or an API answer of 403: "Você não tem acesso a esta
   página".
-- At 390 px there is no horizontal scrolling and the lists are cards.
+- At 390 px there is no horizontal scrolling and the lists are cards; each
+  issue card labels its fields (Arquivo, Linha, Motivo, Tratamento), and "Ver"
+  is a 44 px design-system button. From 768 px the labels are for screen
+  readers only and the issues read as rows.
+- The date of the latest load uses the shared Recife helpers
+  (`parseAbsolute`, `formatRecifeDateTime`).
 
 ## Impact
 
@@ -83,6 +88,32 @@ All on 2026-12-07, Windows, Node 26 (`NODE_OPTIONS=--no-experimental-webstorage`
 | Gates    | `pnpm build`                                                   | exit 0                                                                                 |
 | Gates    | `pnpm test:e2e`                                                | `99 passed (1.7m)`                                                                     |
 | Spec     | `pnpm exec openspec validate f12-history-load-report --strict` | `Change 'f12-history-load-report' is valid`                                            |
+
+### Review fixes (`citi-review-change`, 2026-12-07)
+
+The review after the pull request was opened found the date parsed with a
+local formatter instead of the shared helpers (`AGENTS.md` §Conventions), four
+behaviors with tests but no scenario (failed request, no match, only the
+current menu item, counts never overlapping), and the issue cards and "Ver"
+outside `DESIGN.md` (no labels at 390 px, a 20 px control). The spec gained the
+scenarios; the code got labelled cards, the `Button` for "Ver", and the shared
+date helpers.
+
+| Phase    | Command                                                                | Result                                                                                                                               |
+| -------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Spec     | `pnpm exec openspec validate f12-history-load-report --strict`         | `Change 'f12-history-load-report' is valid`                                                                                          |
+| Red      | `pnpm exec vitest run src/app/history-load-report.test.tsx`            | `Tests 1 failed \| 13 passed (14)`: `Unable to find an accessible element with the role "term"`                                      |
+| Red      | `pnpm exec playwright test e2e/history-load-report.spec.ts -g "44 px"` | `1 failed`: the label "Arquivo" not found; after the labels, `Expected: >= 44` `Received: 20`                                        |
+| Green    | the two commands above (whole e2e file)                                | `Tests 14 passed (14)`; `6 passed`                                                                                                   |
+| Refactor | `pnpm typecheck`; the two files                                        | exit 0; `Tests 14 passed (14)`; `6 passed`                                                                                           |
+| Gates    | `pnpm format:check`                                                    | first run flagged `file-block.tsx`; after Prettier on that file, `All matched files use Prettier code style!`                        |
+| Gates    | `pnpm verify`                                                          | typecheck and lint clean; one unrelated test timed out at 5 s per run (`auth-flow`, then `commercial-workspace`), each passing alone |
+| Gates    | `pnpm exec vitest run --maxWorkers=2`                                  | `Tests 628 passed (628)`; `spec:validate` `Totals: 14 passed, 0 failed`; `skills:check` exit 0                                       |
+| Gates    | `pnpm exec vitest run --coverage --maxWorkers=2`                       | `Tests 628 passed (628)`; statements 95 %, branches 92.07 %, functions 96.93 %, lines 96.02 %                                        |
+| Gates    | `pnpm build`                                                           | exit 0                                                                                                                               |
+| Gates    | `pnpm test:e2e`                                                        | `100 passed (2.3m)`                                                                                                                  |
+
+The screenshots were taken again after the fixes.
 
 Screenshots with a simulated API and fictional data, in
 `docs/changes/assets/f12-history-load-report/`: the page at 390, 768, and

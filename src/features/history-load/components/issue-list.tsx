@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   Button,
@@ -37,21 +38,24 @@ export function IssueList({ issues, fileNames, onPage }: IssueListProps) {
             key={issue.id}
             className={`${recordStyles.card} md:grid-cols-[minmax(0,10rem)_5rem_minmax(0,1fr)_auto_auto] md:items-center`}
           >
-            <span className="min-w-0 text-sm break-words">
-              {fileName(issue)}
-            </span>
-            <span className="text-sm tabular-nums">
-              Linha {issue.rowNumber}
-            </span>
-            <span className="min-w-0 text-sm break-words">
-              {issue.reasonLabel}
-            </span>
-            <span>
-              <StatusBadge
-                label={TREATMENT_LABELS[issue.treatment]}
-                tone={TREATMENT_TONES[issue.treatment]}
-              />
-            </span>
+            {/* A labelled card on a phone; on a wide screen the labels are
+                for screen readers and the fields line up as a row. */}
+            <dl className="grid grid-cols-[40%_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm md:contents">
+              <CardField label="Arquivo">{fileName(issue)}</CardField>
+              <CardField label="Linha">
+                <span className="tabular-nums">
+                  <span className="hidden md:inline">Linha </span>
+                  {issue.rowNumber}
+                </span>
+              </CardField>
+              <CardField label="Motivo">{issue.reasonLabel}</CardField>
+              <CardField label="Tratamento">
+                <StatusBadge
+                  label={TREATMENT_LABELS[issue.treatment]}
+                  tone={TREATMENT_TONES[issue.treatment]}
+                />
+              </CardField>
+            </dl>
             <Button
               variant="secondary"
               ariaLabel={`Abrir linha ${String(issue.rowNumber)} de ${fileName(issue)}`}
@@ -97,6 +101,21 @@ export function IssueList({ issues, fileNames, onPage }: IssueListProps) {
           </dl>
         </Modal>
       )}
+    </div>
+  );
+}
+
+function CardField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="contents">
+      <dt className="text-text-secondary md:sr-only">{label}</dt>
+      <dd className="min-w-0 break-words md:text-sm">{children}</dd>
     </div>
   );
 }

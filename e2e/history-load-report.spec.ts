@@ -206,6 +206,29 @@ for (const width of [390, 768, 1280]) {
   });
 }
 
+test("F12 labels the issue cards and keeps every control at 44 px at 390 px", async ({
+  page,
+}) => {
+  await simulateApi(page, "admin");
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/admin/carga");
+
+  const card = page
+    .getByRole("list", { name: "Problemas da carga" })
+    .getByRole("listitem")
+    .first();
+  const terms = card.getByRole("term");
+  await expect(terms).toHaveText(["Arquivo", "Linha", "Motivo", "Tratamento"]);
+  for (const term of await terms.all()) await expect(term).toBeVisible();
+
+  const see = page.getByRole("button", { name: /^Ver / });
+  await expect(see.first()).toBeVisible();
+  for (const box of await see.evaluateAll((buttons) =>
+    buttons.map((button) => button.getBoundingClientRect().height),
+  ))
+    expect(box).toBeGreaterThanOrEqual(44);
+});
+
 test("F12 opens an issue with the keyboard and shows its original value", async ({
   page,
 }) => {

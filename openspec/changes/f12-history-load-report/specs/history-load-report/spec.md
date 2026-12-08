@@ -10,12 +10,18 @@ each issue (F12, US-012).
 
 The page `/admin/carga` SHALL be offered in the menu and opened only for the
 administrator; any other role SHALL see "Você não tem acesso a esta página", and
-an API answer of 403 SHALL show the same message.
+an API answer of 403 SHALL show the same message. Only the current menu item
+SHALL be marked as the current page.
 
 #### Scenario: Administrator
 
 - **WHEN** the administrator opens the portal
 - **THEN** the menu has "Carga do histórico" and it opens `/admin/carga`
+
+#### Scenario: Only Carga do histórico is current
+
+- **WHEN** the administrator is on `/admin/carga`
+- **THEN** "Carga do histórico" is the current page and "Administração" is not
 
 #### Scenario: Another role
 
@@ -25,7 +31,8 @@ an API answer of 403 SHALL show the same message.
 ### Requirement: One block per file with its counts and problems
 
 The page SHALL show one block per file of the report, with its spreadsheet
-name, the latest run's date and result, the counts read, loaded, corrected,
+name, the latest run's date in Recife time as `dd/mm/aaaa às hh:mm` and its
+result, the counts read, loaded, corrected,
 discarded, and pending, and the problems by kind: the reason in Portuguese, the
 treatment as "Pendente", "Descartada", or "Corrigida", and the count.
 
@@ -33,6 +40,11 @@ treatment as "Pendente", "Descartada", or "Corrigida", and the count.
 
 - **WHEN** the report has the three files
 - **THEN** each block shows read, loaded, corrected, discarded, and pending and its problems by kind
+
+#### Scenario: Counts never overlap
+
+- **WHEN** the page is shown at 390, 768, or 1280 px
+- **THEN** the five count labels of a file block do not overlap
 
 #### Scenario: No load yet
 
@@ -57,6 +69,16 @@ list by that file, treatment, and reason.
 - **WHEN** 60 issues match
 - **THEN** the list shows 50, says page 1 of 2, and "Próxima" shows the remaining 10
 
+#### Scenario: A request fails
+
+- **WHEN** the report or the issue list cannot be read
+- **THEN** the page says it could not load them and offers "Tentar de novo"
+
+#### Scenario: No issue matches the filters
+
+- **WHEN** the filters match no issue
+- **THEN** the list says "Nenhum problema com esses filtros"
+
 ### Requirement: An issue opens with its row and original value
 
 Opening an issue SHALL show its spreadsheet row, file, reason, treatment, the
@@ -71,9 +93,11 @@ SHALL read "Não registrado".
 ### Requirement: The page works on a phone
 
 At 390 px the page SHALL have no horizontal scrolling, and the problem and
-issue tables SHALL become cards.
+issue tables SHALL become cards. At 390 px each issue card SHALL show its
+fields with labels (Arquivo, Linha, Motivo, Tratamento), and every control SHALL
+be at least 44 px high.
 
 #### Scenario: 390 px
 
 - **WHEN** the administrator opens the page at 390 px
-- **THEN** there is no horizontal scrolling and no axe violation
+- **THEN** there is no horizontal scrolling and no axe violation, the cards label their fields, and "Ver" is at least 44 px high
