@@ -115,6 +115,15 @@ date helpers.
 
 The screenshots were taken again after the fixes.
 
+While preparing the pull request body, two of the new scenarios turned out
+only partly tested: nothing asserted "Nenhum problema com esses filtros", and
+"A request fails" was tested for the report but not for the issue list. Two
+Vitest tests were added; they passed at once, because the behavior already
+existed: `pnpm exec vitest run src/app/history-load-report.test.tsx`
+`Tests 16 passed (16)`; then `pnpm format:check` clean, `pnpm typecheck` and
+`pnpm lint` exit 0, and `pnpm exec vitest run --maxWorkers=2`
+`Tests 630 passed (630)`.
+
 Screenshots with a simulated API and fictional data, in
 `docs/changes/assets/f12-history-load-report/`: the page at 390, 768, and
 1280 px, the issue dialog, the not-run state, and the manager without access.

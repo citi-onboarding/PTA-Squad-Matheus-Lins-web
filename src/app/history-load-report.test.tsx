@@ -143,6 +143,7 @@ const issue = (id: number, rowNumber: number, overrides = {}) => ({
 let reportAnswer: "report" | "empty" | "forbidden" | "fail-once" = "report";
 let issueCalls: URLSearchParams[] = [];
 let totalIssues = 3;
+let issuesFailOnce = false;
 
 beforeAll(() => configure({ asyncUtilTimeout: 5_000 }));
 afterAll(() => configure({ asyncUtilTimeout: 1_000 }));
@@ -151,6 +152,7 @@ beforeEach(() => {
   reportAnswer = "report";
   issueCalls = [];
   totalIssues = 3;
+  issuesFailOnce = false;
   server.use(
     http.get(`${API}/auth/me`, ({ request }) => {
       const actor = request.headers
@@ -197,6 +199,10 @@ beforeEach(() => {
     http.get(`${API}/history-load/issues`, ({ request }) => {
       const params = new URL(request.url).searchParams;
       issueCalls.push(params);
+      if (issuesFailOnce) {
+        issuesFailOnce = false;
+        return HttpResponse.json({ status: 500 }, { status: 500 });
+      }
       const page = Number(params.get("page") ?? "1");
       const first = (page - 1) * 50;
       const count = Math.max(0, Math.min(50, totalIssues - first));
@@ -384,6 +390,29 @@ describe("F12 / US-012 the issue list", { timeout: 15_000 }, () => {
     expect(issueCalls.at(-1)?.get("file")).toBe("RECEIVABLES");
     expect(router.state.location.search).toContain("arquivo=RECEIVABLES");
     expect(router.state.location.search).toContain("tratamento=PENDING");
+  });
+
+  it("says when no issue matches the filters", async () => {
+    totalIssues = 0;
+    renderPortal("/admin/carga?arquivo=ORDERS&tratamento=PENDING");
+
+    expect(
+      await screen.findByText("Nenhum problema com esses filtros"),
+    ).toBeInTheDocument();
+  });
+
+  it("offers a retry when the issue list fails", async () => {
+    issuesFailOnce = true;
+    const { user } = renderPortal();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Tentar de novo" }),
+    );
+
+    const list = await screen.findByRole("list", {
+      name: "Problemas da carga",
+    });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("labels the fields of each issue card", async () => {
