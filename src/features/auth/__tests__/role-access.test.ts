@@ -23,6 +23,8 @@ describe("F01 / US-001 / RN-08 role access (PRD 4.2)", () => {
     "churn-risks": ["MANAGER", "FINANCE"],
     dashboard: ["MANAGER", "FINANCE"],
     contracts: ["MANAGER"],
+    // F12 / US-012: Carga do histórico.
+    "history-load": ["ADMIN"],
     admin: ["ADMIN"],
   };
   const roles: Role[] = ["SELLER", "MANAGER", "FINANCE", "ADMIN"];

@@ -31,6 +31,9 @@ to date as the change evolves.
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                 |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
 | [admin-users-and-sync-history](admin-users-and-sync-history.md) | User administration and ERP sync history                           | in-progress | —                                                            |
+| [f13-commercial-dashboard](f13-commercial-dashboard.md)         | Commercial dashboard: the week's revenue and the overdue customers | in-progress | [0004](../adr/0004-midnight-radiance-2-in-the-portal.md)     |
+| [f12-history-load-report](f12-history-load-report.md)           | Carga do histórico for the administrator                           | in-progress | —                                                            |
+| [midnight-radiance-2-base](midnight-radiance-2-base.md)         | Move the portal to Midnight Radiance 2                             | in-progress | [0004](../adr/0004-midnight-radiance-2-in-the-portal.md)     |
 | [f27-churn-risks](f27-churn-risks.md)                           | Clientes em risco and the churn risk on the customer record        | in-progress | —                                                            |
 | [f21-contracts](f21-contracts.md)                               | Contracts page with the notice state, for the manager              | in-progress | —                                                            |
 | [f03-customer-refresh](f03-customer-refresh.md)                 | Refresh the customer record from the ERP                           | in-progress | —                                                            |

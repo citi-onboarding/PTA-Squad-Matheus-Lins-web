@@ -7,6 +7,7 @@ export type ProtectedPage =
   | "churn-risks"
   | "dashboard"
   | "contracts"
+  | "history-load"
   | "admin";
 
 /** Who may open each page (PRD 4.2). The API enforces the same rules (RN-08). */
@@ -18,6 +19,8 @@ const allowedRoles: Record<ProtectedPage, readonly Role[]> = {
   "churn-risks": ["MANAGER", "FINANCE"],
   dashboard: ["MANAGER", "FINANCE"],
   contracts: ["MANAGER"],
+  // F12 / US-012: Carga do histórico (RN-16).
+  "history-load": ["ADMIN"],
   admin: ["ADMIN"],
 };
 

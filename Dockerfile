@@ -19,6 +19,9 @@ FROM base AS builder
 
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
+ARG VITE_APP_NAME
+ARG VITE_APP_URL
+ARG VITE_API_URL
 RUN pnpm rebuild && pnpm build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runner

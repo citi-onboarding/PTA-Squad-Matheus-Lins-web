@@ -177,6 +177,11 @@ for (const viewport of [
         page.getByRole("heading", { level: 1, name: "Contratos" }),
       ).toBeVisible();
 
+      // MR2-05: below 768 px "Sair" lives in the drop-down opened by "Menu".
+      if (viewport.width < 768) {
+        await page.getByRole("button", { name: "Menu", exact: true }).focus();
+        await page.keyboard.press("Enter");
+      }
       await page.getByRole("button", { name: "Sair" }).focus();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/entrar$/);

@@ -3,9 +3,148 @@
 
 @theme {
   --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-heading: "Manrope Variable", system-ui, sans-serif;
+  /* h1, section titles and the brand use the display face (DESIGN.md v2
+     "Typography"); Manrope stays as the first fallback. */
+  --font-heading:
+    "Bricolage Grotesque Variable", "Manrope Variable", system-ui, sans-serif;
+  --font-display:
+    "Bricolage Grotesque Variable", "Manrope Variable", system-ui, sans-serif;
   --color-background: var(--color-canvas);
   --color-foreground: var(--color-text);
+
+  /* Brand lockup motion (DESIGN.md v2: pl, brs, brp). */
+  --animate-brand-pulse: brand-pulse 2.6s ease-out infinite;
+  --animate-brand-shimmer: brand-shimmer 9s ease-in-out infinite;
+  --animate-brand-breathe: brand-breathe 2.6s ease-in-out infinite;
+
+  /* The halo grows to 12 px (DESIGN.md "Brand pulse"); the blur keeps the
+     fading yellow a glow instead of a hard brown ring over the violet glass. */
+  @keyframes brand-pulse {
+    0% {
+      box-shadow: 0 0 2px 0 rgb(255 216 0 / 0.55);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 12px 8px rgb(255 216 0 / 0);
+    }
+  }
+
+  @keyframes brand-shimmer {
+    50% {
+      background-position: 100% 0;
+    }
+  }
+
+  /* Charged sign-in motion (DESIGN.md §7, MR2-08). */
+  --animate-conic-spin: conic-spin 5s linear infinite;
+  --animate-shake: shake 450ms ease-in-out;
+  --animate-caret: caret 1s steps(1) infinite;
+  --animate-hero-zoom: hero-zoom 26s ease-in-out infinite alternate;
+
+  @keyframes conic-spin {
+    to {
+      --conic-angle: 360deg;
+    }
+  }
+
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-8px);
+    }
+    40%,
+    80% {
+      transform: translateX(8px);
+    }
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes hero-zoom {
+    to {
+      transform: scale(1.12) translate(-1.5%, 1%);
+    }
+  }
+
+  @keyframes brand-breathe {
+    50% {
+      opacity: 0.35;
+      transform: scale(0.6);
+    }
+  }
+
+  --animate-aurora-drift: aurora-drift 32s ease-in-out infinite alternate;
+  --animate-pop: pop 1s var(--ease-standard) both;
+  --animate-rise: rise 0.65s var(--ease-standard) both;
+
+  @keyframes aurora-drift {
+    to {
+      transform: translate3d(-5%, 4%, 0) rotate(7deg) scale(1.1);
+    }
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(36px) scale(0.95);
+      filter: blur(10px);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(20px) scale(0.985);
+      filter: blur(7px);
+    }
+  }
+
+  /* Delivery-truck transition (DESIGN.md §7, MR2-08). */
+  --animate-truck-drive: truck-drive 2100ms var(--ease-in-out-cubic) both;
+  --animate-truck-reveal: truck-reveal 2100ms var(--ease-in-out-cubic) both;
+  --animate-truck-bob: truck-bob 0.42s ease-in-out infinite alternate;
+  --animate-wheel-spin: wheel-spin 0.28s linear infinite;
+  --animate-seam-flicker: seam-flicker 90ms steps(1) infinite;
+
+  @keyframes truck-drive {
+    to {
+      transform: translateX(100vw);
+    }
+  }
+
+  @keyframes truck-reveal {
+    from {
+      clip-path: inset(0 0 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 100%);
+    }
+  }
+
+  @keyframes truck-bob {
+    from {
+      transform: translateY(-1.4px);
+    }
+    to {
+      transform: translateY(1.4px);
+    }
+  }
+
+  @keyframes wheel-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes seam-flicker {
+    50% {
+      opacity: 0.45;
+    }
+  }
 }
 
 body {
@@ -19,12 +158,67 @@ body {
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/* Motion off (MR2-06): the system reduced-motion preference by default, or
+   the Movimento switch. The hook mirrors the choice in `html.rm`. */
+html.rm *,
+html.rm *::before,
+html.rm *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* The rotating conic border of the sign-in card (DESIGN.md §7): a 1 px ring
+   masked out of a conic gradient whose angle animates. */
+@property --conic-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@utility conic-border {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--conic-angle),
+      transparent 0 62%,
+      var(--color-primary),
+      var(--color-text-accent),
+      transparent
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
   }
+}
+
+/* The art behind the sign-in hero: conic rays and two glows in a radial mask. */
+@utility hero-art {
+  position: absolute;
+  inset: -30% -25% -30% -40%;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 40px;
+  background:
+    radial-gradient(ellipse at 78% 62%, rgb(255 216 0 / 0.28), transparent 55%),
+    radial-gradient(
+      ellipse at 24% 50%,
+      rgb(146 90 255 / 0.45),
+      transparent 55%
+    ),
+    repeating-conic-gradient(
+      from 195deg at 58% 130%,
+      rgb(255 255 255 / 0.07) 0 0.5deg,
+      transparent 0.5deg 2.2deg
+    );
+  -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
 }

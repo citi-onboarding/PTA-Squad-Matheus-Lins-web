@@ -589,9 +589,12 @@ describe("F04 / US-004 customer search", { timeout: 15_000 }, () => {
 
     act(() => setSessionToken("token-manager"));
 
-    expect(
-      await screen.findByText("Fernanda", { selector: "span" }),
-    ).toBeInTheDocument();
+    // The name also shows in the account pill; the user card is enough here.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("group", { name: "Usuário conectado" }),
+      ).toHaveTextContent("Fernanda"),
+    );
     await waitFor(() => expect(customerCalls).toHaveLength(2));
   });
 
@@ -1073,7 +1076,17 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
       ["Painel", "Clientes", "Meus pedidos", "Clientes em risco", "Contratos"],
     ],
     ["finance", ["Painel", "Clientes", "Clientes em risco"]],
-    ["admin", ["Administração", "Usuários", "Sincronização com o ERP"]],
+    // F12 / US-012 adds Carga do histórico; task #28 adds Usuários and
+    // Sincronização com o ERP for the administrator.
+    [
+      "admin",
+      [
+        "Administração",
+        "Carga do histórico",
+        "Usuários",
+        "Sincronização com o ERP",
+      ],
+    ],
   ] as const)(
     "shows only the %s's menu items and Sair",
     async (actor, items) => {
