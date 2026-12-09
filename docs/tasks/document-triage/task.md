@@ -99,6 +99,10 @@ confirmation (RN-10). Card #20 of the Sprint 3 release guide; due 2026-12-11.
 - [ ] Given an unreadable document, when it is opened, then the screen reads "Não foi possível ler este arquivo" and offers no confirmation.
 - [ ] Given a document that failed with an AI error, when it is opened, then the screen says the triage failed, in Portuguese, and offers no confirmation.
 - [ ] Given a document that ended FAILED because the environment reached the AI spending limit, when the person opens the triage, then they see "Limite de gasto de IA atingido" and that the triage did not run, without a confirm button.
+- [ ] Given a seller and a PDF of a customer from another portfolio, when the triage finishes, then they see the name and the seller who owns the portfolio, the notice, and the confirm button disabled, without credit data.
+- [ ] Given a proposal with a blocked customer, overdue receivables, and a total above the limit, when the screen shows it, then the three alerts appear.
+- [ ] Given a run that ended in error because the AI answered outside the format, when the person opens it, then they see that the reading failed and nothing was saved, without a confirm button.
+- [ ] Given a contract with an amendment and dates written out in words, when the screen shows it, then the dates are in dd/mm/aaaa and the amendment notice appears.
 - [ ] Given a browser that cannot show the PDF inline, when the detail opens, then "Abrir PDF em nova aba" opens the document.
 - [ ] Given the screen at 390 px and the keyboard only, when the seller goes through the whole flow, then there is no horizontal scroll and every button is reachable.
 
@@ -130,6 +134,19 @@ confirmation (RN-10). Card #20 of the Sprint 3 release guide; due 2026-12-11.
   read-only on contracts; "already confirmed" from the 409 (the detail does not
   expose the created order); typed product and customer codes; item removal with
   undo.
+- PM review against the PRD, 2026-12-08 (no API change): a seller's customer
+  from another portfolio shows the name, code, and owner seller with "Cliente de
+  outra carteira: você não pode montar este pedido" and a disabled confirm
+  button (items read-only), while the manager sees it normally (RN-08, ADR 0015);
+  the proposal alerts are highlighted above the items, the price alert also on
+  its item (US-019); an AI answer outside the format twice reads "A leitura do
+  documento falhou. Nada foi gravado." without confirmation (US-023, detected by
+  the run error `Invalid AI answer:`); contract dates always dd/mm/aaaa (typed as
+  text), "Data de fim calculada" when `endDateComputed`, the notice "Este
+  contrato tem termo aditivo: valem a vigência e as condições do aditivo mais
+  recente" when `hasAmendment`, and empty fields for review highlighted
+  (US-020). After the F19 merge, "already confirmed" comes from `orderId`,
+  `orderConfirmedBy`, and `orderConfirmedAt`.
 
 ## Pending decisions
 

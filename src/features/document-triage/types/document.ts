@@ -139,13 +139,16 @@ export type ContractProposal = {
 export type DocumentDetail = DocumentSummary & {
   confirmedBy: DocumentPerson | null;
   confirmedAt: string | null;
+  /** The order the proposal became; null again if its draft was removed. */
+  orderId: number | null;
+  orderConfirmedBy: DocumentPerson | null;
+  /** Set once: a document becomes an order only once (PM, 2026-12-08). */
+  orderConfirmedAt: string | null;
   typeReason: string | null;
   customer: DocumentCustomer | null;
   customerOptions: DocumentCustomerOption[];
-  /** Absent on backend `main`, which has no F19 yet (design D7). */
-  proposal?: OrderProposal | null | undefined;
-  /** Absent on backend `main`, which has no F20 yet (design D7). */
-  contractProposal?: ContractProposal | null | undefined;
+  proposal: OrderProposal | null;
+  contractProposal: ContractProposal | null;
   runs: AgentRun[];
 };
 

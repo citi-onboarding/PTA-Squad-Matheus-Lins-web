@@ -84,3 +84,13 @@ export function confirmationOf(items: ReviewItem[]): Confirmation {
     },
   };
 }
+
+/** The alerts shown on one item: the printed price differs (US-019). */
+export function itemAlertsOf(
+  proposal: OrderProposal,
+  productCode: string | null,
+): string[] {
+  void proposal;
+  void productCode;
+  throw new Error("Not implemented");
+}

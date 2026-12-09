@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   confirmationOf,
   initialReview,
+  itemAlertsOf,
   reviewReducer,
 } from "../lib/order-review";
 import type { ReviewItem } from "../lib/order-review";
+import type { OrderProposal } from "../types/document";
 import { orderProposal } from "./document-fixtures";
 
 const start = () => initialReview(orderProposal);
@@ -145,5 +147,46 @@ describe("F19 / US-019 confirming the reviewed order", () => {
     expect(confirmationOf(items({ removed: true }, { removed: true }))).toEqual(
       { ok: false, reason: "all-removed" },
     );
+  });
+});
+
+describe("F19 / US-019 alerts on an item", () => {
+  const proposal: OrderProposal = {
+    ...orderProposal,
+    alerts: [
+      {
+        kind: "CUSTOMER_NOT_ACTIVE",
+        message: "O cliente não está ativo no ERP.",
+        productCode: null,
+      },
+      {
+        kind: "PRICE_DIFFERS",
+        message:
+          "O preço impresso de P-100 difere do preço do ERP; vale o preço do ERP.",
+        productCode: "P-100",
+      },
+      {
+        kind: "PRODUCT_INACTIVE",
+        message: "O produto P-100 está inativo no ERP.",
+        productCode: "P-100",
+      },
+      {
+        kind: "PRICE_DIFFERS",
+        message:
+          "O preço impresso de P-200 difere do preço do ERP; vale o preço do ERP.",
+        productCode: "P-200",
+      },
+    ],
+  };
+
+  it("shows on an item the price alert of its product", () => {
+    expect(itemAlertsOf(proposal, "P-100")).toEqual([
+      "O preço impresso de P-100 difere do preço do ERP; vale o preço do ERP.",
+    ]);
+  });
+
+  it("shows nothing on an item without a product or without a price alert", () => {
+    expect(itemAlertsOf(proposal, null)).toEqual([]);
+    expect(itemAlertsOf(proposal, "P-300")).toEqual([]);
   });
 });

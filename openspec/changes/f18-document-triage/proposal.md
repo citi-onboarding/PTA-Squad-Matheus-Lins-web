@@ -6,7 +6,7 @@ items, and the contract terms (F18, F19, F20; backend #16 to #19). The portal ha
 no screen for any of it, so sellers and the manager cannot use the triage, and
 nothing the agent reads can become an order or a contract. This change adds the
 triage screen with human review: nothing read from a document is saved without
-an explicit confirmation (US-018, US-019, US-020, RN-10). Task:
+an explicit confirmation (US-018, US-019, US-020, US-023, RN-08, RN-10). Task:
 `docs/tasks/document-triage/task.md` (card #20, due 2026-12-11).
 
 ## What Changes
@@ -17,15 +17,21 @@ an explicit confirmation (US-018, US-019, US-020, RN-10). Task:
   reason, customer or customer options, notes found in the document, agent
   steps), stacked at 390 px. When the browser cannot show the PDF inline, an
   "Abrir PDF em nova aba" link opens it.
-- Order review: proposed items with their PDF excerpt, alerts, items for review
-  with an editable product code and quantity, item removal with "Desfazer", and
+- Order review: proposed items with their PDF excerpt, the alerts highlighted
+  above the items (the price alert also on its item), items for review with an
+  editable product code and quantity, item removal with "Desfazer", and
   "Confirmar e abrir o pedido", which opens the Draft order on the existing
-  new-order screen.
-- Contract review: the proposed fields in a form, the amendment notice, and
-  "Salvar contrato" for the manager; sellers see the proposal read-only. The
-  saved contract shows in the existing Contratos list.
-- States: received or processing (refreshes on its own), unreadable, AI error, AI
-  spending limit reached, already confirmed, and not found.
+  new-order screen. A seller's order for a customer of another portfolio is
+  read-only, with the owner seller, a notice, and the button disabled.
+- Contract review: the proposed fields in a form with dates as dd/mm/aaaa, the
+  "Data de fim calculada" badge, the amendment notice, highlighted fields for
+  review, and "Salvar contrato" for the manager; sellers see the proposal
+  read-only. The saved contract shows in the existing Contratos list.
+- States: received or processing (refreshes on its own), unreadable, AI error,
+  AI answer outside the format (US-023), AI spending limit reached, already
+  confirmed (who, when, and the order link), and not found.
+- The PM's review of 2026-12-08 against the PRD added the other-portfolio,
+  alert, format-failure, and contract-date states; none changes the API.
 - The shared API transport learns to send a file and to receive a binary
   response, which the upload and the PDF need.
 
@@ -65,10 +71,9 @@ without requirement changes.
   `GET /documents/:id/file`; writes `POST /documents` (multipart),
   `PATCH /documents/:id/customer`, `POST /documents/:id/order-draft`, and
   `POST /contracts`. Every JSON answer is validated with Zod at the feature
-  boundary. `GET /documents/:id/file` and the F19/F20 fields (`proposal`,
-  `contractProposal`, `order-draft`) are not on backend `main` yet: this change
-  is built against the agreed route and the `feat/f20-contract-from-pdf` branch
-  shapes, and is reconciled after their merge.
+  boundary. The F19/F20 fields (`proposal`, `contractProposal`, `orderId`,
+  `orderConfirmedBy`, `orderConfirmedAt`) and `order-draft` are on backend
+  `main` since 2026-12-09; `GET /documents/:id/file` is backend PR #30.
 - **Code:** a new `src/features/document-triage` feature; the `triage` page rule,
   menu entry, and routes in `src/app`; file upload and binary download in
   `src/shared/lib/api/create-client.ts`. No new dependency.

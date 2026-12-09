@@ -12,7 +12,7 @@
 - [x] 2.4 Developer writes a Playwright + axe test for the triage flow at 390, 768, and 1280 px, including the keyboard path to upload, correct an item, and confirm
 - [x] 2.5 Add stubs with the final signatures that render nothing or reject with "Not implemented", so the tests fail on assertions
 - [x] 2.6 Run the new unit and component tests and confirm they fail on assertions; the e2e runs at Consolidation
-- [ ] 2.7 Checkpoint with the PM on the Red tests before Green
+- [x] 2.7 Checkpoint with the PM on the Red tests before Green (PM review against the PRD on 2026-12-08, folded into section 7)
 
 ## 3. Green
 
@@ -37,4 +37,12 @@
 
 ## 6. After the backend merges
 
-- [ ] 6.1 When F19/F20 and `GET /documents/:id/file` reach backend `main`, diff their schemas against this feature's, update the schemas and fixtures through a Red-Green cycle if anything changed, and rerun the gates
+- [ ] 6.1 When F19/F20 and `GET /documents/:id/file` reach backend `main`, diff their schemas against this feature's, update the schemas and fixtures through a Red-Green cycle if anything changed, and rerun the gates (carried out by section 7; the file route is backend PR #30)
+
+## 7. PM addendum and confirmed state (2026-12-08, after the F19/F20 merge)
+
+- [x] 7.1 Fold the PM review (other portfolio, alerts, AI answer outside the format, contract dates, end-date badge, amendment text, highlighted empty fields) and the confirmed state from `orderId`, `orderConfirmedBy`, and `orderConfirmedAt` into the task, proposal, spec, and design; run `pnpm exec openspec validate f18-document-triage --strict`
+- [x] 7.2 Red: schema tests (the three confirmation fields required and nullable, `proposal` and `contractProposal` required), view tests (`Invalid AI answer:` state, alerts by item, dd/mm/aaaa parsing and formatting, impossible dates), and route tests for every new scenario: other-portfolio order for a seller and for the manager, three alerts above the items and the price alert on its item, format failure without confirmation, confirmed with and without `orderId`, contract dates, end-date badge, amendment text, empty field for review, invalid typed date; update fixtures; confirm they fail on assertions
+- [ ] 7.3 Green: implement the minimum to pass and run `pnpm test`
+- [ ] 7.4 Refactor and rerun `pnpm typecheck`, `pnpm lint`, and `pnpm test`
+- [ ] 7.5 Update `e2e/document-triage.spec.ts` if the keyboard path changes (dates typed as text) and rerun the section 5 gates

@@ -267,6 +267,10 @@ const pdf = (name = "pedido.pdf", size = 2 * 1024 * 1024) => {
 const result = () =>
   screen.findByRole("region", { name: "Resultado da triagem" });
 
+/** The backend's price alert for the fixture's first item (US-019). */
+const PRICE =
+  "O preço impresso de P-100 difere do preço do ERP; vale o preço do ERP.";
+
 /** One proposed item of the order review. */
 const proposedItem = (description: string) =>
   screen.findByRole("group", { name: description });
@@ -555,18 +559,38 @@ describe("F18 / US-018 the triage result", { timeout: 15_000 }, () => {
     ).toBeVisible();
   });
 
-  it("marks a customer outside the person's portfolio", async () => {
+  it("marks a customer outside the person's portfolio with its owner seller", async () => {
     answerDetail(
       42,
       orderDetail({
-        customer: { ...orderDetail().customer!, outsidePortfolio: true },
+        customer: {
+          ...orderDetail().customer!,
+          outsidePortfolio: true,
+          seller: { code: "V05", name: "Rodrigo Albuquerque" },
+        },
       }),
     );
     renderPortal("/triagem/42");
 
-    expect(
-      within(await result()).getByText("Fora da sua carteira"),
-    ).toBeVisible();
+    const region = await result();
+    expect(within(region).getByText("Fora da sua carteira")).toBeVisible();
+    expect(within(region).getByText(/Rodrigo Albuquerque/)).toBeVisible();
+  });
+
+  it("names the owner seller by code when the portfolio has no name", async () => {
+    answerDetail(
+      42,
+      orderDetail({
+        customer: {
+          ...orderDetail().customer!,
+          outsidePortfolio: true,
+          seller: { code: "V05", name: null },
+        },
+      }),
+    );
+    renderPortal("/triagem/42");
+
+    expect(within(await result()).getByText(/V05/)).toBeVisible();
   });
 
   it("shows only type, reason, and steps for an Outro document", async () => {
@@ -766,6 +790,28 @@ describe("F18 / US-018 failed triage states", { timeout: 15_000 }, () => {
     noConfirmation();
   });
 
+  it("explains an AI answer outside the format and that nothing was saved (US-023)", async () => {
+    answerDetail(
+      42,
+      orderDetail({
+        status: "FAILED",
+        type: null,
+        proposal: null,
+        runs: [failedRun("Invalid AI answer: answer: the answer is not JSON")],
+      }),
+    );
+    renderPortal("/triagem/42");
+
+    expect(
+      await screen.findByText(
+        "A leitura do documento falhou. Nada foi gravado.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/Invalid AI answer/)).toBeNull();
+    expect(screen.queryByText("A análise deste documento falhou.")).toBeNull();
+    noConfirmation();
+  });
+
   it("hides any other AI error behind a Portuguese message", async () => {
     answerDetail(
       42,
@@ -850,11 +896,65 @@ describe(
 
       const alerts = screen.getByRole("region", { name: "Alertas" });
       expect(
-        within(alerts).getByText(
-          "O preço impresso de P-100 difere do preço de tabela.",
-        ),
-      ).toBeVisible();
+        within(alerts)
+          .getAllByRole("status")
+          .map((alert) => alert.textContent),
+      ).toEqual([PRICE]);
+      // Above the items (US-019).
+      expect(
+        alerts.compareDocumentPosition(cable) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      // The price alert also on its item.
+      expect(within(cable).getByText(PRICE)).toBeVisible();
+      expect(within(freight).queryByText(PRICE)).toBeNull();
       expect(screen.getByText(money(189_900))).toBeVisible();
+    });
+
+    it("shows a blocked customer's three alerts, highlighted, above the items", async () => {
+      const messages = [
+        "O cliente não está ativo no ERP.",
+        "O cliente tem títulos vencidos.",
+        "O total da proposta passa do limite disponível do cliente.",
+      ];
+      answerDetail(
+        42,
+        orderDetail({
+          proposal: {
+            ...orderDetail().proposal!,
+            alerts: [
+              {
+                kind: "CUSTOMER_NOT_ACTIVE",
+                message: messages[0],
+                productCode: null,
+              },
+              {
+                kind: "OVERDUE_RECEIVABLES",
+                message: messages[1],
+                productCode: null,
+              },
+              {
+                kind: "CREDIT_LIMIT_EXCEEDED",
+                message: messages[2],
+                productCode: null,
+              },
+            ],
+          },
+        }),
+      );
+      renderPortal("/triagem/42");
+
+      const cable = await proposedItem("Cabo flexível 2,5 mm 100 m");
+      const alerts = screen.getByRole("region", { name: "Alertas" });
+      expect(
+        within(alerts)
+          .getAllByRole("status")
+          .map((alert) => alert.textContent),
+      ).toEqual(messages);
+      expect(
+        alerts.compareDocumentPosition(cable) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it("removes the freight line and brings it back with Desfazer", async () => {
@@ -1024,6 +1124,127 @@ describe("F19 / US-019 confirming the order", { timeout: 15_000 }, () => {
   );
 });
 
+describe(
+  "F19 / RN-08 an order for another portfolio",
+  { timeout: 15_000 },
+  () => {
+    const outside = () =>
+      orderDetail({
+        customer: {
+          ...orderDetail().customer!,
+          outsidePortfolio: true,
+          seller: { code: "V05", name: "Rodrigo Albuquerque" },
+        },
+      });
+
+    it("shows the owner and the notice, read-only items, and a disabled confirm to a seller", async () => {
+      answerDetail(42, outside());
+      const { user } = renderPortal("/triagem/42");
+
+      const region = await result();
+      for (const text of [
+        "Instaladora Garanhuns Ltda",
+        "C0016",
+        "Cliente de outra carteira: você não pode montar este pedido",
+      ])
+        expect(within(region).getByText(text)).toBeVisible();
+      expect(within(region).getByText(/Rodrigo Albuquerque/)).toBeVisible();
+
+      const cable = await proposedItem("Cabo flexível 2,5 mm 100 m");
+      expect(within(cable).getByText("P-100")).toBeVisible();
+      expect(within(cable).queryByLabelText("Código do produto")).toBeNull();
+      expect(within(cable).queryByLabelText("Quantidade")).toBeNull();
+      expect(
+        within(cable).queryByRole("button", { name: "Remover item" }),
+      ).toBeNull();
+
+      const confirm = screen.getByRole("button", {
+        name: "Confirmar e abrir o pedido",
+      });
+      expect(confirm).toBeDisabled();
+      expect(confirm).toHaveAccessibleDescription(
+        "Cliente de outra carteira: você não pode montar este pedido",
+      );
+      await user.click(confirm);
+      expect(writes).toEqual([]);
+      expect(screen.queryByText(/limite/i)).toBeNull();
+    });
+
+    it("keeps the review editable for the manager, whom the API never marks outside", async () => {
+      renderPortal("/triagem/42", "manager");
+
+      const cable = await proposedItem("Cabo flexível 2,5 mm 100 m");
+      expect(within(cable).getByLabelText("Código do produto")).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Confirmar e abrir o pedido" }),
+      ).toBeEnabled();
+      expect(
+        screen.queryByText(
+          "Cliente de outra carteira: você não pode montar este pedido",
+        ),
+      ).toBeNull();
+    });
+  },
+);
+
+describe(
+  "F19 / US-019 an order document already confirmed",
+  { timeout: 15_000 },
+  () => {
+    const confirmed = (orderId: number | null) =>
+      orderDetail({
+        orderId,
+        orderConfirmedBy: { id: 2, name: "Carla Menezes" },
+        orderConfirmedAt: "2026-12-08T13:15:00.000Z",
+      });
+
+    it("says who confirmed it and when, and opens the order", async () => {
+      answerDetail(42, confirmed(310));
+      const { user, router } = renderPortal("/triagem/42");
+
+      const region = await result();
+      expect(
+        within(region).getByText("Este documento já foi confirmado."),
+      ).toBeVisible();
+      expect(within(region).getByText(/Carla Menezes/)).toBeVisible();
+      expect(within(region).getByText(/08\/12\/2026 às 10:15/)).toBeVisible();
+
+      const cable = await proposedItem("Cabo flexível 2,5 mm 100 m");
+      expect(within(cable).queryByLabelText("Código do produto")).toBeNull();
+      expect(
+        within(cable).queryByRole("button", { name: "Remover item" }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Confirmar e abrir o pedido" }),
+      ).toBeNull();
+
+      await user.click(
+        within(region).getByRole("link", { name: "Abrir pedido" }),
+      );
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/pedidos/310"),
+      );
+      expect(writes).toEqual([]);
+    });
+
+    it("offers no order link when the draft was removed", async () => {
+      answerDetail(42, confirmed(null));
+      renderPortal("/triagem/42");
+
+      const region = await result();
+      expect(
+        within(region).getByText("Este documento já foi confirmado."),
+      ).toBeVisible();
+      expect(
+        within(region).queryByRole("link", { name: "Abrir pedido" }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Confirmar e abrir o pedido" }),
+      ).toBeNull();
+    });
+  },
+);
+
 describe("F20 / US-020 the contract proposal", { timeout: 15_000 }, () => {
   it("saves the corrected end date for the manager and shows it in Contratos", async () => {
     const { user, router } = renderPortal("/contratos", "manager");
@@ -1031,13 +1252,13 @@ describe("F20 / US-020 the contract proposal", { timeout: 15_000 }, () => {
     await router.navigate("/triagem/43");
 
     const endDate = await screen.findByLabelText("Término");
-    expect(endDate).toHaveValue("2026-12-31");
+    expect(endDate).toHaveValue("31/12/2026");
     expect(
       screen.getByText("Término calculado a partir do prazo em meses"),
     ).toBeVisible();
     expect(screen.getByText("prazo de 12 meses")).toBeVisible();
     await user.clear(endDate);
-    await user.type(endDate, "2027-06-30");
+    await user.type(endDate, "30/06/2027");
     await user.click(screen.getByRole("button", { name: "Salvar contrato" }));
 
     expect(await screen.findByText("Contrato salvo")).toBeVisible();
@@ -1069,8 +1290,8 @@ describe("F20 / US-020 the contract proposal", { timeout: 15_000 }, () => {
     for (const [label, value] of [
       ["Número do contrato", "CT-2026-014"],
       ["Código do cliente", "C0040"],
-      ["Início", "2026-01-01"],
-      ["Término", "2026-12-31"],
+      ["Início", "01/01/2026"],
+      ["Término", "31/12/2026"],
       ["Aviso prévio (dias)", "60"],
       ["Prazos de pagamento (dias)", "30, 60, 90"],
       ["Volume mínimo mensal (R$)", "15000,00"],
@@ -1079,19 +1300,91 @@ describe("F20 / US-020 the contract proposal", { timeout: 15_000 }, () => {
     expect(screen.getByLabelText("Renovação automática")).toBeChecked();
   });
 
-  it("announces an amendment", async () => {
+  it.each(["manager", "seller"] as const)(
+    "announces an amendment and a computed end date to the %s",
+    async (actor) => {
+      answerDetail(
+        43,
+        contractDetail({
+          contractProposal: {
+            ...contractDetail().contractProposal!,
+            hasAmendment: true,
+          },
+        }),
+      );
+      renderPortal("/triagem/43", actor);
+
+      expect(
+        await screen.findByText(
+          "Este contrato tem termo aditivo: valem a vigência e as condições do aditivo mais recente",
+        ),
+      ).toBeVisible();
+      expect(screen.getByText("Data de fim calculada")).toBeVisible();
+      expect(screen.queryByText("Este contrato tem aditivo")).toBeNull();
+    },
+  );
+
+  it("shows no computed-end badge when the end date was written in the PDF", async () => {
     answerDetail(
       43,
       contractDetail({
         contractProposal: {
           ...contractDetail().contractProposal!,
-          hasAmendment: true,
+          endDateComputed: false,
         },
       }),
     );
     renderPortal("/triagem/43", "manager");
 
-    expect(await screen.findByText("Este contrato tem aditivo")).toBeVisible();
+    await screen.findByLabelText("Término");
+    expect(screen.queryByText("Data de fim calculada")).toBeNull();
+  });
+
+  it("shows the dates as dd/mm/aaaa to a seller", async () => {
+    renderPortal("/triagem/43", "seller");
+
+    expect(await screen.findByText("01/01/2026")).toBeVisible();
+    expect(screen.getByText("31/12/2026")).toBeVisible();
+  });
+
+  it("sends nothing and names the problem of an impossible typed date", async () => {
+    const { user } = renderPortal("/triagem/43", "manager");
+
+    const endDate = await screen.findByLabelText("Término");
+    await user.clear(endDate);
+    await user.type(endDate, "31/02/2027");
+    await user.click(screen.getByRole("button", { name: "Salvar contrato" }));
+
+    expect(await screen.findByText("Informe a data de término.")).toBeVisible();
+    expect(writes).toEqual([]);
+  });
+
+  it("highlights an empty field marked for review with its reason", async () => {
+    answerDetail(
+      43,
+      contractDetail({
+        contractProposal: {
+          ...contractDetail().contractProposal!,
+          number: null,
+          fields: {
+            ...contractDetail().contractProposal!.fields,
+            number: {
+              source: null,
+              needsReview: true,
+              reviewReason: "Número do contrato não encontrado no documento",
+            },
+          },
+        },
+      }),
+    );
+    renderPortal("/triagem/43", "manager");
+
+    const number = await screen.findByLabelText("Número do contrato");
+    expect(number).toHaveValue("");
+    expect(number).toHaveAccessibleDescription(
+      /Número do contrato não encontrado no documento/,
+    );
+    expect(number).toHaveAttribute("data-review", "true");
   });
 
   it("lets the manager type the customer code when none was identified", async () => {

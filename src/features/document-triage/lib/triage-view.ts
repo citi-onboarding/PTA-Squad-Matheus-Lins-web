@@ -18,6 +18,7 @@ export type TriageState =
   | { kind: "processing" }
   | { kind: "unreadable" }
   | { kind: "spending-limit" }
+  | { kind: "invalid-answer" }
   | { kind: "failed" }
   | { kind: "result" };
 

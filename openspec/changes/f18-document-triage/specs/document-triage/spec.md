@@ -118,8 +118,10 @@ the status changes. It MUST NOT offer any confirmation meanwhile.
 ### Requirement: The result shows type, reason, customer, notes, and steps
 
 For a DONE document the result SHALL show the type and the reason for it; the
-customer as legal name, CNPJ, and code, marked "Fora da sua carteira" when the
-API says so, or "Cliente não identificado" when there is none; the notes found
+customer as legal name, CNPJ, and code, or "Cliente não identificado" when there
+is none; when the API marks the customer as outside the reader's portfolio, the
+customer SHALL be marked "Fora da sua carteira" and SHALL show the seller who
+owns the portfolio (name, or code when there is no name); the notes found
 in the document, presented as text found in the document that was not followed
 (RN-19); and the agent steps in order, each with what was asked and what was
 found. For an "Outro" document the result SHALL show only the type and the
@@ -158,7 +160,10 @@ opções.".
 
 An UNREADABLE document SHALL read "Não foi possível ler este arquivo". A FAILED
 document whose latest run error is "Limite de gasto de IA atingido" SHALL show
-that message and say that the triage did not run. Any other FAILED document
+that message and say that the triage did not run. A FAILED document whose latest
+run error starts with "Invalid AI answer:" (the model answered outside the
+expected format twice, US-023) SHALL read "A leitura do documento falhou. Nada
+foi gravado." and MUST NOT show the run's error text. Any other FAILED document
 SHALL read "A análise deste documento falhou." and MUST NOT show the run's error
 text. None of these states MUST offer a confirmation.
 
@@ -171,6 +176,11 @@ text. None of these states MUST offer a confirmation.
 
 - **WHEN** the document is FAILED and its latest run error is "Limite de gasto de IA atingido"
 - **THEN** the detail shows "Limite de gasto de IA atingido" and "A triagem não rodou.", without a confirm button
+
+#### Scenario: AI answer outside the format
+
+- **WHEN** the document is FAILED and its latest run error is "Invalid AI answer: answer: the answer is not JSON"
+- **THEN** the detail reads "A leitura do documento falhou. Nada foi gravado.", the run error is not shown, and no confirm button is shown
 
 #### Scenario: Other AI error
 
@@ -191,7 +201,11 @@ read "Documento não encontrado" and offer the way back to the list.
 
 For a DONE order document with a proposal, the result SHALL list each proposed
 item with its description, unit, quantity, product code, and the PDF excerpt it
-came from (page and text), and SHALL list the alerts with their messages. Items
+came from (page and text). Every alert the API returns (customer not active,
+total above the available limit, overdue receivables, inactive product, printed
+price different from the ERP, duplicated product) SHALL be shown with its
+Portuguese message, highlighted, above the items; a PRICE_DIFFERS alert SHALL
+also be shown on the item with its product code (US-019). Items
 marked for review SHALL stand out with their reason and SHALL let the person
 type the product code and the quantity. Any item SHALL be removable; a removed
 item SHALL stay visible as removed with "Desfazer" until confirmation. The
@@ -200,8 +214,13 @@ leaving the page without confirming saves nothing.
 
 #### Scenario: Items, excerpts, and alerts
 
-- **WHEN** the proposal has two items and a PRICE_DIFFERS alert
-- **THEN** each item shows its excerpt with the page, and the alert message is shown
+- **WHEN** the proposal has two items and a PRICE_DIFFERS alert for the first item's product
+- **THEN** each item shows its excerpt with the page, the alert message is shown above the items, and the first item also shows it
+
+#### Scenario: Blocked customer with overdue receivables above the limit
+
+- **WHEN** the proposal has the alerts CUSTOMER_NOT_ACTIVE, OVERDUE_RECEIVABLES, and CREDIT_LIMIT_EXCEEDED
+- **THEN** the three messages are shown, highlighted, above the items
 
 #### Scenario: Removing and restoring an item
 
@@ -213,10 +232,51 @@ leaving the page without confirming saves nothing.
 - **WHEN** the seller corrects a quantity and leaves the page
 - **THEN** no request other than reads is made
 
+### Requirement: A seller cannot build an order for another portfolio
+
+When a DONE order document's customer is outside the reader's portfolio
+(`outsidePortfolio` true, which the API never sends for the manager), the result
+SHALL show the customer's legal name, code, and the seller who owns the
+portfolio, SHALL read "Cliente de outra carteira: você não pode montar este
+pedido", and SHALL show the proposed items read-only, without editing or
+removal. "Confirmar e abrir o pedido" SHALL be shown disabled, and nothing SHALL
+be sent. No credit limit, receivable, or credit data is shown (RN-08, backend
+ADR 0015). The manager sees the same customer as any other.
+
+#### Scenario: Seller opens another portfolio's order
+
+- **WHEN** a seller opens a DONE order document whose customer is outside their portfolio, owned by "Rodrigo Albuquerque"
+- **THEN** the result shows the customer's name and code, "Rodrigo Albuquerque", "Cliente de outra carteira: você não pode montar este pedido", read-only items, a disabled "Confirmar e abrir o pedido", and no credit data
+
+#### Scenario: Manager opens the same order
+
+- **WHEN** the manager opens the same document and the API marks the customer inside the portfolio
+- **THEN** the order review is editable and "Confirmar e abrir o pedido" is enabled
+
+### Requirement: An order document already confirmed is shown as confirmed
+
+When the detail says the order proposal was confirmed (`orderConfirmedAt` not
+null), the result SHALL read "Este documento já foi confirmado." with who
+confirmed it and when (date and time in America/Recife), SHALL offer "Abrir
+pedido" to `/pedidos/<orderId>` when the order still exists (`orderId` not
+null) and no link when it does not, and SHALL show the items read-only, without
+"Confirmar e abrir o pedido" (a PDF becomes an order only once).
+
+#### Scenario: Confirmed order with its draft
+
+- **WHEN** a seller opens an order document confirmed by "Carla Menezes" on 2026-12-08 10:15 (Recife) into order 310
+- **THEN** the result reads "Este documento já foi confirmado.", "Carla Menezes", and "08/12/2026 às 10:15", "Abrir pedido" leads to `/pedidos/310`, and no confirm button or editable item is shown
+
+#### Scenario: Confirmed order whose draft was removed
+
+- **WHEN** the document was confirmed and `orderId` is null
+- **THEN** the result reads "Este documento já foi confirmado." without "Abrir pedido"
+
 ### Requirement: Confirming the order opens the Draft order
 
-"Confirmar e abrir o pedido" SHALL be offered only for a DONE order document with
-a customer. When an item kept for confirmation has no product code or no
+"Confirmar e abrir o pedido" SHALL be offered for a DONE order document with a
+customer that was not confirmed yet; it SHALL be enabled only when the customer
+is in the reader's portfolio. When an item kept for confirmation has no product code or no
 positive whole quantity, or every item was removed, confirming MUST NOT send
 anything and MUST show which items are missing what. Otherwise it SHALL send the
 kept items as corrected and, on success, open the Draft order on the new-order
@@ -252,8 +312,14 @@ possível abrir este pedido pela triagem." if there are none.
 For a DONE contract document with a contract proposal, the result SHALL show a
 form with number, customer code, start date, end date, notice days, automatic
 renewal, payment terms in days, and minimum monthly volume in reais, filled with
-the proposal; fields marked for review SHALL stand out with their reason and PDF
-excerpt; and an amendment SHALL be announced as "Este contrato tem aditivo".
+the proposal. Dates SHALL always be shown and typed as dd/mm/aaaa, whatever the
+browser language, including dates written out in words in the PDF (the API
+sends them as calendar dates), and SHALL be sent as `YYYY-MM-DD`. When the end
+date was computed from a term (`endDateComputed`), it SHALL carry "Data de fim
+calculada". Fields marked for review SHALL stand out with their reason and PDF
+excerpt, and an empty field marked for review SHALL itself be highlighted. An
+amendment SHALL be announced as "Este contrato tem termo aditivo: valem a
+vigência e as condições do aditivo mais recente".
 When no customer was identified the customer code SHALL be typed. "Salvar
 contrato" SHALL be offered only to the manager; when a required field is empty
 or invalid, saving MUST NOT send anything and MUST show the field's problem. On
@@ -270,10 +336,20 @@ shown.
 - **WHEN** the manager changes the end date from 31/12/2026 to 30/06/2027 and saves, and the API answers 201
 - **THEN** the page reads "Contrato salvo", the contract was sent with end date 2027-06-30, and the contracts list shows it
 
-#### Scenario: Amendment notice
+#### Scenario: Amendment notice and dates
 
-- **WHEN** the contract proposal has an amendment
-- **THEN** the result shows "Este contrato tem aditivo"
+- **WHEN** the contract proposal has an amendment, start date 2026-01-01, and end date 2026-12-31 computed from a term
+- **THEN** the result shows "Este contrato tem termo aditivo: valem a vigência e as condições do aditivo mais recente", the dates as 01/01/2026 and 31/12/2026, and "Data de fim calculada"
+
+#### Scenario: Invalid typed date
+
+- **WHEN** the manager types 31/02/2027 as the end date and saves
+- **THEN** nothing is sent and the end date reads "Informe a data de término."
+
+#### Scenario: Empty field for review
+
+- **WHEN** the number is null and marked for review
+- **THEN** the number field is highlighted with its reason
 
 #### Scenario: Seller sees it read-only
 

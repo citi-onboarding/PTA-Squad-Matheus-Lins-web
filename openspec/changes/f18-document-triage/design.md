@@ -9,13 +9,18 @@ behavior. The facts that shape the approach:
 - Authentication is a Bearer header added by the transport. A plain
   `<iframe src>` or `<object data>` pointing at the API cannot carry it, so the
   PDF must be fetched by the transport and shown from memory.
-- Backend `main` has `POST/GET /documents`, `GET /documents/:id`, and
-  `PATCH /documents/:id/customer`. The proposal fields (`proposal`,
-  `contractProposal`) and `POST /documents/:id/order-draft` exist only on
-  `feat/f20-contract-from-pdf` (which includes F19). `GET /documents/:id/file`
-  does not exist yet; a separate backend task adds it (decision of 2026-12-08).
-- The document detail does not tell whether an order was already created from
-  it; only the 409 of `order-draft` does.
+- Backend `main` has `POST/GET /documents`, `GET /documents/:id`,
+  `PATCH /documents/:id/customer`, and, since F19 (#26) and F20 (#27) merged on
+  2026-12-09, `proposal`, `contractProposal`, and
+  `POST /documents/:id/order-draft`. `GET /documents/:id/file` is backend PR #30.
+- Since F19 the detail tells whether the order proposal was confirmed:
+  `orderId` (null again when the draft was removed), `orderConfirmedBy`, and
+  `orderConfirmedAt`; the 409 of `order-draft` still covers a race.
+- For a seller, `outsidePortfolio` marks a customer of another portfolio; the
+  API then leaves out the credit alerts, sends no `contractProposal`, and
+  answers 404 to `order-draft`. It is always false for the manager.
+- A run that failed because the model answered outside the format twice keeps
+  the backend agent's error `Invalid AI answer: <issues>` (US-023).
 - Features never import each other. Routes receive the session token and the
   user from `src/app` (pattern of `churn-risk-routes.tsx` and
   `contract-routes.tsx`).
@@ -107,14 +112,22 @@ store holds server data.
 Each action maps the status of its `ApiError` to the Portuguese message of the
 spec; anything else falls back to a generic message of that action. The run's
 error text is shown only when it equals the backend's Portuguese constant
-"Limite de gasto de IA atingido"; any other run error shows "A análise deste
-documento falhou.".
+"Limite de gasto de IA atingido". A run error starting with `Invalid AI answer:`
+shows "A leitura do documento falhou. Nada foi gravado." (US-023); any other
+run error shows "A análise deste documento falhou.". The proposal alerts are
+not errors: their `message` is the backend's Portuguese text (US-019) and is
+shown as sent.
 
-### D7. Zod at the boundary, tolerant where the backend is still moving
+- Rejected for now: a typed failure reason in the API. It is more robust than
+  the error prefix but changes the backend contract, which this task avoids;
+  the prefix is pinned by a test against the backend's text.
 
-The detail schema follows `feat/f20-contract-from-pdf`. `proposal` and
-`contractProposal` are optional and nullable so the screen also works against
-backend `main`, which does not send them yet. The notes come from the latest
+### D7. Zod at the boundary
+
+The detail schema follows backend `main` after F19 and F20: `proposal`,
+`contractProposal`, `orderId`, `orderConfirmedBy`, and `orderConfirmedAt` are
+required and nullable (the optional `proposal` and `contractProposal` used before
+the merge are dropped). The notes come from the latest
 finished run's `result.notes`, parsed with a lenient schema: anything else is
 treated as no notes. Date-times go through `parseAbsolute`; contract dates stay
 calendar strings (`YYYY-MM-DD`).
@@ -132,15 +145,30 @@ new-order route, so the feature never imports `order-draft`.
 
 The minimum monthly volume is typed in reais and converted to integer cents
 (RN-13); the payment terms are typed as numbers separated by commas
-(`30, 60, 90`) and must be distinct and ascending; dates use native date inputs.
-The same validation the API applies runs before sending, so a 400 is rare and
-still mapped.
+(`30, 60, 90`) and must be distinct and ascending. Dates are text fields typed
+as `dd/mm/aaaa` and converted to `YYYY-MM-DD`; an impossible date (31/02) is
+invalid.
+
+- Rejected: native date inputs. They show the browser's locale format (for
+  example mm/dd/yyyy in English), and the PM requires dd/mm/aaaa everywhere.
+  The same validation the API applies runs before sending, so a 400 is rare and
+  still mapped.
+
+### D10. One read-only order review for every case that cannot confirm
+
+An order whose customer is outside the seller's portfolio, and an order already
+confirmed, both show the proposal items read-only; the first keeps a disabled
+"Confirmar e abrir o pedido" with the notice next to it (the PM asked for a
+disabled button), the second shows no button and links to the order.
 
 ## Risks / Trade-offs
 
 - [F19/F20 change before their merge] → The shapes are confined to the Zod
   schemas and test fixtures of this feature; after the merge, diff the backend
   schemas and adjust (task 6.1).
+- [The backend renames the `Invalid AI answer:` text] → The screen falls back to
+  the generic "A análise deste documento falhou.", still without confirmation;
+  a typed reason is the follow-up if it changes.
 - [`GET /documents/:id/file` is not delivered in time] → The detail degrades to
   "Não foi possível carregar o PDF." with the result still usable; the first
   acceptance criterion is then only partially met, and the change summary says
@@ -159,8 +187,8 @@ still mapped.
 ## Migration Plan
 
 No data migration. The change ships with the portal build; rollback is a revert
-of the merge. The screens work against backend `main` with the order and
-contract blocks hidden until F19/F20 are deployed.
+of the merge. The screens need backend `main` with F19 and F20 (merged on
+2026-12-09); the PDF also needs `GET /documents/:id/file` (backend PR #30).
 
 ## Open Questions
 

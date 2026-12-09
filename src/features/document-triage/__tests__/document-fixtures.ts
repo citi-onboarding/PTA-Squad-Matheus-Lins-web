@@ -7,9 +7,8 @@ import type {
   OrderProposal,
 } from "../types/document";
 
-// Test data in the shape of the backend documents contracts: `main` and
-// `feat/f20-contract-from-pdf` (F19, F20). Times in UTC; 13:15Z is 10:15 in
-// Recife.
+// Test data in the shape of the backend documents contracts on `main` after
+// F19 and F20. Times in UTC; 13:15Z is 10:15 in Recife.
 
 export const orderSummary: DocumentSummary = {
   id: 42,
@@ -102,7 +101,8 @@ export const orderProposal: OrderProposal = {
   alerts: [
     {
       kind: "PRICE_DIFFERS",
-      message: "O preço impresso de P-100 difere do preço de tabela.",
+      message:
+        "O preço impresso de P-100 difere do preço do ERP; vale o preço do ERP.",
       productCode: "P-100",
     },
   ],
@@ -150,6 +150,9 @@ export function orderDetail(
     ...orderSummary,
     confirmedBy: null,
     confirmedAt: null,
+    orderId: null,
+    orderConfirmedBy: null,
+    orderConfirmedAt: null,
     typeReason: "O documento lista produtos e quantidades para compra.",
     customer: {
       code: "C0016",
@@ -177,6 +180,9 @@ export function contractDetail(
     customerCode: "C0040",
     confirmedBy: null,
     confirmedAt: null,
+    orderId: null,
+    orderConfirmedBy: null,
+    orderConfirmedAt: null,
     typeReason: "O documento é um contrato de fornecimento.",
     customer: {
       code: "C0040",

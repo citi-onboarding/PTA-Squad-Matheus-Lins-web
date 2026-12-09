@@ -12,12 +12,12 @@ import { contractProposal } from "./document-fixtures";
 
 const context = { documentId: 43, hasAmendment: false };
 
-/** The form filled from the fixture proposal. */
+/** The form filled from the fixture proposal; dates as dd/mm/aaaa (PM). */
 const filled = (): ContractFormValues => ({
   number: "CT-2026-014",
   customerCode: "C0040",
-  startDate: "2026-01-01",
-  endDate: "2026-12-31",
+  startDate: "01/01/2026",
+  endDate: "31/12/2026",
   noticeDays: "60",
   autoRenewal: true,
   paymentTermDays: "30, 60, 90",
@@ -121,7 +121,7 @@ describe("F20 / US-020 the contract body", () => {
   it("builds the POST /contracts body with a corrected end date", () => {
     expect(
       contractBodyFrom(
-        { ...filled(), endDate: "2027-06-30", number: " CT-2026-014 " },
+        { ...filled(), endDate: "30/06/2027", number: " CT-2026-014 " },
         context,
       ),
     ).toEqual({
@@ -188,7 +188,7 @@ describe("F20 / US-020 the contract body", () => {
           ...filled(),
           number: "N".repeat(51),
           customerCode: "C".repeat(21),
-          endDate: "2025-12-31",
+          endDate: "31/12/2025",
           noticeDays: "3651",
           paymentTermDays: "90, 60",
           minimumMonthlyVolume: "15.000,005",
@@ -219,7 +219,46 @@ describe("F20 / US-020 the contract body", () => {
 
   it("accepts an end date on the start date", () => {
     expect(
-      contractBodyFrom({ ...filled(), endDate: "2026-01-01" }, context),
+      contractBodyFrom({ ...filled(), endDate: "01/01/2026" }, context),
     ).toMatchObject({ ok: true });
+  });
+
+  it("compares dates across years, not as text", () => {
+    expect(
+      contractBodyFrom(
+        { ...filled(), startDate: "15/06/2026", endDate: "01/01/2027" },
+        context,
+      ),
+    ).toMatchObject({
+      ok: true,
+      body: { startDate: "2026-06-15", endDate: "2027-01-01" },
+    });
+  });
+
+  it("reads typed dates with spaces around them", () => {
+    expect(
+      contractBodyFrom({ ...filled(), startDate: " 01/01/2026 " }, context),
+    ).toMatchObject({ ok: true, body: { startDate: "2026-01-01" } });
+  });
+
+  it.each([
+    "31/02/2027",
+    "29/02/2027",
+    "00/01/2027",
+    "01/13/2027",
+    "2027-06-30",
+    "1/1/2027",
+    "30/06/27",
+  ])("refuses the typed date %j (dd/mm/aaaa only)", (endDate) => {
+    expect(contractBodyFrom({ ...filled(), endDate }, context)).toEqual({
+      ok: false,
+      errors: { endDate: "Informe a data de término." },
+    });
+  });
+
+  it("accepts 29/02 in a leap year", () => {
+    expect(
+      contractBodyFrom({ ...filled(), endDate: "29/02/2028" }, context),
+    ).toMatchObject({ ok: true, body: { endDate: "2028-02-29" } });
   });
 });

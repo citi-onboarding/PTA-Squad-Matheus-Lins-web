@@ -134,19 +134,17 @@ describe("F18–F20 / US-018–US-020 reading a document", () => {
     await expect(getDocument(client(), 43)).resolves.toEqual(detail);
   });
 
-  it("accepts a detail from backend main, without proposal fields (design D7)", async () => {
-    const detail = without(
-      without(orderDetail(), "proposal"),
-      "contractProposal",
-    );
+  it("returns an order document already confirmed into an order (F19)", async () => {
+    const detail = orderDetail({
+      orderId: 310,
+      orderConfirmedBy: { id: 2, name: "Carla Menezes" },
+      orderConfirmedAt: "2026-12-08T13:15:00.000Z",
+    });
     server.use(
       http.get(`${API}/documents/42`, () => HttpResponse.json(detail)),
     );
 
-    await expect(getDocument(client(), 42)).resolves.toMatchObject({
-      id: 42,
-      type: "ORDER",
-    });
+    await expect(getDocument(client(), 42)).resolves.toEqual(detail);
   });
 
   it.each([
@@ -182,6 +180,21 @@ describe("F18–F20 / US-018–US-020 reading a document", () => {
       }),
     ],
     ["a missing run list", without(orderDetail(), "runs")],
+    ["a missing proposal (design D7)", without(orderDetail(), "proposal")],
+    [
+      "a missing contract proposal (design D7)",
+      without(orderDetail(), "contractProposal"),
+    ],
+    ["a missing order id", without(orderDetail(), "orderId")],
+    ["a missing order confirmer", without(orderDetail(), "orderConfirmedBy")],
+    [
+      "a missing order confirmation time",
+      without(orderDetail(), "orderConfirmedAt"),
+    ],
+    [
+      "a confirmation time without an offset",
+      orderDetail({ orderConfirmedAt: "2026-12-08T13:15:00" }),
+    ],
   ])("refuses a detail with %s", async (_case, detail) => {
     server.use(
       http.get(`${API}/documents/42`, () => HttpResponse.json(detail)),

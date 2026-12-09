@@ -140,6 +140,38 @@ describe("F18 / US-018 triage state", () => {
     ).toEqual({ kind: "failed" });
   });
 
+  it("is an answer outside the format when the latest run says so (US-023)", () => {
+    expect(
+      triageState(
+        orderDetail({
+          status: "FAILED",
+          runs: [
+            finishedRun,
+            failedRun("Invalid AI answer: answer: the answer is not JSON"),
+          ],
+        }),
+      ),
+    ).toEqual({ kind: "invalid-answer" });
+  });
+
+  it("does not take the format failure from an older run (US-023)", () => {
+    expect(
+      triageState(
+        orderDetail({
+          status: "FAILED",
+          runs: [
+            failedRun("Model not found"),
+            {
+              ...failedRun("Invalid AI answer: answer: the answer is not JSON"),
+              id: 5,
+              startedAt: "2026-12-01T10:00:00.000Z",
+            },
+          ],
+        }),
+      ),
+    ).toEqual({ kind: "failed" });
+  });
+
   it("is a failure for any other run error, or none (design D6)", () => {
     expect(
       triageState(
