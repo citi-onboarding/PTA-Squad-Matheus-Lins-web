@@ -227,7 +227,8 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
     customer (C0086, Carla Menezes' portfolio) is not found by name outside the
     uploader's portfolio, so both the seller and the manager saw "Cliente não
     identificado: não é possível abrir este pedido pela triagem." without a
-    confirm button.
+    confirm button. (Backend change `f18-name-search-all-portfolios`, ADR 0018,
+    resolves this case; see Implementation notes.)
   - "OC-7781 Comercial Escada" (Patrícia): CNPJ of C0103, Marcos Viana's
     portfolio; the seller saw the owner seller, the other-portfolio notice,
     read-only items, and a disabled confirm. The manager confirmed it (Draft
@@ -269,12 +270,17 @@ pedido" or, for the manager, "Salvar contrato").
 
 ## Implementation notes
 
-- A customer found only by name is searched in the uploader's portfolio
-  (backend rule, RN-08). A seller uploading a PDF without a CNPJ for another
-  seller's customer therefore sees "Cliente não identificado" rather than the
-  other-portfolio notice; the notice appears when the PDF carries the CNPJ.
-  The PM's acceptance criterion for another portfolio is met in the CNPJ case;
-  whether the name-only case needs a backend change is a question for the PM.
+- A PDF without a CNPJ for another seller's customer: with backend `main` as
+  checked on 2026-12-08, the name lookup stayed in the uploader's portfolio,
+  so the seller saw "Cliente não identificado" instead of the other-portfolio
+  notice. The PM decided on 2026-12-09 that the name lookup must reach every
+  portfolio when the PDF writes the customer's whole legal name (never for a
+  partial or generic name); the backend change `f18-name-search-all-portfolios`
+  (backend ADR 0018, superseding ADR 0015) implements it. The customer is then
+  offered with "Fora da sua carteira" and, once chosen, shown read-only with the
+  disabled confirmation, which this screen already does (scenarios "Choosing an
+  option" and "Seller opens another portfolio's order"). No web change is
+  needed; the case shows only after that backend change reaches `main`.
 - The contract list (`f21-contracts`) has no detail page, so a saved contract
   cannot be opened from Contratos; a link from the contract to its source
   document (`documentId`) would be a separate task.
