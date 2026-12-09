@@ -26,7 +26,7 @@ The portal SHALL offer "Usuários" at `/admin/usuarios` exclusively to ADMIN, in
 
 ### Requirement: Administrators can read the public account list
 
-The user page SHALL show the accounts from `GET /users` in the API's name and ID order, with name, email, role, ERP seller code where present, and an edit action.
+The user page SHALL show the accounts from `GET /users` in the API's order (active accounts first, then by name and ID), with name, email, role, ERP seller code where present, the "Desativada" badge on a deactivated account, an edit action, and a "Desativar" or "Reativar" action. A "Situação" filter ("Todos", "Ativos", "Desativados"; "Todos" by default) SHALL request the list with `status` `all`, `active`, or `inactive`.
 
 #### Scenario: The API returns existing accounts
 
@@ -39,9 +39,19 @@ The user page SHALL show the accounts from `GET /users` in the API's name and ID
 - **THEN** the page distinguishes loading, empty, and error states
 - **AND** a failed list can be requested again without leaving the page
 
+#### Scenario: A deactivated account in the list
+
+- **WHEN** the list holds a deactivated account
+- **THEN** the account shows the "Desativada" badge and a "Reativar" action, and an active account shows "Desativar"
+
+#### Scenario: Filter by status
+
+- **WHEN** the administrator chooses "Desativados" in "Situação"
+- **THEN** the portal requests `GET /users?status=inactive` and shows only that answer
+
 ### Requirement: Administrators can provision accounts
 
-The portal SHALL collect name, email, initial password, and one of ADMIN, MANAGER, or SELLER. It MUST require a valid email, a nonblank name and a password of at least eight characters. The ERP seller code is required only for SELLER. The backend determines whether a code exists and whether an email is unique.
+The portal SHALL collect name, email, initial password, and one of ADMIN, MANAGER, FINANCE, or SELLER (PM, 2026-12-08: finance is offered like the other roles). It MUST require a valid email, a nonblank name and a password of at least eight characters. The ERP seller code is required only for SELLER. The backend determines whether a code exists and whether an email is unique.
 
 #### Scenario: An administrator provisions a seller (CA01)
 
@@ -71,7 +81,7 @@ The portal SHALL collect name, email, initial password, and one of ADMIN, MANAGE
 
 ### Requirement: Administrators can edit permitted account fields
 
-The portal SHALL offer edits to name, role, seller code and an optional replacement password. It MUST display the email read-only, leave the replacement password empty on opening, and send only changed permitted fields to `PATCH /users/{id}`. The current role of a legacy FINANCE account can be retained. Allowed role assignments are ADMIN, MANAGER, and SELLER. The portal MUST prevent an administrator from removing their own ADMIN role.
+The portal SHALL offer edits to name, email, role, seller code and an optional replacement password (PM, 2026-12-08: the email is editable so a test account becomes the real person's account). It MUST leave the replacement password empty on opening, send a changed email trimmed and lowercased, and send only changed permitted fields to `PATCH /users/{id}`. Allowed role assignments are ADMIN, MANAGER, FINANCE, and SELLER. The portal MUST prevent an administrator from removing their own ADMIN role.
 
 #### Scenario: An administrator saves a permitted partial edit
 
@@ -88,7 +98,17 @@ The portal SHALL offer edits to name, role, seller code and an optional replacem
 #### Scenario: An administrator opens an account and submits no changes
 
 - **WHEN** the editor opens and the administrator leaves all fields unchanged
-- **THEN** the email cannot be edited, the password field is empty, and no PATCH is sent
+- **THEN** the password field is empty and no PATCH is sent
+
+#### Scenario: An administrator turns a test account into the real person's account
+
+- **WHEN** the administrator changes a seller test account's email to the real seller's email, sets a new password, and saves
+- **THEN** the portal sends the new email in lowercase without surrounding spaces and the password, confirms success, and the list shows the new email with the same seller code
+
+#### Scenario: The new email is already in use
+
+- **WHEN** the email change returns 409
+- **THEN** the form states in Portuguese that the email is already registered and the account keeps its email
 
 #### Scenario: The account becomes or ceases to be a seller
 
@@ -117,6 +137,32 @@ The portal SHALL offer edits to name, role, seller code and an optional replacem
 
 - **WHEN** the administrator successfully saves their own replacement password
 - **THEN** the portal checks the current session and follows the existing sign-in flow when it receives 401
+
+### Requirement: Administrators deactivate and reactivate accounts
+
+The portal SHALL deactivate an account with "Desativar" and reactivate it with "Reativar" through `PATCH /users/{id}` with `active`, confirm the result, and refresh the list. Before deactivating, it MUST ask for confirmation in a dialog that names the account and says that the person leaves the portal and the app at once; no request is sent until the administrator confirms with "Desativar conta". It MUST refuse to deactivate the administrator's own account with the reason, without sending the request (PM, 2026-12-08).
+
+#### Scenario: Deactivate an account
+
+- **WHEN** the administrator chooses "Desativar" for another account
+- **THEN** a dialog asks to confirm the deactivation of that account and no request is sent yet
+- **WHEN** the administrator confirms with "Desativar conta"
+- **THEN** the portal sends `active: false`, confirms "Conta desativada.", and the refreshed list shows the account with the "Desativada" badge
+
+#### Scenario: Cancel a deactivation
+
+- **WHEN** the administrator chooses "Desativar" for another account and closes the dialog
+- **THEN** no request is sent, the account stays active, and focus returns to its "Desativar" button
+
+#### Scenario: Reactivate an account
+
+- **WHEN** the administrator chooses "Reativar" for a deactivated account
+- **THEN** the portal sends `active: true`, confirms "Conta reativada.", and the refreshed list shows the account without the badge
+
+#### Scenario: Refuse the administrator's own deactivation
+
+- **WHEN** the administrator chooses "Desativar" on their own account
+- **THEN** the page says "Você não pode desativar a própria conta." and sends no request
 
 ### Requirement: Account writes protect credentials and report failures safely
 

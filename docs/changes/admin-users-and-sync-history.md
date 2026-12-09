@@ -31,7 +31,8 @@ Give DistriLux administrators a place to provision and maintain Web accounts and
 | CA04      | History shows ERP attempts in API order with Recife timestamps, outcomes, counts and safe error summaries. The real API returned 50 records on page one and the remaining record on page two, excluding historical loads. Keyboard pagination and loading, empty and retry states are covered. |
 | CA05      | MANAGER, SELLER and FINANCE see the exact heading “Você não tem acesso a esta página” on direct navigation. Their menus omit both links and neither admin page issues an administrative read. The real API denied MANAGER on all four endpoints with 403.                                      |
 
-- Editing sends only changed permitted fields. The email is read-only, an unchanged FINANCE role is omitted, and administrators cannot demote themselves.
+- Editing sends only changed permitted fields. The email is editable (PM, 2026-12-08), an unchanged role is omitted, and administrators cannot demote themselves.
+- Finance can be created and assigned like the other roles. A deactivated account stays listed with the "Desativada" badge; "Reativar" restores it directly, while "Desativar" first asks for confirmation in a dialog that names the account and says the person leaves the portal and the app at once. The "Situação" filter lists all, active, or deactivated accounts. The page refuses the administrator's own deactivation with the reason.
 - A name-only edit preserves the affected session. The real API revoked the affected session after a password or role change. The Web test for self-password replacement verified the existing 401 sign-in flow.
 - Both layouts preserve the fields and actions. Playwright verified keyboard use, focus restoration, no horizontal overflow, and zero violations under the configured axe rules at 390 and 1280 px.
 
@@ -73,7 +74,7 @@ Red evidence recovered from the previous session. The Vitest selection `corepack
 
 ## Usage
 
-Sign in as ADMIN and use **Usuários** to create or edit an account. When assigning SELLER, enter its ERP seller code. Open **Sincronização com o ERP** and use **Anterior** or **Próxima** to move between server pages.
+Sign in as ADMIN and use **Usuários** to create or edit an account. When assigning SELLER, enter its ERP seller code. To hand a test account to the real person, edit its email and set a new password. Use **Desativar** instead of deleting an account, and **Reativar** to restore it. Open **Sincronização com o ERP** and use **Anterior** or **Próxima** to move between server pages.
 
 For isolated acceptance testing, migrate a disposable database and seed ADMIN, MANAGER and FINANCE accounts, two customers from separate portfolios, 51 ERP runs and a historical load record. Start Backend `710c3bb` with its ERP scheduler disabled and point the Web build at its loopback URL. Supply the synthetic settings listed at the top of the real-backend test file.
 

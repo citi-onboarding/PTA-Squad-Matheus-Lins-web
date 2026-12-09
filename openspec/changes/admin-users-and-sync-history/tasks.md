@@ -45,6 +45,17 @@
 - [x] 7.1 Keep phase commits separate. Prepare the English PR using exactly the requested `What I Did:` and `How to Test:` sections. Include the backend dependency, screenshots, scenario coverage and real Red, Green and Refactor evidence.
 - [ ] 7.2 Wait for explicit push and PR authorization. Leave the change active for review.
 
+## 8. PM additions of 2026-12-08 (implemented in the PM review)
+
+- [x] 8.1 Merge `origin/main`: the admin menu keeps main's icons and the F12 "Carga do histórico" item, and gains "Usuários" and "Sincronização com o ERP"; both routes sit beside `/admin/carga`.
+- [x] 8.2 Spec: editable email, FINANCE offered like the other roles, the "Desativada" badge, "Desativar" and "Reativar", the "Situação" filter, and the refusal of the administrator's own deactivation; design D5.
+- [x] 8.3 Red: `pnpm exec vitest run src/app/admin.test.tsx` gave `Tests 18 failed | 28 passed (46)`: the strict account schema refused `active` and the new behavior was missing.
+- [x] 8.4 Green: `Tests 46 passed (46)`; `pnpm exec playwright test e2e/admin.spec.ts` `4 passed` with a deactivated account at 390 and 1280 px; a probe at 320, 360, 390, 768, and 1280 px found no horizontal page scrolling on both pages or in the open form. Screenshots retaken.
+
+- [x] 8.5 Spec (PM review of 2026-12-08): "Desativar" asks for confirmation in the shared modal before sending `active: false`; closing it cancels with no request. Design D5 updated.
+- [x] 8.6 Red: `NODE_OPTIONS=--no-experimental-webstorage pnpm exec vitest run src/app/admin.test.tsx` gave `Tests 2 failed | 45 passed (47)`; both failures are `Unable to find role="dialog" and name "Desativar a conta de Caio Vendedor?"`. Playwright case added for the dialog at 390 and 1280 px.
+- [x] 8.7 Green (confirmed by the PM): "Desativar" opens the shared modal and only "Desativar conta" sends the request. `Tests 47 passed (47)`; `pnpm exec playwright test e2e/admin.spec.ts --workers=1` gave `6 passed`.
+
 ## Completion evidence
 
 The Refactor review retained the Green implementation. The [change summary](../../../docs/changes/admin-users-and-sync-history.md) records validation results, the targeted review, the ADR evaluation and the four screenshots. Publication authorization remains pending.

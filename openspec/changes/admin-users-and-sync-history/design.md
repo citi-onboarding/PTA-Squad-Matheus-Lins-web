@@ -32,6 +32,10 @@ On self-edit, let app composition recheck the same active session through `GET /
 
 Start with page 1 and send only `page`. Use `page`, `pageSize`, and `totalItems` for previous and next controls using existing buttons. Keep API ordering and format absolute timestamps with `parseAbsolute` and the shared Recife formatters. Use labelled cards at narrow widths and the semantic table where the full column set fits. Reuse the result badge and translate known safe history errors, falling back to a generic Portuguese failure summary. The prototype's sample incremental/on-demand labels and changed-item counts cannot be derived from this projection. Apply the ERP-only contract, which excludes historical load records and provides no filters or triggers.
 
+### D5. Email change, finance, and deactivation (PM, 2026-12-08)
+
+The published test accounts must become the real people's accounts before the 2026-12-10 homologation. The form therefore edits the email (sent trimmed and lowercased, and only when it differs from the stored one under the same normalization, so a legacy mixed-case email is not resent) and offers FINANCE like the other roles. The list shows the API's order (active first), a "Situação" filter sent as `status` and kept in the query key, the shared `StatusBadge` with "Desativada", and "Desativar" or "Reativar" beside "Editar". Deactivation ends the person's sessions at once, so "Desativar" first opens the shared modal naming the account and the effect; only "Desativar conta" sends the request, and "Fechar" or Escape cancels it and returns focus to the trigger (PM, 2026-12-08, after the review). Reactivation stays a direct action. Both confirm the result with a toast. The page refuses the administrator's own deactivation before any request; the API refuses it too (HTTP 422). The email field warns that a new email ends the account's open sessions.
+
 ## Risks / Trade-offs
 
 - ERP codes are entered manually. An explicit label and the API's exact validation provide feedback without expanding access or adding a data source.
