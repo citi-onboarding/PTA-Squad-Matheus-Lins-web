@@ -1,4 +1,8 @@
-import type { OrderConfirmation, OrderProposal } from "../types/document";
+import type {
+  DocumentDetail,
+  OrderConfirmation,
+  OrderProposal,
+} from "../types/document";
 
 /** One proposal item as the person is reviewing it (RN-10: screen only). */
 export type ReviewItem = {
@@ -97,4 +101,20 @@ export function itemAlertsOf(
         alert.kind === "PRICE_DIFFERS" && alert.productCode === productCode,
     )
     .map((alert) => alert.message);
+}
+
+/**
+ * How the review opens (design D10): editable; editable without a confirm
+ * because there is no customer yet; or read-only because the customer is in
+ * another portfolio (RN-08) or the document was already confirmed.
+ */
+export type OrderReviewMode =
+  "edit" | "no-customer" | "outside-portfolio" | "confirmed";
+
+/** The review mode of an order document. */
+export function orderReviewModeOf(document: DocumentDetail): OrderReviewMode {
+  if (document.orderConfirmedAt) return "confirmed";
+  if (!document.customer) return "no-customer";
+  if (document.customer.outsidePortfolio) return "outside-portfolio";
+  return "edit";
 }

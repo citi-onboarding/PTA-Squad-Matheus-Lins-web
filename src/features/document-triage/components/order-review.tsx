@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
   Alert,
@@ -8,23 +9,164 @@ import {
 } from "@/shared/components/workspace-controls";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 import { reais } from "@/shared/lib/brl";
+import { parseAbsolute } from "@/shared/lib/datetime";
+import { formatRecifeDateTime } from "@/shared/lib/format-recife";
 
 import { useOrderReview } from "../hooks/use-order-review";
 import { confirmationOf, itemAlertsOf } from "../lib/order-review";
+import type {
+  ItemProblem,
+  OrderReviewMode,
+  ReviewAction,
+  ReviewItem,
+} from "../lib/order-review";
 import { triageErrorMessage } from "../lib/triage-messages";
 import { useConfirmOrder } from "../queries/document-queries";
-import type { OrderProposal } from "../types/document";
-import { sectionTitle } from "./triage-styles";
+import type {
+  DocumentDetail,
+  OrderProposal,
+  ProposalItem,
+} from "../types/document";
+import { actionLink, sectionTitle } from "./triage-styles";
 import { SourceExcerpt } from "./triage-details";
-
-/**
- * Editable, or read-only because the customer is in another portfolio (RN-08)
- * or the document was already confirmed (design D10).
- */
-export type OrderReviewMode = "edit" | "outside-portfolio" | "confirmed";
 
 const OUTSIDE_PORTFOLIO =
   "Cliente de outra carteira: você não pode montar este pedido";
+
+const term = "text-text-secondary text-sm";
+
+/** A PDF becomes an order only once (PM, 2026-12-08). */
+export function OrderConfirmed({ document }: { document: DocumentDetail }) {
+  const { orderId, orderConfirmedBy, orderConfirmedAt } = document;
+  return (
+    <div className="grid justify-items-start gap-2">
+      <Alert tone="neutral">Este documento já foi confirmado.</Alert>
+      {orderConfirmedAt && (
+        <p className="text-sm">
+          Confirmado
+          {orderConfirmedBy && ` por ${orderConfirmedBy.name}`} em{" "}
+          {formatRecifeDateTime(parseAbsolute(orderConfirmedAt))}.
+        </p>
+      )}
+      {orderId !== null && (
+        <Link to={`/pedidos/${orderId}`} className={actionLink}>
+          Abrir pedido
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** One proposed item: what was read, and its correction when editable. */
+function ProposedItem({
+  item,
+  index,
+  review,
+  problem,
+  alerts,
+  editable,
+  dispatch,
+}: {
+  item: ProposalItem;
+  index: number;
+  review: ReviewItem;
+  problem: ItemProblem | undefined;
+  /** The alerts of this item's product (US-019). */
+  alerts: string[];
+  editable: boolean;
+  dispatch: (action: ReviewAction) => void;
+}) {
+  return (
+    <fieldset
+      className={`rounded-control-v2 grid min-w-0 gap-3 border p-3 ${item.needsReview && !review.removed ? "border-warning" : "border-hairline"}`}
+    >
+      <legend className="px-1 font-semibold wrap-anywhere">
+        {item.description}
+      </legend>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span>{item.unit}</span>
+        {item.printedPriceCents !== null && (
+          <span className="text-text-secondary">
+            Preço impresso {reais(item.printedPriceCents)}
+          </span>
+        )}
+        {item.needsReview && <StatusBadge label="Revisar" tone="warning" />}
+      </div>
+      {item.needsReview && item.reviewReason && (
+        <p className="text-sm">{item.reviewReason}</p>
+      )}
+      <SourceExcerpt source={item.source} />
+      {alerts.map((message) => (
+        <Alert key={message} tone="warning">
+          {message}
+        </Alert>
+      ))}
+      {!editable ? (
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-1">
+            <dt className={term}>Código do produto</dt>
+            <dd className="font-semibold">
+              {item.productCode ?? "Não encontrado"}
+            </dd>
+          </div>
+          <div className="grid gap-1">
+            <dt className={term}>Quantidade</dt>
+            <dd className="font-semibold">
+              {item.quantity ?? "Não encontrada"}
+            </dd>
+          </div>
+        </dl>
+      ) : review.removed ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusBadge label="Removido" />
+          <Button
+            variant="secondary"
+            onClick={() => dispatch({ type: "restore", index })}
+          >
+            Desfazer
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Código do produto"
+              value={review.productCode}
+              onChange={(productCode) =>
+                dispatch({ type: "edit", index, productCode })
+              }
+              maxLength={40}
+              error={
+                problem?.missingProductCode
+                  ? "Falta o código do produto."
+                  : undefined
+              }
+            />
+            <Input
+              label="Quantidade"
+              value={review.quantity}
+              inputMode="numeric"
+              onChange={(quantity) =>
+                dispatch({ type: "edit", index, quantity })
+              }
+              error={
+                problem?.missingQuantity ? "Falta a quantidade." : undefined
+              }
+            />
+          </div>
+          <div>
+            <Button
+              variant="secondary"
+              onClick={() => dispatch({ type: "remove", index })}
+            >
+              Remover item
+            </Button>
+          </div>
+        </>
+      )}
+    </fieldset>
+  );
+}
 
 /**
  * The seller reviews the proposed items, corrects codes and quantities,
@@ -36,15 +178,12 @@ export function OrderReview({
   documentId,
   proposal,
   mode,
-  canConfirm,
   onOrderOpened,
 }: {
   sessionKey: string;
   documentId: number;
   proposal: OrderProposal;
   mode: OrderReviewMode;
-  /** Only an order document with a customer can be confirmed. */
-  canConfirm: boolean;
   onOrderOpened: (orderId: number) => void;
 }) {
   const client = useApiClient();
@@ -54,7 +193,7 @@ export function OrderReview({
   const titleId = useId();
   const alertsTitleId = useId();
   const noticeId = useId();
-  const editable = mode === "edit";
+  const editable = mode === "edit" || mode === "no-customer";
 
   const confirmation = confirmationOf(items);
   const shown = attempted && !confirmation.ok ? confirmation : undefined;
@@ -91,110 +230,21 @@ export function OrderReview({
         </section>
       )}
       <div className="grid gap-3">
-        {proposal.items.map((item, index) => {
-          const review = items[index];
-          const problem = problemOf(index);
-          return (
-            <fieldset
-              key={index}
-              className={`rounded-control-v2 grid min-w-0 gap-3 border p-3 ${item.needsReview && !review.removed ? "border-warning" : "border-hairline"}`}
-            >
-              <legend className="px-1 font-semibold wrap-anywhere">
-                {item.description}
-              </legend>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                <span>{item.unit}</span>
-                {item.printedPriceCents !== null && (
-                  <span className="text-text-secondary">
-                    Preço impresso {reais(item.printedPriceCents)}
-                  </span>
-                )}
-                {item.needsReview && (
-                  <StatusBadge label="Revisar" tone="warning" />
-                )}
-              </div>
-              {item.needsReview && item.reviewReason && (
-                <p className="text-sm">{item.reviewReason}</p>
-              )}
-              <SourceExcerpt source={item.source} />
-              {itemAlertsOf(proposal, item.productCode).map((message) => (
-                <Alert key={message} tone="warning">
-                  {message}
-                </Alert>
-              ))}
-              {!editable ? (
-                <dl className="grid gap-3 sm:grid-cols-2">
-                  <div className="grid gap-1">
-                    <dt className="text-text-secondary text-sm">
-                      Código do produto
-                    </dt>
-                    <dd className="font-semibold">
-                      {item.productCode ?? "Não encontrado"}
-                    </dd>
-                  </div>
-                  <div className="grid gap-1">
-                    <dt className="text-text-secondary text-sm">Quantidade</dt>
-                    <dd className="font-semibold">
-                      {item.quantity ?? "Não encontrada"}
-                    </dd>
-                  </div>
-                </dl>
-              ) : review.removed ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <StatusBadge label="Removido" />
-                  <Button
-                    variant="secondary"
-                    onClick={() => dispatch({ type: "restore", index })}
-                  >
-                    Desfazer
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Input
-                      label="Código do produto"
-                      value={review.productCode}
-                      onChange={(productCode) =>
-                        dispatch({ type: "edit", index, productCode })
-                      }
-                      maxLength={40}
-                      error={
-                        problem?.missingProductCode
-                          ? "Falta o código do produto."
-                          : undefined
-                      }
-                    />
-                    <Input
-                      label="Quantidade"
-                      value={review.quantity}
-                      inputMode="numeric"
-                      onChange={(quantity) =>
-                        dispatch({ type: "edit", index, quantity })
-                      }
-                      error={
-                        problem?.missingQuantity
-                          ? "Falta a quantidade."
-                          : undefined
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Button
-                      variant="secondary"
-                      onClick={() => dispatch({ type: "remove", index })}
-                    >
-                      Remover item
-                    </Button>
-                  </div>
-                </>
-              )}
-            </fieldset>
-          );
-        })}
+        {proposal.items.map((item, index) => (
+          <ProposedItem
+            key={index}
+            item={item}
+            index={index}
+            review={items[index]}
+            problem={problemOf(index)}
+            alerts={itemAlertsOf(proposal, item.productCode)}
+            editable={editable}
+            dispatch={dispatch}
+          />
+        ))}
       </div>
       <p className="flex flex-wrap items-baseline gap-x-3">
-        <span className="text-text-secondary text-sm">Total proposto</span>
+        <span className={term}>Total proposto</span>
         <span className="font-semibold">{reais(proposal.totalCents)}</span>
       </p>
       {shown?.reason === "items" && (
@@ -211,14 +261,16 @@ export function OrderReview({
           <span id={noticeId}>{OUTSIDE_PORTFOLIO}</span>
         </Alert>
       )}
-      {canConfirm && mode !== "confirmed" && (
+      {mode === "edit" && (
         <div>
-          <Button
-            busy={confirm.isPending}
-            disabled={!editable}
-            describedBy={editable ? undefined : noticeId}
-            onClick={submit}
-          >
+          <Button busy={confirm.isPending} onClick={submit}>
+            Confirmar e abrir o pedido
+          </Button>
+        </div>
+      )}
+      {mode === "outside-portfolio" && (
+        <div>
+          <Button disabled describedBy={noticeId}>
             Confirmar e abrir o pedido
           </Button>
         </div>
