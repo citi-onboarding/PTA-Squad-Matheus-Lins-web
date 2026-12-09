@@ -130,77 +130,107 @@ function createRequestSignal(
   };
 }
 
+/** A request body sent as is: the browser sets its multipart type (D1). */
+const isFormData = (body: unknown): body is FormData =>
+  typeof FormData !== "undefined" && body instanceof FormData;
+
 export function createApiClient(config: ApiClientConfig): ApiClient {
   const baseUrl = new URL(
     config.baseUrl.endsWith("/") ? config.baseUrl : `${config.baseUrl}/`,
   );
   const fetchImplementation = config.fetch ?? globalThis.fetch.bind(globalThis);
 
+  /**
+   * Sends a request with the auth headers, timeout, and 401 handling shared
+   * by every answer type; throws ApiError for a non-2xx answer. Returns the
+   * successful response unread.
+   */
+  async function send(
+    path: string,
+    options: BlobRequestOptions,
+    accept: string,
+  ): Promise<{ response: Response; url: URL }> {
+    const {
+      body,
+      params,
+      signal,
+      timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      headers: requestHeaders,
+      ...requestInit
+    } = options;
+    const url = createUrl(baseUrl, path, params);
+    const headers = new Headers(await config.getAuthHeaders?.());
+
+    new Headers(requestHeaders).forEach((value, key) =>
+      headers.set(key, value),
+    );
+
+    if (!headers.has("Accept")) {
+      headers.set("Accept", accept);
+    }
+
+    const formData = isFormData(body);
+
+    if (body !== undefined && !formData && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+
+    const requestSignal = createRequestSignal(signal, timeoutMs);
+    let response: Response;
+
+    try {
+      response = await fetchImplementation(url, {
+        ...requestInit,
+        headers,
+        body: formData
+          ? body
+          : body === undefined
+            ? undefined
+            : JSON.stringify(body),
+        credentials: config.credentials ?? "same-origin",
+        signal: requestSignal.signal,
+      });
+    } finally {
+      requestSignal.cleanup();
+    }
+
+    if (response.ok) {
+      return { response, url };
+    }
+
+    const unauthorizedResponse =
+      response.status === 401 ? response.clone() : null;
+    const responseBody = await readResponseBody(response);
+    let unauthorizedCause: unknown;
+
+    if (unauthorizedResponse && config.onUnauthorized) {
+      try {
+        await config.onUnauthorized(unauthorizedResponse, { headers });
+      } catch (error) {
+        unauthorizedCause = error;
+      }
+    }
+
+    throw new ApiError(errorMessage(response, responseBody), {
+      status: response.status,
+      url: url.toString(),
+      body: responseBody,
+      cause: unauthorizedCause,
+    });
+  }
+
   return {
     async request<TSchema extends z.ZodType>(
       path: string,
       options: RequestOptions<TSchema>,
     ): Promise<z.output<TSchema>> {
-      const {
-        schema,
-        body,
-        params,
-        signal,
-        timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-        headers: requestHeaders,
-        ...requestInit
-      } = options;
-      const url = createUrl(baseUrl, path, params);
-      const headers = new Headers(await config.getAuthHeaders?.());
-
-      new Headers(requestHeaders).forEach((value, key) =>
-        headers.set(key, value),
+      const { schema, ...sendOptions } = options;
+      const { response, url } = await send(
+        path,
+        sendOptions,
+        "application/json",
       );
-
-      if (!headers.has("Accept")) {
-        headers.set("Accept", "application/json");
-      }
-
-      if (body !== undefined && !headers.has("Content-Type")) {
-        headers.set("Content-Type", "application/json");
-      }
-
-      const requestSignal = createRequestSignal(signal, timeoutMs);
-      let response: Response;
-
-      try {
-        response = await fetchImplementation(url, {
-          ...requestInit,
-          headers,
-          body: body === undefined ? undefined : JSON.stringify(body),
-          credentials: config.credentials ?? "same-origin",
-          signal: requestSignal.signal,
-        });
-      } finally {
-        requestSignal.cleanup();
-      }
-      const unauthorizedResponse =
-        response.status === 401 ? response.clone() : null;
       const responseBody = await readResponseBody(response);
-      let unauthorizedCause: unknown;
-
-      if (unauthorizedResponse && config.onUnauthorized) {
-        try {
-          await config.onUnauthorized(unauthorizedResponse, { headers });
-        } catch (error) {
-          unauthorizedCause = error;
-        }
-      }
-
-      if (!response.ok) {
-        throw new ApiError(errorMessage(response, responseBody), {
-          status: response.status,
-          url: url.toString(),
-          body: responseBody,
-          cause: unauthorizedCause,
-        });
-      }
-
       const parsedBody = schema.safeParse(responseBody);
 
       if (!parsedBody.success) {
@@ -215,8 +245,12 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       return parsedBody.data;
     },
 
-    requestBlob(): Promise<Blob> {
-      return Promise.reject(new Error("Not implemented"));
+    async requestBlob(
+      path: string,
+      options: BlobRequestOptions = {},
+    ): Promise<Blob> {
+      const { response } = await send(path, options, "*/*");
+      return response.blob();
     },
   };
 }

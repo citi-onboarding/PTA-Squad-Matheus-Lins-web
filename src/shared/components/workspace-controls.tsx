@@ -78,7 +78,7 @@ export function Input({
   /** With `onChange`, a form controls the value; without, the field keeps its own. */
   value?: string;
   onChange?: (value: string) => void;
-  type?: "text" | "search" | "email" | "password";
+  type?: "text" | "search" | "email" | "password" | "date";
   autoComplete?: string;
   required?: boolean;
   placeholder?: string;

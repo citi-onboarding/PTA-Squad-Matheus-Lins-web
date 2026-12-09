@@ -208,13 +208,175 @@ export type SavedContract = {
   createdAt: string;
 };
 
-// Red stubs: every schema refuses until Green writes it (task 3.2).
-const notImplemented = <T>() => z.never() as unknown as z.ZodType<T>;
+const timestamp = z.iso.datetime({ offset: true });
+const calendarDate = z.iso.date();
+const person = z.object({ id: z.number().int(), name: z.string() });
+const source = z.object({ page: z.number(), text: z.string() });
 
-export const documentListSchema = notImplemented<{
-  items: DocumentSummary[];
-}>();
-export const documentDetailSchema = notImplemented<DocumentDetail>();
-export const documentCreatedSchema = notImplemented<DocumentCreated>();
-export const confirmedOrderSchema = notImplemented<ConfirmedOrder>();
-export const savedContractSchema = notImplemented<SavedContract>();
+const documentSummarySchema = z.object({
+  id: z.number().int(),
+  fileName: z.string(),
+  sizeBytes: z.number().int(),
+  status: z.enum(DOCUMENT_STATUSES),
+  type: z.enum(DOCUMENT_TYPES).nullable(),
+  customerCode: z.string().nullable(),
+  uploadedAt: timestamp,
+  uploadedBy: person,
+});
+
+const agentRunSchema = z.object({
+  id: z.number().int(),
+  model: z.string(),
+  startedAt: timestamp,
+  finishedAt: timestamp.nullable(),
+  durationMs: z.number().int().nullable(),
+  inputTokens: z.number().int(),
+  outputTokens: z.number().int(),
+  estimatedCostMicroUsd: z.number().int(),
+  result: z.record(z.string(), z.unknown()).nullable(),
+  error: z.string().nullable(),
+  steps: z.array(
+    z.object({
+      position: z.number().int(),
+      kind: z.enum(["READ", "TOOL_CALL", "TOOL_REFUSED", "CONCLUSION", "NOTE"]),
+      tool: z.string().nullable(),
+      inputSummary: z.string(),
+      outputSummary: z.string(),
+      at: timestamp,
+    }),
+  ),
+});
+
+const orderProposalSchema = z.object({
+  customerCode: z.string().nullable(),
+  items: z.array(
+    z.object({
+      productCode: z.string().nullable(),
+      description: z.string(),
+      quantity: z.number().int().nullable(),
+      unit: z.string(),
+      printedPriceCents: z.number().nullable(),
+      source,
+      needsReview: z.boolean(),
+      reviewReason: z.string().nullable(),
+    }),
+  ),
+  alerts: z.array(
+    z.object({
+      kind: z.enum([
+        "CUSTOMER_NOT_ACTIVE",
+        "CREDIT_LIMIT_EXCEEDED",
+        "OVERDUE_RECEIVABLES",
+        "PRODUCT_INACTIVE",
+        "PRICE_DIFFERS",
+        "DUPLICATE_PRODUCT",
+      ]),
+      message: z.string(),
+      productCode: z.string().nullable(),
+    }),
+  ),
+  totalCents: z.number().int(),
+});
+
+const fieldReviewSchema = z.object({
+  source: source.nullable(),
+  needsReview: z.boolean(),
+  reviewReason: z.string().nullable(),
+});
+
+const contractProposalSchema = z.object({
+  number: z.string().nullable(),
+  customerCode: z.string().nullable(),
+  startDate: calendarDate.nullable(),
+  endDate: calendarDate.nullable(),
+  endDateComputed: z.boolean(),
+  noticeDays: z.number().int().nullable(),
+  autoRenewal: z.boolean().nullable(),
+  paymentTermDays: z.array(z.number().int()).nullable(),
+  minimumMonthlyVolumeCents: z.number().int().nullable(),
+  hasAmendment: z.boolean(),
+  fields: z.object(
+    Object.fromEntries(
+      CONTRACT_FIELDS.map((field) => [field, fieldReviewSchema]),
+    ) as Record<ContractField, typeof fieldReviewSchema>,
+  ),
+});
+
+export const documentListSchema: z.ZodType<{ items: DocumentSummary[] }> =
+  z.object({ items: z.array(documentSummarySchema) });
+
+export const documentDetailSchema: z.ZodType<DocumentDetail> =
+  documentSummarySchema.extend({
+    confirmedBy: person.nullable(),
+    confirmedAt: timestamp.nullable(),
+    typeReason: z.string().nullable(),
+    customer: z
+      .object({
+        code: z.string(),
+        legalName: z.string(),
+        cnpj: z.string(),
+        outsidePortfolio: z.boolean(),
+        seller: z.object({ code: z.string(), name: z.string().nullable() }),
+      })
+      .nullable(),
+    customerOptions: z
+      .array(
+        z.object({
+          code: z.string(),
+          legalName: z.string(),
+          cnpj: z.string(),
+          motivo: z.string(),
+          outsidePortfolio: z.boolean(),
+        }),
+      )
+      .max(5),
+    // Optional: backend main has no F19/F20 yet (design D7).
+    proposal: orderProposalSchema.nullable().optional(),
+    contractProposal: contractProposalSchema.nullable().optional(),
+    runs: z.array(agentRunSchema),
+  });
+
+export const documentCreatedSchema: z.ZodType<DocumentCreated> = z.object({
+  id: z.number().int(),
+  status: z.literal("RECEIVED"),
+});
+
+export const confirmedOrderSchema: z.ZodType<ConfirmedOrder> = z.object({
+  completedExisting: z.boolean(),
+  order: z.object({
+    id: z.number().int(),
+    status: z.string(),
+    source: z.string(),
+    customerCode: z.string(),
+    totalCents: z.number().int(),
+    items: z.array(
+      z.object({
+        productCode: z.string(),
+        description: z.string(),
+        unit: z.string(),
+        quantity: z.number().int(),
+        unitPriceCents: z.number().int(),
+        subtotalCents: z.number().int(),
+      }),
+    ),
+  }),
+});
+
+export const savedContractSchema: z.ZodType<SavedContract> = z.object({
+  id: z.number().int(),
+  number: z.string(),
+  customerCode: z.string(),
+  customerName: z.string(),
+  startDate: calendarDate,
+  endDate: calendarDate,
+  noticeDays: z.number().int(),
+  noticeDeadline: calendarDate,
+  status: z.string(),
+  autoRenewal: z.boolean(),
+  paymentTermDays: z.array(z.number().int()),
+  minimumMonthlyVolumeCents: z.number().int(),
+  hasAmendment: z.boolean(),
+  documentId: z.number().int().nullable(),
+  createdBy: person,
+  createdAt: timestamp,
+});

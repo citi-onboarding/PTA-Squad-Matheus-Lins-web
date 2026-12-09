@@ -3,9 +3,10 @@ import { Link } from "react-router-dom";
 import { glass, recordStyles } from "@/shared/components/record-styles";
 import { StatusBadge } from "@/shared/components/workspace-controls";
 import { reais } from "@/shared/lib/brl";
+import { formatCnpj } from "@/shared/lib/cnpj";
 import { useMediaQuery } from "@/shared/lib/use-media-query";
 
-import { formatCnpj, statusLabel, statusTone } from "../lib/customer-view";
+import { statusLabel, statusTone } from "../lib/customer-view";
 import type { CustomerSummary } from "../types/customer";
 import { FieldList } from "./field-list";
 import type { Field } from "./field-list";

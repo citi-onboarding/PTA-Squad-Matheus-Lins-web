@@ -19,6 +19,8 @@ describe("F01 / US-001 / RN-08 role access (PRD 4.2)", () => {
     "new-order": ["SELLER", "MANAGER"],
     // F09 / US-009: Meus pedidos.
     orders: ["SELLER", "MANAGER"],
+    // F18 / US-018: Triagem.
+    triage: ["SELLER", "MANAGER"],
     // F27 / US-027: Clientes em risco.
     "churn-risks": ["MANAGER", "FINANCE"],
     dashboard: ["MANAGER", "FINANCE"],

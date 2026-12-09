@@ -266,7 +266,8 @@ describe("createApiClient files", () => {
 
   it("F18 / US-018 reads a binary answer as a Blob with the session headers", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(new Blob(["%PDF-1.7 bytes"]), {
+      // A string body: a jsdom Blob given to the Node Response is stringified.
+      new Response("%PDF-1.7 bytes", {
         headers: { "Content-Type": "application/pdf" },
       }),
     );

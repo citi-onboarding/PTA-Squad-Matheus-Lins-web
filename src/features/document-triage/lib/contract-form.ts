@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- Red stub; Green replaces it. */
 import type { ContractBody, ContractProposal } from "../types/document";
 
 /** The contract form as typed (design D9). */
@@ -20,33 +19,131 @@ export type ContractFormErrors = Partial<
 export type ContractFormResult =
   { ok: true; body: ContractBody } | { ok: false; errors: ContractFormErrors };
 
+// The limits of backend POST /contracts (f21-contracts).
+const MAX_NUMBER_LENGTH = 50;
+const MAX_CUSTOMER_CODE_LENGTH = 20;
+const MAX_NOTICE_DAYS = 3650;
+const MAX_PAYMENT_TERMS = 12;
+const MAX_PAYMENT_TERM_DAYS = 365;
+
 /** The form filled with the proposal; the document's customer as fallback. */
 export function contractFormFrom(
-  _proposal: ContractProposal,
-  _documentCustomerCode: string | null,
+  proposal: ContractProposal,
+  documentCustomerCode: string | null,
 ): ContractFormValues {
-  throw new Error("Not implemented");
+  return {
+    number: proposal.number ?? "",
+    customerCode: proposal.customerCode ?? documentCustomerCode ?? "",
+    startDate: proposal.startDate ?? "",
+    endDate: proposal.endDate ?? "",
+    noticeDays: proposal.noticeDays === null ? "" : String(proposal.noticeDays),
+    autoRenewal: proposal.autoRenewal ?? false,
+    paymentTermDays: proposal.paymentTermDays?.join(", ") ?? "",
+    minimumMonthlyVolume:
+      proposal.minimumMonthlyVolumeCents === null
+        ? ""
+        : centsToReaisInput(proposal.minimumMonthlyVolumeCents),
+  };
 }
 
 /** Reais as typed ("1.234,56", "1234,5", "1234") to cents, or null. */
-export function reaisToCents(_text: string): number | null {
-  throw new Error("Not implemented");
+export function reaisToCents(text: string): number | null {
+  const match = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(text.trim());
+  if (!match) return null;
+  const whole = Number(match[1].replaceAll(".", ""));
+  const fraction = Number((match[2] ?? "").padEnd(2, "0"));
+  return whole * 100 + fraction;
 }
 
 /** Cents as the form shows them: "1234,56". */
-export function centsToReaisInput(_cents: number): string {
-  throw new Error("Not implemented");
+export function centsToReaisInput(cents: number): string {
+  const whole = Math.floor(cents / 100);
+  const fraction = String(cents % 100).padStart(2, "0");
+  return `${whole},${fraction}`;
 }
 
 /** "30, 60, 90" to [30, 60, 90], or null when not distinct and ascending. */
-export function parsePaymentTerms(_text: string): number[] | null {
-  throw new Error("Not implemented");
+export function parsePaymentTerms(text: string): number[] | null {
+  const parts = text.split(",").map((part) => part.trim());
+  if (parts.length > MAX_PAYMENT_TERMS) return null;
+  if (!parts.every((part) => /^\d+$/.test(part))) return null;
+  const days = parts.map(Number);
+  const valid = days.every(
+    (day, index) =>
+      day >= 1 &&
+      day <= MAX_PAYMENT_TERM_DAYS &&
+      (index === 0 || day > days[index - 1]),
+  );
+  return valid ? days : null;
 }
+
+const messages = {
+  number: "Informe o número do contrato.",
+  numberLength: `O número tem no máximo ${MAX_NUMBER_LENGTH} caracteres.`,
+  customerCode: "Informe o código do cliente.",
+  customerCodeLength: `O código tem no máximo ${MAX_CUSTOMER_CODE_LENGTH} caracteres.`,
+  startDate: "Informe a data de início.",
+  endDate: "Informe a data de término.",
+  endBeforeStart: "O término não pode ser antes do início.",
+  noticeDays: `Informe o aviso prévio em dias, de 0 a ${MAX_NOTICE_DAYS}.`,
+  paymentTermDays:
+    "Informe os prazos em dias, em ordem crescente, separados por vírgula (ex.: 30, 60, 90).",
+  minimumMonthlyVolume:
+    "Informe o volume mínimo mensal em reais (ex.: 15.000,00).",
+};
+
+const isCalendarDate = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text);
 
 /** The `POST /contracts` body, or each field's problem. */
 export function contractBodyFrom(
-  _values: ContractFormValues,
-  _context: { documentId: number; hasAmendment: boolean },
+  values: ContractFormValues,
+  context: { documentId: number; hasAmendment: boolean },
 ): ContractFormResult {
-  throw new Error("Not implemented");
+  const errors: ContractFormErrors = {};
+  const number = values.number.trim();
+  const customerCode = values.customerCode.trim();
+  const noticeText = values.noticeDays.trim();
+  const noticeDays = /^\d+$/.test(noticeText) ? Number(noticeText) : null;
+  const paymentTermDays = parsePaymentTerms(values.paymentTermDays);
+  const minimumMonthlyVolumeCents = reaisToCents(values.minimumMonthlyVolume);
+
+  if (!number) errors.number = messages.number;
+  else if (number.length > MAX_NUMBER_LENGTH)
+    errors.number = messages.numberLength;
+  if (!customerCode) errors.customerCode = messages.customerCode;
+  else if (customerCode.length > MAX_CUSTOMER_CODE_LENGTH)
+    errors.customerCode = messages.customerCodeLength;
+  if (!isCalendarDate(values.startDate)) errors.startDate = messages.startDate;
+  if (!isCalendarDate(values.endDate)) errors.endDate = messages.endDate;
+  else if (!errors.startDate && values.endDate < values.startDate)
+    errors.endDate = messages.endBeforeStart;
+  if (noticeDays === null || noticeDays > MAX_NOTICE_DAYS)
+    errors.noticeDays = messages.noticeDays;
+  if (!paymentTermDays) errors.paymentTermDays = messages.paymentTermDays;
+  if (minimumMonthlyVolumeCents === null)
+    errors.minimumMonthlyVolume = messages.minimumMonthlyVolume;
+
+  if (
+    Object.keys(errors).length > 0 ||
+    noticeDays === null ||
+    !paymentTermDays ||
+    minimumMonthlyVolumeCents === null
+  )
+    return { ok: false, errors };
+
+  return {
+    ok: true,
+    body: {
+      number,
+      customerCode,
+      startDate: values.startDate,
+      endDate: values.endDate,
+      noticeDays,
+      autoRenewal: values.autoRenewal,
+      paymentTermDays,
+      minimumMonthlyVolumeCents,
+      hasAmendment: context.hasAmendment,
+      documentId: context.documentId,
+    },
+  };
 }

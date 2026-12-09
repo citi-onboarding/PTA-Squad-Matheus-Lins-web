@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  FileSearch,
   FileText,
   LayoutDashboard,
   Settings,
@@ -38,6 +39,7 @@ const items: {
     page: "orders",
     icon: ClipboardList,
   },
+  { path: "/triagem", label: "Triagem", page: "triage", icon: FileSearch },
   {
     path: "/clientes-em-risco",
     label: "Clientes em risco",

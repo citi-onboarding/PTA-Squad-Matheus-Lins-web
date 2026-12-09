@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- Red stub; Green replaces it. */
 import type { OrderConfirmation, OrderProposal } from "../types/document";
 
 /** One proposal item as the person is reviewing it (RN-10: screen only). */
@@ -25,19 +24,63 @@ export type Confirmation =
   | { ok: false; reason: "items"; problems: ItemProblem[] };
 
 /** The review as it starts: the proposal's codes and quantities, none removed. */
-export function initialReview(_proposal: OrderProposal): ReviewItem[] {
-  throw new Error("Not implemented");
+export function initialReview(proposal: OrderProposal): ReviewItem[] {
+  return proposal.items.map((item) => ({
+    productCode: item.productCode ?? "",
+    quantity: item.quantity === null ? "" : String(item.quantity),
+    removed: false,
+  }));
 }
 
 /** Applies one correction, removal, or undo. */
 export function reviewReducer(
-  _items: ReviewItem[],
-  _action: ReviewAction,
+  items: ReviewItem[],
+  action: ReviewAction,
 ): ReviewItem[] {
-  throw new Error("Not implemented");
+  return items.map((item, index) => {
+    if (index !== action.index) return item;
+    switch (action.type) {
+      case "edit":
+        return {
+          ...item,
+          productCode: action.productCode ?? item.productCode,
+          quantity: action.quantity ?? item.quantity,
+        };
+      case "remove":
+        return { ...item, removed: true };
+      case "restore":
+        return { ...item, removed: false };
+    }
+  });
 }
 
+/** A positive whole number, as typed. */
+const quantityOf = (text: string) =>
+  /^\d+$/.test(text.trim()) && Number(text) > 0 ? Number(text) : null;
+
 /** The body to send, or why nothing can be sent yet. */
-export function confirmationOf(_items: ReviewItem[]): Confirmation {
-  throw new Error("Not implemented");
+export function confirmationOf(items: ReviewItem[]): Confirmation {
+  const kept = items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => !item.removed);
+  if (kept.length === 0) return { ok: false, reason: "all-removed" };
+
+  const problems = kept
+    .map(({ item, index }) => ({
+      index,
+      missingProductCode: item.productCode.trim() === "",
+      missingQuantity: quantityOf(item.quantity) === null,
+    }))
+    .filter((problem) => problem.missingProductCode || problem.missingQuantity);
+  if (problems.length > 0) return { ok: false, reason: "items", problems };
+
+  return {
+    ok: true,
+    body: {
+      items: kept.map(({ item }) => ({
+        productCode: item.productCode.trim(),
+        quantity: quantityOf(item.quantity),
+      })),
+    },
+  };
 }
