@@ -52,8 +52,9 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
   - `queries/document-queries.ts`: keys `["documents", sessionKey]`,
     `[..., id]`, and `[..., id, "file"]`; the detail asks again every 3 s while
     RECEIVED or PROCESSING; the file is never refetched on its own and is
-    dropped when the detail closes; saving a contract invalidates
-    `["contracts", sessionKey]` by value (design D3, D4).
+    dropped when the detail closes; choosing the customer and confirming the
+    order read the detail again (confirming also after success); saving a
+    contract invalidates `["contracts", sessionKey]` by value (design D3, D4).
   - `lib/`: pure functions for labels, the file check, the triage state
     (including the spending limit and the `Invalid AI answer:` format failure),
     the notes of the latest finished run, the order review (corrections,
@@ -75,6 +76,10 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
 - The PM review against the PRD (2026-12-08) was folded into the specification
   after the first Green and implemented in a second Red-Green-Refactor cycle
   (tasks section 7).
+- The review (task 5.4) found that the detail stayed cached for 60 s after
+  confirming, so going back offered the confirmation again; a third cycle
+  (tasks section 8) reads the detail again after confirming and drops the
+  unused `"date"` type the first cycle had added to `Input`.
 
 ## Resulting behavior
 
@@ -113,7 +118,9 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
   stand out and take a typed product code and quantity; any item can be removed
   and restored with "Desfazer". Confirming with missing fields sends nothing
   and names them; a success opens the Draft order on the new-order screen; 409,
-  422, and 404 read their Portuguese messages.
+  422, and 404 read their Portuguese messages. Going back to the document right
+  after confirming shows it as confirmed, and a 409 shows who confirmed it
+  first instead of the confirm button.
 - A seller's order for a customer of another portfolio shows the owner seller,
   "Cliente de outra carteira: você não pode montar este pedido", read-only
   items, and a disabled "Confirmar e abrir o pedido", with no credit data. The
@@ -191,6 +198,21 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
     keyboard path to upload, correct an item, and confirm.
   - Docker image: Not applicable; no Dockerfile, static delivery, or Nginx
     change.
+- Third cycle (review findings, tasks section 8):
+  - Red: `pnpm exec vitest run src/app/document-triage.test.tsx`:
+    `Tests 2 failed | 65 passed (67)`, both on assertions (the confirmed text
+    and the confirmer's name never appeared).
+  - Green: `pnpm exec vitest run src/app/document-triage.test.tsx src/features/document-triage`
+    `Test Files 6 passed (6)`, `Tests 218 passed (218)`; `pnpm typecheck` and
+    `pnpm lint` clean; `pnpm test` `Tests 837 passed (837)` on two runs (a first
+    run had one timeout in the unrelated sign-in test under load).
+  - Refactor: `pnpm typecheck` and `pnpm lint` clean; `pnpm test`
+    `Test Files 64 passed (64)`, `Tests 837 passed (837)`.
+  - Gates after the refactor: `pnpm format:check` clean; `pnpm verify` exit 0
+    (`Tests 837 passed (837)`, `Totals: 14 passed, 0 failed (14 items)`);
+    `pnpm test:coverage` all files 95.44 % statements, 93.63 % branches,
+    97.21 % functions, 96.27 % lines; `pnpm build` succeeded with the same
+    chunk warning; `pnpm test:e2e` `97 passed (3.5m)`.
 - Browser check (task 5.2, 2026-12-08 and 2026-12-09) against the local backend
   on `feat/f18-document-file` (backend `main` plus the file route of PR #30),
   with the ERP offline (last sync 03/12/2026 14:56), four uploads from the
@@ -261,5 +283,6 @@ pedido" or, for the manager, "Salvar contrato").
   PDF type, and the e2e sends the real file.
 - The PDF viewer keeps one justified `react-hooks/set-state-in-effect`
   exception to create and revoke the object URL.
-- `Input` still accepts `type="date"` from the first cycle; nothing uses it
-  after the contract dates became text fields.
+- The "Meus pedidos" list may take up to 60 s to show an order opened from a
+  document: this feature cannot invalidate the orders feature's keys without
+  importing it, and the order screen opens on its own.
