@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                 |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
+| [f22-contract-notices](f22-contract-notices.md)                 | Contract notices banner and page                                   | in-progress | —                                                            |
 | [admin-users-and-sync-history](admin-users-and-sync-history.md) | User administration and ERP sync history                           | in-progress | —                                                            |
 | [f13-commercial-dashboard](f13-commercial-dashboard.md)         | Commercial dashboard: the week's revenue and the overdue customers | in-progress | [0004](../adr/0004-midnight-radiance-2-in-the-portal.md)     |
 | [f12-history-load-report](f12-history-load-report.md)           | Carga do histórico for the administrator                           | in-progress | —                                                            |

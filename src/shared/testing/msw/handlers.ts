@@ -27,6 +27,7 @@ export const handlers: HttpHandler[] = [
   http.get(`${API}/orders`, () => HttpResponse.json({ items: [] })),
   // The manager's contracts page (F21).
   http.get(`${API}/contracts`, () => HttpResponse.json({ items: [] })),
+  http.get(`${API}/contract-notices`, () => HttpResponse.json({ items: [] })),
   // The dashboard, home of the manager and finance (F13, F14): a quiet week.
   http.get(`${API}/dashboard/weekly-revenue`, () =>
     HttpResponse.json({
