@@ -7,6 +7,7 @@ import { formatRecifeDateTime } from "@/shared/lib/format-recife";
 
 import {
   formatCount,
+  formatRunResult,
   TREATMENT_LABELS,
   TREATMENT_TONES,
 } from "../lib/history-load-labels";
@@ -52,7 +53,7 @@ export function FileBlock({ report, onChooseProblem }: FileBlockProps) {
         <p className="text-text-secondary text-sm">
           Última carga em{" "}
           {formatRecifeDateTime(parseAbsolute(report.startedAt))}
-          {report.result === "SUCCESS" ? "" : ` (${report.result})`}
+          {` · ${formatRunResult(report.result)}`}
         </p>
       </div>
       <dl className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-3">

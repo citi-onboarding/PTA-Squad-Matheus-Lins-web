@@ -32,7 +32,8 @@ SHALL be marked as the current page.
 
 The page SHALL show one block per file of the report, with its spreadsheet
 name, the latest run's date in Recife time as `dd/mm/aaaa às hh:mm` and its
-result, the counts read, loaded, corrected,
+result in Portuguese ("Concluída", "Falhou", or "Em andamento"; never the API
+code), the counts read, loaded, corrected,
 discarded, and pending, and the problems by kind: the reason in Portuguese, the
 treatment as "Pendente", "Descartada", or "Corrigida", and the count.
 
@@ -40,6 +41,11 @@ treatment as "Pendente", "Descartada", or "Corrigida", and the count.
 
 - **WHEN** the report has the three files
 - **THEN** each block shows read, loaded, corrected, discarded, and pending and its problems by kind
+
+#### Scenario: The result of the latest run
+
+- **WHEN** a file's latest run succeeded, failed, or is still running
+- **THEN** its block shows "Concluída", "Falhou", or "Em andamento" after the date
 
 #### Scenario: Counts never overlap
 

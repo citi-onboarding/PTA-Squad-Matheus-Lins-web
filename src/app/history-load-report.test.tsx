@@ -342,6 +342,35 @@ describe("F12 / US-012 one block per file", { timeout: 15_000 }, () => {
     expect(third).toHaveTextContent("Corrigida");
   });
 
+  it("shows the result of each file's latest run in Portuguese", async () => {
+    const [customers, orders, receivables] = report.files;
+    server.use(
+      http.get(`${API}/history-load/report`, () =>
+        HttpResponse.json({
+          files: [
+            customers,
+            { ...orders, result: "FAILURE" },
+            { ...receivables, result: "RUNNING", finishedAt: null },
+          ],
+        }),
+      ),
+    );
+    renderPortal();
+
+    expect(
+      await screen.findByRole("region", { name: "Clientes - Comercial.xlsx" }),
+    ).toHaveTextContent("Última carga em 28/11/2026 às 10:00 · Concluída");
+    expect(
+      screen.getByRole("region", {
+        name: "Pedidos 2025-2026 - Comercial.xlsx",
+      }),
+    ).toHaveTextContent("Última carga em 28/11/2026 às 10:00 · Falhou");
+    expect(
+      screen.getByRole("region", { name: "titulos.csv" }),
+    ).toHaveTextContent("Última carga em 28/11/2026 às 10:00 · Em andamento");
+    expect(screen.queryByText(/FAILURE|RUNNING|SUCCESS/)).toBeNull();
+  });
+
   it("says the load has not run, and how to run it", async () => {
     reportAnswer = "empty";
     renderPortal();

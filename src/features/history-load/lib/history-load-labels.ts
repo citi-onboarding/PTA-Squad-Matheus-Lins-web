@@ -13,6 +13,19 @@ export const TREATMENT_TONES = {
   CORRECTED: "success",
 } as const satisfies Record<IssueTreatment, string>;
 
+/** How the portal names the result of a load run; an unknown one as itself. */
+const RESULT_LABELS: Record<string, string> = {
+  SUCCESS: "Concluída",
+  FAILURE: "Falhou",
+  RUNNING: "Em andamento",
+};
+
+export function formatRunResult(result: string): string {
+  return Object.hasOwn(RESULT_LABELS, result)
+    ? (RESULT_LABELS[result] ?? result)
+    : result;
+}
+
 const integer = new Intl.NumberFormat("pt-BR");
 
 export function formatCount(value: number): string {

@@ -34,3 +34,10 @@
 - [x] 6.2 Red: tests for the date format, the labelled cards, and the 44 px "Ver"
 - [x] 6.3 Green: the shared date helpers, `Button` for "Ver", labelled issue cards
 - [x] 6.4 Rerun the gates with `citi-verify-scope`, new screenshots at 390, 768, and 1280 px, and update the change document with `citi-close-change`
+
+## 7. PM review fixes (2026-12-08)
+
+- [x] 7.1 Merge `main` into the branch (no conflict; `Dockerfile` only)
+- [x] 7.2 Spec: the result of the latest run in Portuguese, with a scenario; run `openspec validate --strict`
+- [x] 7.3 Red: "shows the result of each file's latest run in Portuguese"; Green: `formatRunResult` in the file block
+- [x] 7.4 Rerun the gates and update the change document

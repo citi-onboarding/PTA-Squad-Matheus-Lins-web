@@ -56,6 +56,8 @@ issue with its row, reason, and original value.
   readers only and the issues read as rows.
 - The date of the latest load uses the shared Recife helpers
   (`parseAbsolute`, `formatRecifeDateTime`).
+- After the date, the result of that run in Portuguese: "Concluída",
+  "Falhou", or "Em andamento" (never the API code).
 
 ## Impact
 
@@ -130,6 +132,22 @@ Screenshots with a simulated API and fictional data, in
 
 Not tested: the page against the real backend routes (the backend pull request
 is not merged); Safari and Firefox; a screen reader.
+
+### PM review fixes (2026-12-08)
+
+The PM review found the block showing the API code of a run that did not
+succeed (`(FAILURE)`, `(RUNNING)`) and nothing for a successful one, while the
+spec asks for the result. The spec now names the three Portuguese labels, with
+a scenario; `main` was merged into the branch without conflict.
+
+| Phase | Command                                                                                                         | Result                                                                                         |
+| ----- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Red   | `pnpm exec vitest run src/app/history-load-report.test.tsx`                                                     | `Tests 1 failed \| 16 passed (17)`: "shows the result of each file's latest run in Portuguese" |
+| Green | the same command                                                                                                | `Tests 17 passed (17)`                                                                         |
+| Gates | `pnpm format:check`                                                                                             | `All matched files use Prettier code style!`                                                   |
+| Gates | `pnpm typecheck`, `pnpm lint`, `pnpm exec vitest run --maxWorkers=2`, `pnpm spec:validate`, `pnpm skills:check` | exit 0; `Tests 631 passed (631)`; `Totals: 14 passed, 0 failed`                                |
+| Gates | `pnpm build`                                                                                                    | exit 0                                                                                         |
+| Gates | `pnpm exec playwright test e2e/history-load-report.spec.ts`                                                     | `6 passed`                                                                                     |
 
 ## Related artifacts
 
