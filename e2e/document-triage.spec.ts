@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 import type { Locator, Page, Route } from "@playwright/test";
 
 // The e2e server serves only the built portal, so the API is answered here
-// with the backend documents contracts (main, feat/f20-contract-from-pdf, and
-// the file route of backend PR #30) of F18–F20.
+// with the backend documents contracts (main after F19 and F20, and the file
+// route of backend PR #30) of F18–F20.
 const TOKEN = "e2e-session-token";
 const seller = {
   id: 1,
@@ -34,6 +34,9 @@ const detail = {
   ...summary,
   confirmedBy: null,
   confirmedAt: null,
+  orderId: null,
+  orderConfirmedBy: null,
+  orderConfirmedAt: null,
   typeReason: "O documento lista produtos e quantidades para compra.",
   customer: {
     code: "C0016",
@@ -70,7 +73,8 @@ const detail = {
     alerts: [
       {
         kind: "PRICE_DIFFERS",
-        message: "O preço impresso de P-100 difere do preço de tabela.",
+        message:
+          "O preço impresso de P-100 difere do preço do ERP; vale o preço do ERP.",
         productCode: "P-100",
       },
     ],
