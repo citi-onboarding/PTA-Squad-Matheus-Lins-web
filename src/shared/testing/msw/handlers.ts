@@ -27,4 +27,19 @@ export const handlers: HttpHandler[] = [
   http.get(`${API}/orders`, () => HttpResponse.json({ items: [] })),
   // The manager's contracts page (F21).
   http.get(`${API}/contracts`, () => HttpResponse.json({ items: [] })),
+  // The dashboard, home of the manager and finance (F13, F14): a quiet week.
+  http.get(`${API}/dashboard/weekly-revenue`, () =>
+    HttpResponse.json({
+      weekStart: "2026-11-30",
+      weekEnd: "2026-12-06",
+      totalCents: 0,
+      previousTotalCents: 0,
+      variationCents: 0,
+      variationPercent: null,
+      bySeller: [],
+      byState: [],
+      lastSyncAt: synced.lastSuccessAt,
+    }),
+  ),
+  http.get(`${API}/dashboard/overdue-customers`, () => HttpResponse.json([])),
 ];
