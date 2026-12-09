@@ -5,6 +5,9 @@ import {
   Alert,
   Button,
   LoadingIndicator,
+  Modal,
+  Select,
+  StatusBadge,
   Toast,
 } from "@/shared/components/workspace-controls";
 import { Card, DataTable } from "@/shared/components/workspace-records";
@@ -20,14 +23,24 @@ import {
   listUserAccounts,
   updateUserAccount,
 } from "./user-accounts-api";
-import type { UserAccount } from "./user-accounts-api";
+import type { AccountStatus, UserAccount } from "./user-accounts-api";
 
 const title = "Usuários";
+const statusOptions: { value: AccountStatus; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "active", label: "Ativos" },
+  { value: "inactive", label: "Desativados" },
+];
 const columns: DataColumn<UserAccount>[] = [
   {
     key: "name",
     header: "Nome",
-    cell: ({ name }) => <strong className="wrap-anywhere">{name}</strong>,
+    cell: ({ name, active }) => (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <strong className="wrap-anywhere">{name}</strong>
+        {!active && <StatusBadge label="Desativada" />}
+      </span>
+    ),
   },
   {
     key: "email",
@@ -55,14 +68,51 @@ export function UserAccountsPage({
 }) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const queryKey = ["user-accounts", sessionKey] as const;
+  const [status, setStatus] = useState<AccountStatus>("all");
   const accounts = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => listUserAccounts(client, signal),
+    queryKey: ["user-accounts", sessionKey, status],
+    queryFn: ({ signal }) => listUserAccounts(client, status, signal),
     retry: false,
   });
   const [editing, setEditing] = useState<UserAccount | null | undefined>();
   const [notice, setNotice] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [toggling, setToggling] = useState<number | null>(null);
+  const [confirmingDeactivation, setConfirmingDeactivation] =
+    useState<UserAccount | null>(null);
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["user-accounts", sessionKey] });
+
+  /** Deactivation ends the person's sessions at once, so it is confirmed first. */
+  function requestToggle(account: UserAccount) {
+    setNotice(null);
+    setRefusal(null);
+    if (!account.active) {
+      void toggleActive(account);
+      return;
+    }
+    if (account.id === currentUserId) {
+      setRefusal("Você não pode desativar a própria conta.");
+      return;
+    }
+    setConfirmingDeactivation(account);
+  }
+
+  async function toggleActive(account: UserAccount) {
+    setConfirmingDeactivation(null);
+    setToggling(account.id);
+    try {
+      await updateUserAccount(client, account.id, { active: !account.active });
+      setNotice(account.active ? "Conta desativada." : "Conta reativada.");
+      await refresh();
+    } catch {
+      setRefusal(
+        "Não foi possível alterar a situação da conta. Tente novamente.",
+      );
+    } finally {
+      setToggling(null);
+    }
+  }
 
   async function save(write: AccountWrite) {
     if (write.kind === "create") {
@@ -75,7 +125,7 @@ export function UserAccountsPage({
 
     setEditing(undefined);
     if (write.kind === "edit" && write.id === currentUserId) await onSelfEdit();
-    await queryClient.invalidateQueries({ queryKey });
+    await refresh();
   }
 
   return (
@@ -87,6 +137,7 @@ export function UserAccountsPage({
         <Button
           onClick={() => {
             setNotice(null);
+            setRefusal(null);
             setEditing(null);
           }}
         >
@@ -94,6 +145,18 @@ export function UserAccountsPage({
         </Button>
       </header>
       <Toast onDismiss={() => setNotice(null)}>{notice}</Toast>
+      {refusal && <Alert>{refusal}</Alert>}
+      <div className="w-full min-w-0 sm:w-56">
+        <Select
+          label="Situação"
+          value={status}
+          options={statusOptions}
+          onChange={(value) => {
+            const option = statusOptions.find((item) => item.value === value);
+            if (option) setStatus(option.value);
+          }}
+        />
+      </div>
       <Card>
         {accounts.isPending ? (
           <LoadingIndicator label="Carregando usuários…" />
@@ -123,20 +186,44 @@ export function UserAccountsPage({
             rowKey={({ id }) => id}
             tableFrom="xl"
             rowAction={(account) => (
-              <Button
-                ariaLabel={`Editar ${account.name}`}
-                variant="secondary"
-                onClick={() => {
-                  setNotice(null);
-                  setEditing(account);
-                }}
-              >
-                Editar
-              </Button>
+              <span className="inline-flex flex-wrap justify-end gap-2 xl:flex-nowrap">
+                <Button
+                  ariaLabel={`Editar ${account.name}`}
+                  variant="secondary"
+                  onClick={() => {
+                    setNotice(null);
+                    setRefusal(null);
+                    setEditing(account);
+                  }}
+                >
+                  Editar
+                </Button>
+                <Button
+                  ariaLabel={`${account.active ? "Desativar" : "Reativar"} ${account.name}`}
+                  variant="secondary"
+                  busy={toggling === account.id}
+                  onClick={() => requestToggle(account)}
+                >
+                  {account.active ? "Desativar" : "Reativar"}
+                </Button>
+              </span>
             )}
           />
         )}
       </Card>
+      {confirmingDeactivation && (
+        <Modal
+          title={`Desativar a conta de ${confirmingDeactivation.name}?`}
+          description={`${confirmingDeactivation.name} sai do portal e do app na hora e só volta a entrar depois que a conta for reativada. Pedidos, contatos e documentos continuam ligados à conta.`}
+          onClose={() => setConfirmingDeactivation(null)}
+        >
+          <div className="mt-4 flex justify-end">
+            <Button onClick={() => void toggleActive(confirmingDeactivation)}>
+              Desativar conta
+            </Button>
+          </div>
+        </Modal>
+      )}
       {editing !== undefined && (
         <AccountForm
           account={editing}

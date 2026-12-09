@@ -10,6 +10,8 @@ const userAccountSchema = z.strictObject({
   email: z.string(),
   role: roleSchema,
   sellerCode: z.string().nullable(),
+  /** False for a deactivated account (task #28). */
+  active: z.boolean(),
 });
 
 const userAccountListSchema = z.strictObject({
@@ -18,19 +20,27 @@ const userAccountListSchema = z.strictObject({
 
 export type UserAccount = z.infer<typeof userAccountSchema>;
 
+/** The "Situação" filter of the list, as `GET /users?status=`. */
+export type AccountStatus = "all" | "active" | "inactive";
+
 export type CreateAccount = {
   name: string;
   email: string;
-  role: Exclude<Role, "FINANCE">;
+  role: Role;
   sellerCode?: string;
   password: string;
 };
 
-export type UpdateAccount = Partial<Omit<CreateAccount, "email">>;
+export type UpdateAccount = Partial<CreateAccount & { active: boolean }>;
 
-export async function listUserAccounts(client: ApiClient, signal: AbortSignal) {
+export async function listUserAccounts(
+  client: ApiClient,
+  status: AccountStatus,
+  signal: AbortSignal,
+) {
   const { items } = await client.request("users", {
     schema: userAccountListSchema,
+    params: { status },
     signal,
   });
   return items;

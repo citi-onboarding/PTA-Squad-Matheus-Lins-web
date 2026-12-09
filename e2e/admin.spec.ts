@@ -14,6 +14,16 @@ const user = {
   email: "beatriz@example.test",
   role: "SELLER",
   sellerCode: "ERP-002",
+  active: true,
+};
+// Task #28 (2026-12-08): a deactivated account stays listed with its badge.
+const deactivated = {
+  id: 3,
+  name: "Carla Desligada de Nome Bem Comprido",
+  email: "carla.desligada.com.nome.comprido@example.test",
+  role: "SELLER",
+  sellerCode: "ERP-003",
+  active: false,
 };
 const runs = [
   {
@@ -82,7 +92,11 @@ async function simulateApi(page: Page) {
       });
     if (pathname === "/users")
       return answer(route, 200, {
-        items: [{ ...admin, sellerCode: null }, user],
+        items: [
+          { ...admin, sellerCode: null, active: true },
+          user,
+          deactivated,
+        ],
       });
     if (pathname === "/sync/runs") {
       const number = Number(searchParams.get("page") ?? 1);
@@ -142,6 +156,11 @@ for (const width of [390, 1280]) {
       });
       await expect(records).toContainText(user.email);
       await expect(records).toContainText(user.sellerCode);
+      await expect(records).toContainText("Desativada");
+      await expect(
+        page.getByRole("button", { name: `Reativar ${deactivated.name}` }),
+      ).toBeVisible();
+      await expectAccessible(page);
       const trigger = page.getByRole("button", { name: /cadastrar usuário/i });
       await trigger.focus();
       await page.keyboard.press("Enter");
@@ -161,6 +180,33 @@ for (const width of [390, 1280]) {
       await expect(dialog).toBeHidden();
       await expect(trigger).toBeFocused();
       await expectAccessible(page);
+    });
+
+    test("confirms a deactivation in an accessible dialog and cancels it by keyboard", async ({
+      page,
+    }) => {
+      await simulateApi(page);
+      const patches: string[] = [];
+      page.on("request", (request) => {
+        if (request.method() === "PATCH") patches.push(request.url());
+      });
+      await page.goto("/admin/usuarios");
+      const trigger = page.getByRole("button", {
+        name: `Desativar ${user.name}`,
+      });
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", {
+        name: `Desativar a conta de ${user.name}?`,
+      });
+      await expect(
+        dialog.getByRole("button", { name: "Desativar conta" }),
+      ).toBeVisible();
+      await expectAccessible(page);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      expect(patches).toEqual([]);
     });
 
     test("keeps history fields readable and requests the next ERP page by keyboard", async ({

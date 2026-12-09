@@ -29,6 +29,7 @@ const admin = {
   email: "ana@example.test",
   role: "ADMIN",
   sellerCode: null,
+  active: true,
 };
 const finance = {
   id: 2,
@@ -36,6 +37,7 @@ const finance = {
   email: "beatriz@example.test",
   role: "FINANCE",
   sellerCode: null,
+  active: true,
 };
 const seller = {
   id: 3,
@@ -43,6 +45,7 @@ const seller = {
   email: "caio@example.test",
   role: "SELLER",
   sellerCode: "ERP-003",
+  active: true,
 };
 const newSeller = {
   id: 4,
@@ -50,6 +53,7 @@ const newSeller = {
   email: "dora@example.test",
   role: "SELLER",
   sellerCode: "ERP-004",
+  active: true,
 };
 
 const runs = [
@@ -112,10 +116,11 @@ function deferredResponse() {
 }
 
 let people: Array<typeof admin | typeof finance | typeof seller>;
-let actor: Omit<typeof admin, "sellerCode">;
+let actor: Omit<typeof admin, "sellerCode" | "active">;
 let sessionRevoked: boolean;
 let meCalls: number;
 let userReads: Array<string | null>;
+let statusReads: Array<string | null>;
 let creates: unknown[];
 let patches: { id: string; body: unknown }[];
 let pages: URLSearchParams[];
@@ -126,6 +131,7 @@ beforeEach(() => {
   sessionRevoked = false;
   meCalls = 0;
   userReads = [];
+  statusReads = [];
   creates = [];
   patches = [];
   pages = [];
@@ -139,7 +145,18 @@ beforeEach(() => {
     }),
     http.get(`${API}/users`, ({ request }) => {
       userReads.push(request.headers.get("Authorization"));
-      return HttpResponse.json({ items: people });
+      const status = new URL(request.url).searchParams.get("status");
+      statusReads.push(status);
+      // The API's order: active accounts first (task #28, 2026-12-08).
+      const listed = [...people]
+        .filter(
+          (person) =>
+            !status ||
+            status === "all" ||
+            person.active === (status === "active"),
+        )
+        .sort((a, b) => Number(b.active) - Number(a.active));
+      return HttpResponse.json({ items: listed });
     }),
     http.post(`${API}/users`, async ({ request }) => {
       creates.push(await request.json());
@@ -150,9 +167,11 @@ beforeEach(() => {
       const id = String(params.id);
       const body = (await request.json()) as {
         name?: string;
+        email?: string;
         role?: string;
         sellerCode?: string | null;
         password?: string;
+        active?: boolean;
       };
       patches.push({ id, body });
       const account = people.find((person) => String(person.id) === id);
@@ -161,6 +180,8 @@ beforeEach(() => {
       const updated = {
         ...account,
         name: body.name ?? account.name,
+        email: body.email ?? account.email,
+        active: body.active ?? account.active,
         role,
         sellerCode:
           role === "SELLER" ? (body.sellerCode ?? account.sellerCode) : null,
@@ -485,7 +506,7 @@ describe("F01 / US-001 user accounts (RN-08, RN-14)", () => {
     const form = await edit(user, finance.name);
     const email = form.getByLabelText(/e-mail/i);
     expect(email).toHaveValue(finance.email);
-    expect(email.matches("[readonly], [disabled]")).toBe(true);
+    expect(email.matches("[readonly], [disabled]")).toBe(false);
     expect(form.getByLabelText(/senha/i)).toHaveValue("");
     const name = form.getByLabelText(/^nome$/i);
     await user.clear(name);
@@ -688,6 +709,221 @@ describe("F01 / US-001 user accounts (RN-08, RN-14)", () => {
       ).not.toBeInTheDocument();
     },
   );
+});
+
+// Added by the PM on 2026-12-08 (task #28): the email is editable, finance
+// is offered like the other roles, and an account is deactivated instead of
+// deleted.
+describe("F01 / US-001 task #28 email change, finance, and deactivation", () => {
+  const deactivated = {
+    id: 5,
+    name: "Elisa Desligada",
+    email: "elisa@example.test",
+    role: "SELLER",
+    sellerCode: "ERP-005",
+    active: false,
+  };
+
+  async function row(name: string) {
+    return within(await usersTable()).findByRole("row", {
+      name: new RegExp(name),
+    });
+  }
+
+  it("shows the Desativada badge and Reativar on a deactivated account", async () => {
+    people = [admin, finance, seller, deactivated];
+    renderPortal(USERS);
+
+    const off = await row(deactivated.name);
+    expect(within(off).getByText("Desativada")).toBeInTheDocument();
+    expect(
+      within(off).getByRole("button", { name: `Reativar ${deactivated.name}` }),
+    ).toBeEnabled();
+    const on = await row(seller.name);
+    expect(within(on).queryByText("Desativada")).not.toBeInTheDocument();
+    expect(
+      within(on).getByRole("button", { name: `Desativar ${seller.name}` }),
+    ).toBeEnabled();
+  });
+
+  it("filters the list by status through the API", async () => {
+    people = [admin, finance, seller, deactivated];
+    const { user } = renderPortal(USERS);
+    await usersTable();
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Situação" }),
+      "inactive",
+    );
+
+    await waitFor(() => expect(statusReads.at(-1)).toBe("inactive"));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("table", { name: "Usuários" }))
+          .getAllByRole("row")
+          .slice(1),
+      ).toHaveLength(1),
+    );
+    expect(statusReads[0]).toBe("all");
+  });
+
+  it("turns a seller test account into the real seller's account", async () => {
+    const { user } = renderPortal(USERS);
+    const form = await edit(user, seller.name);
+    const email = form.getByLabelText(/e-mail/i);
+
+    await user.clear(email);
+    await user.type(email, "  Caio.Real@DistriLux.com.br ");
+    await user.type(form.getByLabelText(/nova senha/i), PASSWORD);
+    await user.click(form.getByRole("button", { name: /salvar/i }));
+
+    const updated = await row(seller.name);
+    expect(updated).toHaveTextContent("caio.real@distrilux.com.br");
+    expect(updated).toHaveTextContent(seller.sellerCode);
+    expect(patches).toEqual([
+      {
+        id: String(seller.id),
+        body: { email: "caio.real@distrilux.com.br", password: PASSWORD },
+      },
+    ]);
+    expect(await screen.findByText(/usuário atualizado/i)).toBeInTheDocument();
+  });
+
+  it("says when the new email is already in use", async () => {
+    server.use(
+      http.patch(`${API}/users/:id`, () => problem(409, "/users/:id")),
+    );
+    const { user } = renderPortal(USERS);
+    const form = await edit(user, seller.name);
+    const email = form.getByLabelText(/e-mail/i);
+
+    await user.clear(email);
+    await user.type(email, finance.email);
+    await user.click(form.getByRole("button", { name: /salvar/i }));
+
+    expect(await form.findByText(/e-mail.*já cadastr/i)).toBeInTheDocument();
+    expect(screen.queryByText(/usuário atualizado/i)).not.toBeInTheDocument();
+  });
+
+  it("creates a finance account", async () => {
+    const { user } = renderPortal(USERS);
+    const form = await openCreate(user);
+
+    await user.type(form.getByLabelText(/^nome$/i), "Sérgio Financeiro");
+    await user.type(form.getByLabelText(/e-mail/i), "sergio@example.test");
+    await user.selectOptions(
+      form.getByRole("combobox", { name: /papel/i }),
+      "FINANCE",
+    );
+    await user.type(form.getByLabelText(/senha inicial/i), PASSWORD);
+    await user.click(form.getByRole("button", { name: /^cadastrar$/i }));
+
+    await waitFor(() =>
+      expect(creates).toEqual([
+        {
+          name: "Sérgio Financeiro",
+          email: "sergio@example.test",
+          role: "FINANCE",
+          password: PASSWORD,
+        },
+      ]),
+    );
+  });
+
+  it("asks for confirmation, then deactivates another account and shows the badge", async () => {
+    const { user } = renderPortal(USERS);
+
+    await user.click(
+      within(await row(seller.name)).getByRole("button", {
+        name: `Desativar ${seller.name}`,
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: `Desativar a conta de ${seller.name}?`,
+    });
+    expect(dialog).toHaveTextContent(
+      "sai do portal e do app na hora e só volta a entrar depois que a conta for reativada",
+    );
+    expect(patches).toEqual([]);
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Desativar conta" }),
+    );
+
+    expect(await screen.findByText("Conta desativada.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: /Desativar a conta/ }),
+    ).not.toBeInTheDocument();
+    expect(patches).toEqual([
+      { id: String(seller.id), body: { active: false } },
+    ]);
+    await waitFor(async () =>
+      expect(
+        within(await row(seller.name)).getByText("Desativada"),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("cancels a deactivation without a request and returns focus", async () => {
+    const { user } = renderPortal(USERS);
+    const trigger = within(await row(seller.name)).getByRole("button", {
+      name: `Desativar ${seller.name}`,
+    });
+
+    await user.click(trigger);
+    const dialog = await screen.findByRole("dialog", {
+      name: `Desativar a conta de ${seller.name}?`,
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Fechar" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /Desativar a conta/ }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(patches).toEqual([]);
+    expect(trigger).toHaveFocus();
+    expect(
+      within(await row(seller.name)).queryByText("Desativada"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("reactivates a deactivated account", async () => {
+    people = [admin, finance, seller, deactivated];
+    const { user } = renderPortal(USERS);
+
+    await user.click(
+      within(await row(deactivated.name)).getByRole("button", {
+        name: `Reativar ${deactivated.name}`,
+      }),
+    );
+
+    expect(await screen.findByText("Conta reativada.")).toBeInTheDocument();
+    expect(patches).toEqual([
+      { id: String(deactivated.id), body: { active: true } },
+    ]);
+    await waitFor(async () =>
+      expect(
+        within(await row(deactivated.name)).queryByText("Desativada"),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("refuses the administrator's own deactivation with the reason and no request", async () => {
+    const { user } = renderPortal(USERS);
+
+    await user.click(
+      within(await row(admin.name)).getByRole("button", {
+        name: `Desativar ${admin.name}`,
+      }),
+    );
+
+    expect(
+      await screen.findByText("Você não pode desativar a própria conta."),
+    ).toBeInTheDocument();
+    expect(patches).toEqual([]);
+  });
 });
 
 describe("F01 / US-002 ERP synchronization history (RN-08, RN-15)", () => {

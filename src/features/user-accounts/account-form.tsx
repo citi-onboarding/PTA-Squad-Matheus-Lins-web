@@ -20,12 +20,14 @@ import type {
   UserAccount,
 } from "./user-accounts-api";
 
-const assignable = (["ADMIN", "MANAGER", "SELLER"] as const).map((value) => ({
-  value,
-  label: roleLabels[value],
-}));
-const financeOption = { value: "FINANCE", label: roleLabels.FINANCE };
+// Finance is offered like the other roles (PM, 2026-12-08).
+const assignable = (["ADMIN", "MANAGER", "FINANCE", "SELLER"] as const).map(
+  (value) => ({ value, label: roleLabels[value] }),
+);
 const emailSchema = z.email();
+
+/** Trimmed and lowercased, as at sign-in. */
+const loginEmail = (email: string) => email.trim().toLowerCase();
 
 type FormFields = {
   name: string;
@@ -45,10 +47,7 @@ function validate(fields: FormFields, creating: boolean): FieldErrors {
   const errors: FieldErrors = {};
   if (!fields.name.trim() || fields.name.includes("\u0000"))
     errors.name = "Informe um nome válido.";
-  if (
-    creating &&
-    !emailSchema.safeParse(fields.email.trim().toLowerCase()).success
-  )
+  if (!emailSchema.safeParse(loginEmail(fields.email)).success)
     errors.email = "Informe um e-mail válido.";
   if (fields.role === "SELLER" && !fields.sellerCode.trim())
     errors.sellerCode = "Informe o código do vendedor no ERP.";
@@ -109,12 +108,11 @@ export function AccountForm({
   function buildWrite(): AccountWrite | null {
     const { name, email, role, sellerCode, password } = fields;
     if (!account) {
-      if (role === "FINANCE") return null;
       return {
         kind: "create",
         body: {
           name,
-          email: email.trim().toLowerCase(),
+          email: loginEmail(email),
           role,
           password,
           ...(role === "SELLER" && { sellerCode }),
@@ -124,8 +122,10 @@ export function AccountForm({
 
     const body: UpdateAccount = {};
     if (name !== account.name) body.name = name;
-    if (!ownAccount && role !== "FINANCE" && role !== account.role)
-      body.role = role;
+    // A new email moves the account to another person (task #28).
+    if (loginEmail(email) !== loginEmail(account.email))
+      body.email = loginEmail(email);
+    if (!ownAccount && role !== account.role) body.role = role;
     if (role === "SELLER" && sellerCode !== account.sellerCode)
       body.sellerCode = sellerCode;
     if (password) body.password = password;
@@ -185,7 +185,11 @@ export function AccountForm({
           value={fields.email}
           onChange={(value) => change("email", value)}
           error={errors.email}
-          readOnly={!!account}
+          hint={
+            account
+              ? "Trocar o e-mail encerra as sessões abertas desta conta."
+              : undefined
+          }
           required
           disabled={busy}
         />
@@ -198,11 +202,7 @@ export function AccountForm({
           <Select
             label="Papel"
             value={fields.role}
-            options={
-              account?.role === "FINANCE"
-                ? [financeOption, ...assignable]
-                : assignable
-            }
+            options={assignable}
             onChange={(value) => change("role", roleSchema.parse(value))}
           />
         )}
