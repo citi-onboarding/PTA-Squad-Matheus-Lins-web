@@ -275,6 +275,14 @@ const PRICE =
 const proposedItem = (description: string) =>
   screen.findByRole("group", { name: description });
 
+/** The order document as confirmed by `name` on 2026-12-08 10:15 (Recife). */
+const confirmedBy = (name: string, orderId: number | null) =>
+  orderDetail({
+    orderId,
+    orderConfirmedBy: { id: 2, name },
+    orderConfirmedAt: "2026-12-08T13:15:00.000Z",
+  });
+
 describe("F18 / US-018 access to Triagem (RN-08)", { timeout: 15_000 }, () => {
   it.each([
     ["seller", true],
@@ -1063,6 +1071,69 @@ describe("F19 / US-019 confirming the order", { timeout: 15_000 }, () => {
         },
       },
     ]);
+  });
+
+  it("shows the document as confirmed when going back right after confirming", async () => {
+    answerDetail(42, orderDetail(), confirmedBy("Carla Menezes", 310));
+    // The new-order screen reads its customer; this test only passes through.
+    server.use(
+      http.get(`${API}/customers/:code`, () =>
+        problem(404, "Customer not loaded in this test"),
+      ),
+    );
+    const { user, router } = renderPortal("/triagem/42");
+
+    await user.type(
+      within(await proposedItem("Frete")).getByLabelText("Código do produto"),
+      "FR-01",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Confirmar e abrir o pedido" }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/pedidos/310"),
+    );
+    await router.navigate(-1);
+
+    const region = await result();
+    expect(
+      await within(region).findByText("Este documento já foi confirmado."),
+    ).toBeVisible();
+    expect(within(region).getByText(/Carla Menezes/)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Confirmar e abrir o pedido" }),
+    ).toBeNull();
+    expect(
+      within(await proposedItem("Frete")).queryByLabelText("Código do produto"),
+    ).toBeNull();
+  });
+
+  it("reads the document again after a 409 and shows who confirmed it first", async () => {
+    answerDetail(42, orderDetail(), confirmedBy("Carla Menezes", 310));
+    server.use(
+      http.post(`${API}/documents/42/order-draft`, () =>
+        problem(409, "Document already confirmed"),
+      ),
+    );
+    const { user, router } = renderPortal("/triagem/42");
+
+    await user.type(
+      within(await proposedItem("Frete")).getByLabelText("Código do produto"),
+      "FR-01",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Confirmar e abrir o pedido" }),
+    );
+
+    const region = await result();
+    expect(await within(region).findByText(/Carla Menezes/)).toBeVisible();
+    expect(
+      within(region).getByText("Este documento já foi confirmado."),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Confirmar e abrir o pedido" }),
+    ).toBeNull();
+    expect(router.state.location.pathname).toBe("/triagem/42");
   });
 
   it("leaves a removed item out of the confirmation", async () => {

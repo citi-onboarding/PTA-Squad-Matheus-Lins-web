@@ -282,7 +282,10 @@ anything and MUST show which items are missing what. Otherwise it SHALL send the
 kept items as corrected and, on success, open the Draft order on the new-order
 screen. A 409 MUST read "Este documento já foi confirmado."; a 422 MUST read
 "Não foi possível abrir o pedido. Confira os códigos dos produtos e as
-quantidades."; a 404 MUST read "Documento não encontrado". When the order
+quantidades."; a 404 MUST read "Documento não encontrado". After the answer,
+success or refusal, the document detail SHALL be read again, so the document
+shows who confirmed it and returning to it never offers the confirmation again.
+When the order
 document has no customer, the result SHALL read "Escolha o cliente antes de
 abrir o pedido." if there are options, or "Cliente não identificado: não é
 possível abrir este pedido pela triagem." if there are none.
@@ -297,10 +300,15 @@ possível abrir este pedido pela triagem." if there are none.
 - **WHEN** every kept item has a product code and a quantity and the API answers with order 310
 - **THEN** the new-order screen opens order 310 as a Draft
 
+#### Scenario: Returning after confirming
+
+- **WHEN** the seller confirms order 310 and goes back to the document right away
+- **THEN** the result reads "Este documento já foi confirmado." with who confirmed it, without "Confirmar e abrir o pedido" or editable items
+
 #### Scenario: Already confirmed
 
-- **WHEN** the confirmation answers 409
-- **THEN** the page reads "Este documento já foi confirmado." and no order is opened
+- **WHEN** the confirmation answers 409 because someone else confirmed the document first
+- **THEN** the page reads "Este documento já foi confirmado." with who confirmed it, no order is opened, and "Confirmar e abrir o pedido" is no longer offered
 
 #### Scenario: Unknown product code
 

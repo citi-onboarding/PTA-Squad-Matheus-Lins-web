@@ -95,6 +95,10 @@ the detail, and `["documents", sessionKey, id, "file"]` for the PDF. Saving a
 contract invalidates the `["contracts", sessionKey]` prefix so the existing
 Contratos page reads it again; that key is matched by value, without importing
 the contracts feature.
+Choosing the customer and confirming the order read the detail key again
+(`exact`) after a refusal, and confirming also after success: the detail stays
+fresh for 60 s, so without it a person who goes back right after confirming
+would be offered the confirmation again (found in review 5.4).
 
 ### D5. Review state as pure functions plus a local reducer
 
