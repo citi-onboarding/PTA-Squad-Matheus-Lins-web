@@ -52,5 +52,5 @@
 - [x] 8.1 Fold the stale detail after confirming into the spec (scenarios "Returning after confirming" and "Already confirmed") and design D4; run `pnpm exec openspec validate f18-document-triage --strict`
 - [x] 8.2 Red: route tests for going back right after confirming and for a 409 that shows who confirmed it; confirm they fail on assertions
 - [x] 8.3 Green: read the detail again after confirming (success and refusal) and run `pnpm test`
-- [ ] 8.4 Refactor: drop the unused `"date"` type from the shared `Input`, then rerun `pnpm typecheck`, `pnpm lint`, and `pnpm test`
-- [ ] 8.5 Rerun the section 5 gates
+- [x] 8.4 Refactor: drop the unused `"date"` type from the shared `Input`, then rerun `pnpm typecheck`, `pnpm lint`, and `pnpm test`
+- [x] 8.5 Rerun the section 5 gates
