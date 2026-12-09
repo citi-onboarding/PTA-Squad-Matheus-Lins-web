@@ -253,7 +253,7 @@ export function OrderReview({
       {shown?.reason === "all-removed" && (
         <Alert>Mantenha ao menos um item para abrir o pedido.</Alert>
       )}
-      {confirm.isError && (
+      {confirm.isError && mode === "edit" && (
         <Alert>{triageErrorMessage("confirm-order", confirm.error)}</Alert>
       )}
       {mode === "outside-portfolio" && (

@@ -113,16 +113,30 @@ export function useChooseCustomer(
   });
 }
 
+/**
+ * Confirms the order. Success or refusal, the detail is read again so it
+ * shows who confirmed it and going back never offers the confirmation again.
+ */
 export function useConfirmOrder(
   client: ApiClient,
   sessionKey: string,
   id: number,
 ) {
+  const queryClient = useQueryClient();
   const refreshList = useRefreshList(sessionKey);
+  const refreshDetail = () =>
+    queryClient.invalidateQueries({
+      queryKey: detailKey(sessionKey, id),
+      exact: true,
+    });
   return useMutation({
     mutationFn: (confirmation: OrderConfirmation) =>
       confirmOrder(client, id, confirmation),
-    onSuccess: () => refreshList(),
+    onSuccess: () => {
+      void refreshDetail();
+      void refreshList();
+    },
+    onError: () => refreshDetail(),
   });
 }
 
