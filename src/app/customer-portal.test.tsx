@@ -1076,8 +1076,17 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
       ["Painel", "Clientes", "Meus pedidos", "Clientes em risco", "Contratos"],
     ],
     ["finance", ["Painel", "Clientes", "Clientes em risco"]],
-    // F12 / US-012 adds Carga do histórico for the administrator.
-    ["admin", ["Administração", "Carga do histórico"]],
+    // F12 / US-012 adds Carga do histórico; task #28 adds Usuários and
+    // Sincronização com o ERP for the administrator.
+    [
+      "admin",
+      [
+        "Administração",
+        "Carga do histórico",
+        "Usuários",
+        "Sincronização com o ERP",
+      ],
+    ],
   ] as const)(
     "shows only the %s's menu items and Sair",
     async (actor, items) => {

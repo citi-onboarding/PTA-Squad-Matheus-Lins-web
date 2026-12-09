@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-// Matches the backend `f01-auth-api` contract.
-export const roleSchema = z.enum(["SELLER", "MANAGER", "FINANCE", "ADMIN"]);
+import { roleSchema } from "@/shared/lib/auth/role";
+
+export type { Role } from "@/shared/lib/auth/role";
 
 export const authUserSchema = z.object({
   id: z.number().int(),
@@ -15,7 +16,6 @@ export const loginResponseSchema = z.object({
   user: authUserSchema,
 });
 
-export type Role = z.infer<typeof roleSchema>;
 export type AuthUser = z.infer<typeof authUserSchema>;
 export type LoginResponse = z.infer<typeof loginResponseSchema>;
 

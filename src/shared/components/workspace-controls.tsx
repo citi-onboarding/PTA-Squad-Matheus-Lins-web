@@ -397,10 +397,12 @@ export function Tabs({
 
 export function Modal({
   title,
+  description,
   children,
   onClose,
 }: {
   title: string;
+  description?: string;
   children: ReactNode;
   onClose: () => void;
 }) {
@@ -434,7 +436,16 @@ export function Modal({
           <Dialog.Title className="font-display text-section-title-v2">
             {title}
           </Dialog.Title>
-          <Dialog.Description asChild>{children}</Dialog.Description>
+          {description ? (
+            <>
+              <Dialog.Description className="text-text-secondary mt-2 text-sm">
+                {description}
+              </Dialog.Description>
+              {children}
+            </>
+          ) : (
+            <Dialog.Description asChild>{children}</Dialog.Description>
+          )}
           <Dialog.Close
             ref={closeButton}
             className={`${buttonClassName("secondary")} mt-4`}

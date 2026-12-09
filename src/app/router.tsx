@@ -7,6 +7,7 @@ import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect"
 import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
+import { ErpSyncHistoryRoute, UserAccountsRoute } from "./routes/admin-routes";
 import { ContractsRoute } from "./routes/contract-routes";
 import { DashboardRoute } from "./routes/dashboard-routes";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
@@ -143,6 +144,22 @@ export const routes: RouteObject[] = [
         ),
       },
       rolePage("admin", "admin", "Administração"),
+      {
+        path: "admin/usuarios",
+        element: (
+          <RequireRole page="admin">
+            <UserAccountsRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin/sincronizacao",
+        element: (
+          <RequireRole page="admin">
+            <ErpSyncHistoryRoute />
+          </RequireRole>
+        ),
+      },
       {
         path: "admin/carga",
         element: (

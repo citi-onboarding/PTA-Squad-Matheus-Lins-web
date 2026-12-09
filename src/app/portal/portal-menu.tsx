@@ -3,8 +3,10 @@ import {
   FileSpreadsheet,
   FileText,
   LayoutDashboard,
+  RefreshCw,
   Settings,
   TriangleAlert,
+  UserCog,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -52,6 +54,18 @@ const items: {
     label: "Carga do histórico",
     page: "history-load",
     icon: FileSpreadsheet,
+  },
+  {
+    path: "/admin/usuarios",
+    label: "Usuários",
+    page: "admin",
+    icon: UserCog,
+  },
+  {
+    path: "/admin/sincronizacao",
+    label: "Sincronização com o ERP",
+    page: "admin",
+    icon: RefreshCw,
   },
 ];
 
