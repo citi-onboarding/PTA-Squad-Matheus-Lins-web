@@ -213,6 +213,22 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
     `pnpm test:coverage` all files 95.44 % statements, 93.63 % branches,
     97.21 % functions, 96.27 % lines; `pnpm build` succeeded with the same
     chunk warning; `pnpm test:e2e` `97 passed (3.5m)`.
+- After merging `origin/main` into this branch (merge commit `39b68ae`;
+  conflicts in `src/app/portal/portal-menu.tsx` and `docs/changes/README.md`,
+  resolved by keeping both sides):
+  - `pnpm format:check`: clean.
+  - `pnpm verify`, exit 0: `Test Files 67 passed (67)`,
+    `Tests 927 passed (927)`, `Totals: 17 passed, 0 failed (17 items)`.
+  - `pnpm test:coverage`: `Tests 927 passed (927)`; all files 95.64 %
+    statements, 93.23 % branches, 97.27 % functions, 96.6 % lines.
+  - `pnpm build`: succeeded, with the same chunk warning.
+  - `pnpm test:e2e`: `114 passed (4.3m)`, `2 skipped` (the
+    `admin-backend.spec.ts` tests from `main`, which need an isolated backend).
+    Two earlier runs were not counted: the first stopped when the session
+    ended, after two `admin.spec.ts` tests at 390 px timed out under load
+    (`admin.spec.ts` alone: `6 passed (42.1s)`); the second reused a stale
+    preview server on port 4173 that went down mid-run
+    (`ERR_CONNECTION_REFUSED` in 51 tests).
 - Browser check (task 5.2, 2026-12-08 and 2026-12-09) against the local backend
   on `feat/f18-document-file` (backend `main` plus the file route of PR #30),
   with the ERP offline (last sync 03/12/2026 14:56), four uploads from the
