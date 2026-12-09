@@ -63,6 +63,7 @@ export function Input({
   placeholder,
   inputMode,
   maxLength,
+  max,
   onKeyDown,
   onBlur,
   inputRef,
@@ -80,13 +81,15 @@ export function Input({
   /** With `onChange`, a form controls the value; without, the field keeps its own. */
   value?: string;
   onChange?: (value: string) => void;
-  type?: "text" | "search" | "email" | "password";
+  type?: "text" | "search" | "email" | "password" | "date";
   autoComplete?: string;
   required?: boolean;
   placeholder?: string;
   inputMode?: "numeric" | "search";
   /** The most characters the field accepts, e.g. an API limit. */
   maxLength?: number;
+  /** The latest value a date field accepts, as `YYYY-MM-DD`. */
+  max?: string;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   onBlur?: () => void;
   /** To move the focus back to the field, e.g. after an action. */
@@ -125,6 +128,7 @@ export function Input({
           placeholder={placeholder}
           inputMode={inputMode}
           maxLength={maxLength}
+          max={max}
           onKeyDown={onKeyDown}
           onBlur={onBlur}
           ref={inputRef}
@@ -400,10 +404,12 @@ export function Tabs({
 
 export function Modal({
   title,
+  description,
   children,
   onClose,
 }: {
   title: string;
+  description?: string;
   children: ReactNode;
   onClose: () => void;
 }) {
@@ -437,7 +443,16 @@ export function Modal({
           <Dialog.Title className="font-display text-section-title-v2">
             {title}
           </Dialog.Title>
-          <Dialog.Description asChild>{children}</Dialog.Description>
+          {description ? (
+            <>
+              <Dialog.Description className="text-text-secondary mt-2 text-sm">
+                {description}
+              </Dialog.Description>
+              {children}
+            </>
+          ) : (
+            <Dialog.Description asChild>{children}</Dialog.Description>
+          )}
           <Dialog.Close
             ref={closeButton}
             className={`${buttonClassName("secondary")} mt-4`}

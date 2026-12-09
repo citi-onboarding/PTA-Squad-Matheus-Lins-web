@@ -7,7 +7,9 @@ import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect"
 import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
+import { ErpSyncHistoryRoute, UserAccountsRoute } from "./routes/admin-routes";
 import { ContractsRoute } from "./routes/contract-routes";
+import { DashboardRoute } from "./routes/dashboard-routes";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
 import {
   CustomerRecordRoute,
@@ -22,6 +24,7 @@ import {
 } from "./routes/order-tracking-routes";
 import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
+import { HistoryLoadRoute } from "./routes/history-load-routes";
 import { SignInRoute } from "./routes/sign-in-route";
 import { DocumentRoute, TriageRoute } from "./routes/triage-routes";
 import { UnderConstructionPage } from "./routes/under-construction-page";
@@ -141,7 +144,14 @@ export const routes: RouteObject[] = [
           </RequireRole>
         ),
       },
-      rolePage("painel", "dashboard", "Painel"),
+      {
+        path: "painel",
+        element: (
+          <RequireRole page="dashboard">
+            <DashboardRoute />
+          </RequireRole>
+        ),
+      },
       {
         path: "contratos",
         element: (
@@ -151,6 +161,30 @@ export const routes: RouteObject[] = [
         ),
       },
       rolePage("admin", "admin", "Administração"),
+      {
+        path: "admin/usuarios",
+        element: (
+          <RequireRole page="admin">
+            <UserAccountsRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin/sincronizacao",
+        element: (
+          <RequireRole page="admin">
+            <ErpSyncHistoryRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin/carga",
+        element: (
+          <RequireRole page="history-load">
+            <HistoryLoadRoute />
+          </RequireRole>
+        ),
+      },
     ],
   },
   {
