@@ -34,8 +34,8 @@ export function contractFormFrom(
   return {
     number: proposal.number ?? "",
     customerCode: proposal.customerCode ?? documentCustomerCode ?? "",
-    startDate: proposal.startDate ?? "",
-    endDate: proposal.endDate ?? "",
+    startDate: brazilianDate(proposal.startDate) ?? "",
+    endDate: brazilianDate(proposal.endDate) ?? "",
     noticeDays: proposal.noticeDays === null ? "" : String(proposal.noticeDays),
     autoRenewal: proposal.autoRenewal ?? false,
     paymentTermDays: proposal.paymentTermDays?.join(", ") ?? "",
@@ -92,7 +92,23 @@ const messages = {
     "Informe o volume mínimo mensal em reais (ex.: 15.000,00).",
 };
 
-const isCalendarDate = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text);
+/** `2026-12-31` → `31/12/2026` (PM: dd/mm/aaaa everywhere). */
+export function brazilianDate(date: string | null): string | null {
+  return date ? date.split("-").reverse().join("/") : null;
+}
+
+/** `31/12/2026` as typed → `2026-12-31`, or null for anything else. */
+export function calendarDateFrom(text: string): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());
+  if (!match) return null;
+  const [, day, month, year] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const valid =
+    date.getUTCFullYear() === Number(year) &&
+    date.getUTCMonth() === Number(month) - 1 &&
+    date.getUTCDate() === Number(day);
+  return valid ? `${year}-${month}-${day}` : null;
+}
 
 /** The `POST /contracts` body, or each field's problem. */
 export function contractBodyFrom(
@@ -106,6 +122,8 @@ export function contractBodyFrom(
   const noticeDays = /^\d+$/.test(noticeText) ? Number(noticeText) : null;
   const paymentTermDays = parsePaymentTerms(values.paymentTermDays);
   const minimumMonthlyVolumeCents = reaisToCents(values.minimumMonthlyVolume);
+  const startDate = calendarDateFrom(values.startDate);
+  const endDate = calendarDateFrom(values.endDate);
 
   if (!number) errors.number = messages.number;
   else if (number.length > MAX_NUMBER_LENGTH)
@@ -113,9 +131,9 @@ export function contractBodyFrom(
   if (!customerCode) errors.customerCode = messages.customerCode;
   else if (customerCode.length > MAX_CUSTOMER_CODE_LENGTH)
     errors.customerCode = messages.customerCodeLength;
-  if (!isCalendarDate(values.startDate)) errors.startDate = messages.startDate;
-  if (!isCalendarDate(values.endDate)) errors.endDate = messages.endDate;
-  else if (!errors.startDate && values.endDate < values.startDate)
+  if (!startDate) errors.startDate = messages.startDate;
+  if (!endDate) errors.endDate = messages.endDate;
+  else if (startDate && endDate < startDate)
     errors.endDate = messages.endBeforeStart;
   if (noticeDays === null || noticeDays > MAX_NOTICE_DAYS)
     errors.noticeDays = messages.noticeDays;
@@ -125,6 +143,8 @@ export function contractBodyFrom(
 
   if (
     Object.keys(errors).length > 0 ||
+    !startDate ||
+    !endDate ||
     noticeDays === null ||
     !paymentTermDays ||
     minimumMonthlyVolumeCents === null
@@ -136,8 +156,8 @@ export function contractBodyFrom(
     body: {
       number,
       customerCode,
-      startDate: values.startDate,
-      endDate: values.endDate,
+      startDate,
+      endDate,
       noticeDays,
       autoRenewal: values.autoRenewal,
       paymentTermDays,

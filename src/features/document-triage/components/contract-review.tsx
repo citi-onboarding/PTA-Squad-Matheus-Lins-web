@@ -11,7 +11,11 @@ import {
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 import { reais } from "@/shared/lib/brl";
 
-import { contractBodyFrom, contractFormFrom } from "../lib/contract-form";
+import {
+  brazilianDate,
+  contractBodyFrom,
+  contractFormFrom,
+} from "../lib/contract-form";
 import type {
   ContractFormErrors,
   ContractFormValues,
@@ -27,32 +31,49 @@ import { actionLink, sectionTitle } from "./triage-styles";
 import { SourceExcerpt } from "./triage-details";
 
 /** A field marked for review stands out with its reason and excerpt. */
-function ReviewNote({ review }: { review: FieldReview }) {
+function ReviewNote({
+  review,
+  reasonId,
+}: {
+  review: FieldReview;
+  /** Ties the reason to its field (`aria-describedby`). */
+  reasonId?: string;
+}) {
   if (!review.needsReview) return null;
   return (
     <div className="grid gap-1">
       <div>
         <StatusBadge label="Revisar" tone="warning" />
       </div>
-      {review.reviewReason && <p className="text-sm">{review.reviewReason}</p>}
+      {review.reviewReason && (
+        <p id={reasonId} className="text-sm">
+          {review.reviewReason}
+        </p>
+      )}
       {review.source && <SourceExcerpt source={review.source} />}
     </div>
   );
 }
 
-/** `2026-12-31` → `31/12/2026`. */
-const calendar = (date: string | null) =>
-  date ? date.split("-").reverse().join("/") : null;
-
 const NOT_FOUND = "Não encontrado";
+
+/** The end date came from a term in months, not from the PDF (US-020). */
+function ComputedEndBadge({ proposal }: { proposal: ContractProposal }) {
+  if (!proposal.endDateComputed) return null;
+  return (
+    <div>
+      <StatusBadge label="Data de fim calculada" />
+    </div>
+  );
+}
 
 /** The proposal as a seller sees it: read-only (F20 task decision). */
 function ReadOnlyContract({ proposal }: { proposal: ContractProposal }) {
   const rows: [ContractField, string, ReactNode][] = [
     ["number", "Número do contrato", proposal.number],
     ["customerCode", "Código do cliente", proposal.customerCode],
-    ["startDate", "Início", calendar(proposal.startDate)],
-    ["endDate", "Término", calendar(proposal.endDate)],
+    ["startDate", "Início", brazilianDate(proposal.startDate)],
+    ["endDate", "Término", brazilianDate(proposal.endDate)],
     [
       "noticeDays",
       "Aviso prévio",
@@ -90,6 +111,7 @@ function ReadOnlyContract({ proposal }: { proposal: ContractProposal }) {
             <dd className="font-semibold wrap-anywhere">
               {value ?? NOT_FOUND}
             </dd>
+            {field === "endDate" && <ComputedEndBadge proposal={proposal} />}
             <ReviewNote review={proposal.fields[field]} />
           </div>
         ))}
@@ -117,6 +139,7 @@ function ContractForm({
   );
   const [errors, setErrors] = useState<ContractFormErrors>({});
   const renewalId = useId();
+  const reasonIdPrefix = useId();
 
   const set =
     <K extends keyof ContractFormValues>(key: K) =>
@@ -151,27 +174,35 @@ function ContractForm({
     key: Exclude<keyof ContractFormValues, "autoRenewal">,
     review: ContractField,
     label: string,
-    options: { type?: "date"; inputMode?: "numeric"; hint?: string } = {},
-  ) => (
-    <div className="grid gap-2">
-      <Input
-        label={label}
-        value={values[key]}
-        onChange={set(key)}
-        error={errors[key]}
-        {...options}
-      />
-      <ReviewNote review={proposal.fields[review]} />
-    </div>
-  );
+    options: { inputMode?: "numeric"; hint?: string } = {},
+  ) => {
+    const fieldReview = proposal.fields[review];
+    const reasonId = `${reasonIdPrefix}-${review}`;
+    const hasReason = fieldReview.needsReview && fieldReview.reviewReason;
+    return (
+      <div className="grid gap-2">
+        <Input
+          label={label}
+          value={values[key]}
+          onChange={set(key)}
+          error={errors[key]}
+          needsReview={fieldReview.needsReview}
+          describedBy={hasReason ? reasonId : undefined}
+          {...options}
+        />
+        {review === "endDate" && <ComputedEndBadge proposal={proposal} />}
+        <ReviewNote review={fieldReview} reasonId={reasonId} />
+      </div>
+    );
+  };
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         {field("number", "number", "Número do contrato")}
         {field("customerCode", "customerCode", "Código do cliente")}
-        {field("startDate", "startDate", "Início", { type: "date" })}
-        {field("endDate", "endDate", "Término", { type: "date" })}
+        {field("startDate", "startDate", "Início", { hint: "dd/mm/aaaa" })}
+        {field("endDate", "endDate", "Término", { hint: "dd/mm/aaaa" })}
         {field("noticeDays", "noticeDays", "Aviso prévio (dias)", {
           inputMode: "numeric",
         })}
@@ -236,7 +267,10 @@ export function ContractReview({
         Contrato proposto
       </h3>
       {proposal.hasAmendment && (
-        <Alert tone="warning">Este contrato tem aditivo</Alert>
+        <Alert tone="warning">
+          Este contrato tem termo aditivo: valem a vigência e as condições do
+          aditivo mais recente
+        </Alert>
       )}
       {canSave ? (
         <ContractForm

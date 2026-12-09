@@ -90,7 +90,11 @@ export function itemAlertsOf(
   proposal: OrderProposal,
   productCode: string | null,
 ): string[] {
-  void proposal;
-  void productCode;
-  throw new Error("Not implemented");
+  if (productCode === null) return [];
+  return proposal.alerts
+    .filter(
+      (alert) =>
+        alert.kind === "PRICE_DIFFERS" && alert.productCode === productCode,
+    )
+    .map((alert) => alert.message);
 }

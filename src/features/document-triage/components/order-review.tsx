@@ -10,12 +10,21 @@ import { useApiClient } from "@/shared/lib/api/api-client-context";
 import { reais } from "@/shared/lib/brl";
 
 import { useOrderReview } from "../hooks/use-order-review";
-import { confirmationOf } from "../lib/order-review";
+import { confirmationOf, itemAlertsOf } from "../lib/order-review";
 import { triageErrorMessage } from "../lib/triage-messages";
 import { useConfirmOrder } from "../queries/document-queries";
 import type { OrderProposal } from "../types/document";
 import { sectionTitle } from "./triage-styles";
 import { SourceExcerpt } from "./triage-details";
+
+/**
+ * Editable, or read-only because the customer is in another portfolio (RN-08)
+ * or the document was already confirmed (design D10).
+ */
+export type OrderReviewMode = "edit" | "outside-portfolio" | "confirmed";
+
+const OUTSIDE_PORTFOLIO =
+  "Cliente de outra carteira: você não pode montar este pedido";
 
 /**
  * The seller reviews the proposed items, corrects codes and quantities,
@@ -26,12 +35,14 @@ export function OrderReview({
   sessionKey,
   documentId,
   proposal,
+  mode,
   canConfirm,
   onOrderOpened,
 }: {
   sessionKey: string;
   documentId: number;
   proposal: OrderProposal;
+  mode: OrderReviewMode;
   /** Only an order document with a customer can be confirmed. */
   canConfirm: boolean;
   onOrderOpened: (orderId: number) => void;
@@ -42,6 +53,8 @@ export function OrderReview({
   const [attempted, setAttempted] = useState(false);
   const titleId = useId();
   const alertsTitleId = useId();
+  const noticeId = useId();
+  const editable = mode === "edit";
 
   const confirmation = confirmationOf(items);
   const shown = attempted && !confirmation.ok ? confirmation : undefined;
@@ -63,6 +76,20 @@ export function OrderReview({
       <h3 id={titleId} className={sectionTitle}>
         Itens propostos
       </h3>
+      {proposal.alerts.length > 0 && (
+        <section aria-labelledby={alertsTitleId} className="grid gap-2">
+          <h4 id={alertsTitleId} className="font-semibold">
+            Alertas
+          </h4>
+          <ul className="grid gap-2">
+            {proposal.alerts.map((alert, index) => (
+              <li key={index}>
+                <Alert tone="warning">{alert.message}</Alert>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="grid gap-3">
         {proposal.items.map((item, index) => {
           const review = items[index];
@@ -90,7 +117,29 @@ export function OrderReview({
                 <p className="text-sm">{item.reviewReason}</p>
               )}
               <SourceExcerpt source={item.source} />
-              {review.removed ? (
+              {itemAlertsOf(proposal, item.productCode).map((message) => (
+                <Alert key={message} tone="warning">
+                  {message}
+                </Alert>
+              ))}
+              {!editable ? (
+                <dl className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-1">
+                    <dt className="text-text-secondary text-sm">
+                      Código do produto
+                    </dt>
+                    <dd className="font-semibold">
+                      {item.productCode ?? "Não encontrado"}
+                    </dd>
+                  </div>
+                  <div className="grid gap-1">
+                    <dt className="text-text-secondary text-sm">Quantidade</dt>
+                    <dd className="font-semibold">
+                      {item.quantity ?? "Não encontrada"}
+                    </dd>
+                  </div>
+                </dl>
+              ) : review.removed ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <StatusBadge label="Removido" />
                   <Button
@@ -144,20 +193,6 @@ export function OrderReview({
           );
         })}
       </div>
-      {proposal.alerts.length > 0 && (
-        <section aria-labelledby={alertsTitleId} className="grid gap-2">
-          <h4 id={alertsTitleId} className="font-semibold">
-            Alertas
-          </h4>
-          <ul className="grid gap-2">
-            {proposal.alerts.map((alert, index) => (
-              <li key={index}>
-                <Alert tone="warning">{alert.message}</Alert>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <p className="flex flex-wrap items-baseline gap-x-3">
         <span className="text-text-secondary text-sm">Total proposto</span>
         <span className="font-semibold">{reais(proposal.totalCents)}</span>
@@ -171,9 +206,19 @@ export function OrderReview({
       {confirm.isError && (
         <Alert>{triageErrorMessage("confirm-order", confirm.error)}</Alert>
       )}
-      {canConfirm && (
+      {mode === "outside-portfolio" && (
+        <Alert tone="warning">
+          <span id={noticeId}>{OUTSIDE_PORTFOLIO}</span>
+        </Alert>
+      )}
+      {canConfirm && mode !== "confirmed" && (
         <div>
-          <Button busy={confirm.isPending} onClick={submit}>
+          <Button
+            busy={confirm.isPending}
+            disabled={!editable}
+            describedBy={editable ? undefined : noticeId}
+            onClick={submit}
+          >
             Confirmar e abrir o pedido
           </Button>
         </div>

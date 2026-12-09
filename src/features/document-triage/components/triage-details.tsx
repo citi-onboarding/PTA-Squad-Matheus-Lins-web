@@ -61,8 +61,11 @@ export function CustomerBlock({
             <span>{customer.code}</span>
           </p>
           {customer.outsidePortfolio && (
-            <div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <StatusBadge label="Fora da sua carteira" tone="warning" />
+              <span className="text-sm">
+                Carteira de {customer.seller.name ?? customer.seller.code}
+              </span>
             </div>
           )}
         </div>

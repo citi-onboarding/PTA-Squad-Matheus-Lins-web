@@ -1,9 +1,7 @@
 import { z } from "zod";
 
-// Mirrors the backend documents contracts: `main` for the list, upload,
-// detail, and customer choice; `feat/f20-contract-from-pdf` (with F19) for
-// `proposal`, `contractProposal`, and `order-draft`; backend PR #30 for the
-// file (design D7).
+// Mirrors the backend documents contracts on `main` after F19 and F20; backend
+// PR #30 for the file (design D7).
 
 export const DOCUMENT_STATUSES = [
   "RECEIVED",
@@ -312,6 +310,9 @@ export const documentDetailSchema: z.ZodType<DocumentDetail> =
   documentSummarySchema.extend({
     confirmedBy: person.nullable(),
     confirmedAt: timestamp.nullable(),
+    orderId: z.number().int().nullable(),
+    orderConfirmedBy: person.nullable(),
+    orderConfirmedAt: timestamp.nullable(),
     typeReason: z.string().nullable(),
     customer: z
       .object({
@@ -333,9 +334,8 @@ export const documentDetailSchema: z.ZodType<DocumentDetail> =
         }),
       )
       .max(5),
-    // Optional: backend main has no F19/F20 yet (design D7).
-    proposal: orderProposalSchema.nullable().optional(),
-    contractProposal: contractProposalSchema.nullable().optional(),
+    proposal: orderProposalSchema.nullable(),
+    contractProposal: contractProposalSchema.nullable(),
     runs: z.array(agentRunSchema),
   });
 

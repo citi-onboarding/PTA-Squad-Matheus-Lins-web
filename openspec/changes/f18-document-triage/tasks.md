@@ -43,6 +43,6 @@
 
 - [x] 7.1 Fold the PM review (other portfolio, alerts, AI answer outside the format, contract dates, end-date badge, amendment text, highlighted empty fields) and the confirmed state from `orderId`, `orderConfirmedBy`, and `orderConfirmedAt` into the task, proposal, spec, and design; run `pnpm exec openspec validate f18-document-triage --strict`
 - [x] 7.2 Red: schema tests (the three confirmation fields required and nullable, `proposal` and `contractProposal` required), view tests (`Invalid AI answer:` state, alerts by item, dd/mm/aaaa parsing and formatting, impossible dates), and route tests for every new scenario: other-portfolio order for a seller and for the manager, three alerts above the items and the price alert on its item, format failure without confirmation, confirmed with and without `orderId`, contract dates, end-date badge, amendment text, empty field for review, invalid typed date; update fixtures; confirm they fail on assertions
-- [ ] 7.3 Green: implement the minimum to pass and run `pnpm test`
+- [x] 7.3 Green: implement the minimum to pass and run `pnpm test`
 - [ ] 7.4 Refactor and rerun `pnpm typecheck`, `pnpm lint`, and `pnpm test`
 - [ ] 7.5 Update `e2e/document-triage.spec.ts` if the keyboard path changes (dates typed as text) and rerun the section 5 gates

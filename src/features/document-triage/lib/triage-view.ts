@@ -13,6 +13,9 @@ export const MAX_DOCUMENT_BYTES = 10_485_760;
 /** The backend's Portuguese run error for the AI spending cap. */
 export const SPENDING_LIMIT_ERROR = "Limite de gasto de IA atingido";
 
+/** How the backend agent's error starts when the answer stayed out of format (US-023). */
+export const INVALID_ANSWER_PREFIX = "Invalid AI answer:";
+
 /** What the detail shows for a document (design D5). */
 export type TriageState =
   | { kind: "processing" }
@@ -92,10 +95,13 @@ export function triageState(document: DocumentDetail): TriageState {
       return { kind: "processing" };
     case "UNREADABLE":
       return { kind: "unreadable" };
-    case "FAILED":
-      return latestRun(document)?.error === SPENDING_LIMIT_ERROR
-        ? { kind: "spending-limit" }
-        : { kind: "failed" };
+    case "FAILED": {
+      const error = latestRun(document)?.error ?? "";
+      if (error === SPENDING_LIMIT_ERROR) return { kind: "spending-limit" };
+      if (error.startsWith(INVALID_ANSWER_PREFIX))
+        return { kind: "invalid-answer" };
+      return { kind: "failed" };
+    }
     case "DONE":
       return { kind: "result" };
   }

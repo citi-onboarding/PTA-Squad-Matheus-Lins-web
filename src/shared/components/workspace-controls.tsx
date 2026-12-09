@@ -66,6 +66,8 @@ export function Input({
   onKeyDown,
   onBlur,
   inputRef,
+  describedBy,
+  needsReview,
 }: {
   label: string;
   /** Read only by assistive technology after the visible label, e.g. which line a field belongs to. */
@@ -89,6 +91,10 @@ export function Input({
   onBlur?: () => void;
   /** To move the focus back to the field, e.g. after an action. */
   inputRef?: Ref<HTMLInputElement>;
+  /** The id of text elsewhere that explains the field, e.g. why to check it. */
+  describedBy?: string;
+  /** Highlights a value the person must check, e.g. one a proposal left out. */
+  needsReview?: boolean;
 }) {
   const id = useId();
   return (
@@ -122,12 +128,13 @@ export function Input({
           onKeyDown={onKeyDown}
           onBlur={onBlur}
           ref={inputRef}
-          className={`rounded-control-v2 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border py-2 pe-3 transition-[border-color,box-shadow] focus:ring-4 ${error ? "border-error bg-error-surface" : "border-control-border bg-canvas/65"} ${leadingIcon ? "ps-10" : "ps-3"}`}
+          className={`rounded-control-v2 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border py-2 pe-3 transition-[border-color,box-shadow] focus:ring-4 ${error ? "border-error bg-error-surface" : needsReview ? "border-warning bg-canvas/65" : "border-control-border bg-canvas/65"} ${leadingIcon ? "ps-10" : "ps-3"}`}
           aria-invalid={error ? true : undefined}
+          data-review={needsReview ? true : undefined}
           disabled={disabled}
           readOnly={readOnly}
           aria-describedby={
-            [hint && id + "-hint", error && id + "-error"]
+            [describedBy, hint && id + "-hint", error && id + "-error"]
               .filter(Boolean)
               .join(" ") || undefined
           }

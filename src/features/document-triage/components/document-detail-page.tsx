@@ -31,8 +31,9 @@ import type { DocumentDetail } from "../types/document";
 import { ContractReview } from "./contract-review";
 import { CustomerChoice } from "./customer-choice";
 import { OrderReview } from "./order-review";
+import type { OrderReviewMode } from "./order-review";
 import { PdfViewer } from "./pdf-viewer";
-import { surface } from "./triage-styles";
+import { actionLink, surface } from "./triage-styles";
 import {
   AgentSteps,
   CustomerBlock,
@@ -95,6 +96,9 @@ function TriageStateMessage({
           <span>A triagem não rodou.</span>
         </Alert>
       );
+    case "invalid-answer":
+      // The AI answered outside the format twice (US-023).
+      return <Alert>A leitura do documento falhou. Nada foi gravado.</Alert>;
     case "failed":
       // Never the run's own error text (design D6).
       return <Alert>A análise deste documento falhou.</Alert>;
@@ -106,6 +110,35 @@ const missingCustomerMessage = (hasOptions: boolean) =>
   hasOptions
     ? "Escolha o cliente antes de abrir o pedido."
     : "Cliente não identificado: não é possível abrir este pedido pela triagem.";
+
+/** How the order review opens: editable, or read-only and why (design D10). */
+function orderReviewMode(document: DocumentDetail): OrderReviewMode {
+  if (document.orderConfirmedAt) return "confirmed";
+  if (document.customer?.outsidePortfolio) return "outside-portfolio";
+  return "edit";
+}
+
+/** A PDF becomes an order only once (PM, 2026-12-08). */
+function OrderConfirmed({ document }: { document: DocumentDetail }) {
+  const { orderId, orderConfirmedBy, orderConfirmedAt } = document;
+  return (
+    <div className="grid justify-items-start gap-2">
+      <Alert tone="neutral">Este documento já foi confirmado.</Alert>
+      {orderConfirmedAt && (
+        <p className="text-sm">
+          Confirmado
+          {orderConfirmedBy && ` por ${orderConfirmedBy.name}`} em{" "}
+          {formatRecifeDateTime(parseAbsolute(orderConfirmedAt))}.
+        </p>
+      )}
+      {orderId !== null && (
+        <Link to={`/pedidos/${orderId}`} className={actionLink}>
+          Abrir pedido
+        </Link>
+      )}
+    </div>
+  );
+}
 
 /** The findings of a DONE document, to review and confirm (F18–F20). */
 function TriageFindings({
@@ -140,12 +173,16 @@ function TriageFindings({
       {document.type === "ORDER" && !document.customer && (
         <Alert tone="warning">{missingCustomerMessage(hasOptions)}</Alert>
       )}
+      {document.type === "ORDER" && document.orderConfirmedAt && (
+        <OrderConfirmed document={document} />
+      )}
       {document.type === "ORDER" && document.proposal && (
         <OrderReview
           key={document.id}
           sessionKey={sessionKey}
           documentId={document.id}
           proposal={document.proposal}
+          mode={orderReviewMode(document)}
           canConfirm={document.customer !== null}
           onOrderOpened={onOrderOpened}
         />
