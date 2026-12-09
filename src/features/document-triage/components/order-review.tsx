@@ -13,18 +13,9 @@ import { useOrderReview } from "../hooks/use-order-review";
 import { confirmationOf } from "../lib/order-review";
 import { triageErrorMessage } from "../lib/triage-messages";
 import { useConfirmOrder } from "../queries/document-queries";
-import type { OrderProposal, ProposalSource } from "../types/document";
-import { sectionTitle } from "./surface";
-
-/** Where in the PDF a value came from. */
-export function SourceExcerpt({ source }: { source: ProposalSource }) {
-  return (
-    <p className="text-text-secondary flex flex-wrap gap-x-2 text-sm">
-      <span>Página {source.page}</span>
-      <q className="wrap-anywhere">{source.text}</q>
-    </p>
-  );
-}
+import type { OrderProposal } from "../types/document";
+import { sectionTitle } from "./triage-styles";
+import { SourceExcerpt } from "./triage-details";
 
 /**
  * The seller reviews the proposed items, corrects codes and quantities,

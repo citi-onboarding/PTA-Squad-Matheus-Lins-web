@@ -14,7 +14,7 @@ import { formatRecifeDateTime } from "@/shared/lib/format-recife";
 import { statusLabel, typeLabel } from "../lib/triage-view";
 import { documentListQueryOptions } from "../queries/document-queries";
 import type { DocumentStatus } from "../types/document";
-import { surface } from "./surface";
+import { surface } from "./triage-styles";
 
 const statusTones: Record<
   DocumentStatus,

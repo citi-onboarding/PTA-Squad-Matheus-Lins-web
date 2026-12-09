@@ -3,10 +3,24 @@ import { useId } from "react";
 import { StatusBadge } from "@/shared/components/workspace-controls";
 import { formatCnpj } from "@/shared/lib/cnpj";
 
-import type { AgentStep, DocumentCustomer } from "../types/document";
-import { sectionTitle } from "./surface";
+import type {
+  AgentStep,
+  DocumentCustomer,
+  ProposalSource,
+} from "../types/document";
+import { sectionTitle } from "./triage-styles";
 
 const term = "text-text-secondary text-sm";
+
+/** Where in the PDF a value came from. */
+export function SourceExcerpt({ source }: { source: ProposalSource }) {
+  return (
+    <p className="text-text-secondary flex flex-wrap gap-x-2 text-sm">
+      <span>Página {source.page}</span>
+      <q className="wrap-anywhere">{source.text}</q>
+    </p>
+  );
+}
 
 /** The type and why the agent gave it (F18). */
 export function TypeAndReason({

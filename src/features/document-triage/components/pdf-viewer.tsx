@@ -8,10 +8,7 @@ import {
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 
 import { documentFileQueryOptions } from "../queries/document-queries";
-import { sectionTitle, surface } from "./surface";
-
-const linkClassName =
-  "text-primary font-semibold underline underline-offset-4 min-h-11 inline-flex items-center";
+import { actionLink, sectionTitle, surface } from "./triage-styles";
 
 /** An object URL for the file, revoked when it changes or leaves (D2). */
 function useObjectUrl(file: Blob | undefined) {
@@ -68,12 +65,7 @@ export function PdfViewer({
               Este navegador não mostra o PDF aqui.
             </p>
           </object>
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            className={linkClassName}
-          >
+          <a href={url} target="_blank" rel="noreferrer" className={actionLink}>
             Abrir PDF em nova aba
           </a>
         </>

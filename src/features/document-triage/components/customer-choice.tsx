@@ -4,7 +4,7 @@ import { Button, StatusBadge } from "@/shared/components/workspace-controls";
 import { formatCnpj } from "@/shared/lib/cnpj";
 
 import type { DocumentCustomerOption } from "../types/document";
-import { sectionTitle } from "./surface";
+import { sectionTitle } from "./triage-styles";
 
 /** The person chooses the customer among the options (F18, US-018). */
 export function CustomerChoice({

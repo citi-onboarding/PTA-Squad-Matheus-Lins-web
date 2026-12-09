@@ -78,6 +78,11 @@ function latest(
   return found;
 }
 
+/** The run that started last: the one whose error and steps are shown. */
+export function latestRun(document: DocumentDetail): AgentRun | undefined {
+  return latest(document.runs, (run) => run.startedAt);
+}
+
 /** The state of the triage, from the status and the latest run. */
 export function triageState(document: DocumentDetail): TriageState {
   switch (document.status) {
@@ -87,8 +92,7 @@ export function triageState(document: DocumentDetail): TriageState {
     case "UNREADABLE":
       return { kind: "unreadable" };
     case "FAILED":
-      return latest(document.runs, (run) => run.startedAt)?.error ===
-        SPENDING_LIMIT_ERROR
+      return latestRun(document)?.error === SPENDING_LIMIT_ERROR
         ? { kind: "spending-limit" }
         : { kind: "failed" };
     case "DONE":

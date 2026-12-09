@@ -23,8 +23,8 @@ import type {
   ContractProposal,
   FieldReview,
 } from "../types/document";
-import { SourceExcerpt } from "./order-review";
-import { sectionTitle } from "./surface";
+import { actionLink, sectionTitle } from "./triage-styles";
+import { SourceExcerpt } from "./triage-details";
 
 /** A field marked for review stands out with its reason and excerpt. */
 function ReviewNote({ review }: { review: FieldReview }) {
@@ -141,10 +141,7 @@ function ContractForm({
     return (
       <div className="grid justify-items-start gap-3">
         <Alert tone="neutral">Contrato salvo</Alert>
-        <Link
-          to="/contratos"
-          className="text-primary inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-        >
+        <Link to="/contratos" className={actionLink}>
           Ver contratos
         </Link>
       </div>

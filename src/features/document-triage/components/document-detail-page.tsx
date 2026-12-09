@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -17,11 +16,13 @@ import { formatRecifeDateTime } from "@/shared/lib/format-recife";
 import { triageErrorMessage } from "../lib/triage-messages";
 import {
   SPENDING_LIMIT_ERROR,
+  latestRun,
   notesOf,
   statusLabel,
   triageState,
   typeLabel,
 } from "../lib/triage-view";
+import type { TriageState } from "../lib/triage-view";
 import {
   documentQueryOptions,
   useChooseCustomer,
@@ -31,7 +32,7 @@ import { ContractReview } from "./contract-review";
 import { CustomerChoice } from "./customer-choice";
 import { OrderReview } from "./order-review";
 import { PdfViewer } from "./pdf-viewer";
-import { surface } from "./surface";
+import { surface } from "./triage-styles";
 import {
   AgentSteps,
   CustomerBlock,
@@ -71,103 +72,110 @@ type DetailProps = {
   onOrderOpened: (orderId: number) => void;
 };
 
-/** What the triage found, below or beside the PDF (F18–F20). */
-function TriageResult({
+/** The message of a triage that has no result to review (F18). */
+function TriageStateMessage({
+  kind,
+}: {
+  kind: Exclude<TriageState["kind"], "result">;
+}) {
+  switch (kind) {
+    case "processing":
+      return (
+        <Alert tone="neutral">
+          <span>A triagem está em andamento.</span>{" "}
+          <span>Esta página se atualiza sozinha.</span>
+        </Alert>
+      );
+    case "unreadable":
+      return <Alert>Não foi possível ler este arquivo</Alert>;
+    case "spending-limit":
+      return (
+        <Alert>
+          <strong>{SPENDING_LIMIT_ERROR}</strong>{" "}
+          <span>A triagem não rodou.</span>
+        </Alert>
+      );
+    case "failed":
+      // Never the run's own error text (design D6).
+      return <Alert>A análise deste documento falhou.</Alert>;
+  }
+}
+
+/** Why an order document without a customer cannot be confirmed yet. */
+const missingCustomerMessage = (hasOptions: boolean) =>
+  hasOptions
+    ? "Escolha o cliente antes de abrir o pedido."
+    : "Cliente não identificado: não é possível abrir este pedido pela triagem.";
+
+/** The findings of a DONE document, to review and confirm (F18–F20). */
+function TriageFindings({
   document,
   sessionKey,
   canSaveContract,
   onOrderOpened,
 }: DetailProps & { document: DocumentDetail }) {
   const client = useApiClient();
+  // Here, not in CustomerChoice: a 409 message outlives the options.
   const choose = useChooseCustomer(client, sessionKey, document.id);
-  const state = triageState(document);
-
-  let body: ReactNode;
-  switch (state.kind) {
-    case "processing":
-      body = (
-        <Alert tone="neutral">
-          <span>A triagem está em andamento.</span>{" "}
-          <span>Esta página se atualiza sozinha.</span>
-        </Alert>
-      );
-      break;
-    case "unreadable":
-      body = <Alert>Não foi possível ler este arquivo</Alert>;
-      break;
-    case "spending-limit":
-      body = (
-        <Alert>
-          <strong>{SPENDING_LIMIT_ERROR}</strong>{" "}
-          <span>A triagem não rodou.</span>
-        </Alert>
-      );
-      break;
-    case "failed":
-      body = <Alert>A análise deste documento falhou.</Alert>;
-      break;
-    case "result": {
-      const isOther = document.type === "OTHER";
-      const hasOptions =
-        !document.customer && document.customerOptions.length > 0;
-      const run = document.runs.toSorted(
-        (a, b) => parseAbsolute(b.startedAt) - parseAbsolute(a.startedAt),
-      )[0];
-      body = (
-        <>
-          <TypeAndReason
-            type={typeLabel(document.type)}
-            reason={document.typeReason}
-          />
-          {!isOther && <CustomerBlock customer={document.customer} />}
-          {!isOther && hasOptions && (
-            <CustomerChoice
-              options={document.customerOptions}
-              choosing={choose.isPending ? choose.variables : undefined}
-              onChoose={(code) => choose.mutate(code)}
-            />
-          )}
-          {choose.isError && (
-            <Alert>{triageErrorMessage("choose-customer", choose.error)}</Alert>
-          )}
-          {document.type === "ORDER" && !document.customer && (
-            <Alert tone="warning">
-              {hasOptions
-                ? "Escolha o cliente antes de abrir o pedido."
-                : "Cliente não identificado: não é possível abrir este pedido pela triagem."}
-            </Alert>
-          )}
-          {document.type === "ORDER" && document.proposal && (
-            <OrderReview
-              key={document.id}
-              sessionKey={sessionKey}
-              documentId={document.id}
-              proposal={document.proposal}
-              canConfirm={document.customer !== null}
-              onOrderOpened={onOrderOpened}
-            />
-          )}
-          {document.type === "CONTRACT" && document.contractProposal && (
-            <ContractReview
-              key={document.id}
-              sessionKey={sessionKey}
-              documentId={document.id}
-              proposal={document.contractProposal}
-              documentCustomerCode={document.customerCode}
-              canSave={canSaveContract}
-            />
-          )}
-          {!isOther && <DocumentNotes notes={notesOf(document)} />}
-          <AgentSteps steps={run?.steps ?? []} />
-        </>
-      );
-      break;
-    }
-  }
+  const isOther = document.type === "OTHER";
+  const hasOptions = !document.customer && document.customerOptions.length > 0;
 
   return (
+    <>
+      <TypeAndReason
+        type={typeLabel(document.type)}
+        reason={document.typeReason}
+      />
+      {!isOther && <CustomerBlock customer={document.customer} />}
+      {!isOther && hasOptions && (
+        <CustomerChoice
+          options={document.customerOptions}
+          choosing={choose.isPending ? choose.variables : undefined}
+          onChoose={(code) => choose.mutate(code)}
+        />
+      )}
+      {choose.isError && (
+        <Alert>{triageErrorMessage("choose-customer", choose.error)}</Alert>
+      )}
+      {document.type === "ORDER" && !document.customer && (
+        <Alert tone="warning">{missingCustomerMessage(hasOptions)}</Alert>
+      )}
+      {document.type === "ORDER" && document.proposal && (
+        <OrderReview
+          key={document.id}
+          sessionKey={sessionKey}
+          documentId={document.id}
+          proposal={document.proposal}
+          canConfirm={document.customer !== null}
+          onOrderOpened={onOrderOpened}
+        />
+      )}
+      {document.type === "CONTRACT" && document.contractProposal && (
+        <ContractReview
+          key={document.id}
+          sessionKey={sessionKey}
+          documentId={document.id}
+          proposal={document.contractProposal}
+          documentCustomerCode={document.customerCode}
+          canSave={canSaveContract}
+        />
+      )}
+      {!isOther && <DocumentNotes notes={notesOf(document)} />}
+      <AgentSteps steps={latestRun(document)?.steps ?? []} />
+    </>
+  );
+}
+
+/** What the triage found, below or beside the PDF (F18–F20). */
+function TriageResult(props: DetailProps & { document: DocumentDetail }) {
+  const { kind } = triageState(props.document);
+  return (
     <section aria-label="Resultado da triagem" className={surface}>
-      {body}
+      {kind === "result" ? (
+        <TriageFindings {...props} />
+      ) : (
+        <TriageStateMessage kind={kind} />
+      )}
     </section>
   );
 }

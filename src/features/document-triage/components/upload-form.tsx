@@ -7,7 +7,7 @@ import { useApiClient } from "@/shared/lib/api/api-client-context";
 import { triageErrorMessage } from "../lib/triage-messages";
 import { fileProblem } from "../lib/triage-view";
 import { useUploadDocument } from "../queries/document-queries";
-import { sectionTitle, surface } from "./surface";
+import { sectionTitle, surface } from "./triage-styles";
 
 /** Chooses and sends one PDF of at most 10 MB (F18, US-018). */
 export function UploadForm({
