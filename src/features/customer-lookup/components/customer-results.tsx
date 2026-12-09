@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { glass, recordStyles } from "@/shared/components/record-styles";
 import { StatusBadge } from "@/shared/components/workspace-controls";
 import { reais } from "@/shared/lib/brl";
+import { customerRecordPath } from "@/shared/lib/customer-record-path";
 import { useMediaQuery } from "@/shared/lib/use-media-query";
 
 import { formatCnpj, statusLabel, statusTone } from "../lib/customer-view";
@@ -26,9 +27,6 @@ const WIDE_SCREEN = "(min-width: 1280px)";
 // wide cards. 9.5 rem holds a formatted CNPJ, which never wraps.
 const CARD_FIELD_GRID =
   "grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-y-2";
-
-const recordPath = (customer: CustomerSummary) =>
-  `/clientes/${encodeURIComponent(customer.code)}`;
 
 /** A negative available limit is an alert, with text, not color alone. */
 function AvailableLimit({ cents }: { cents: number }) {
@@ -86,7 +84,7 @@ function ResultsTable({ customers, showSeller }: ResultsProps) {
             <tr key={customer.code} className={recordStyles.row}>
               <td className="px-4 py-3">
                 <Link
-                  to={recordPath(customer)}
+                  to={customerRecordPath(customer.code)}
                   className="text-text-accent font-semibold wrap-anywhere underline-offset-2 after:absolute after:inset-0 hover:underline"
                 >
                   {customer.legalName}
@@ -141,7 +139,7 @@ function ResultCards({ customers, showSeller }: ResultsProps) {
         return (
           <li key={customer.code} className="min-w-0">
             <Link
-              to={recordPath(customer)}
+              to={customerRecordPath(customer.code)}
               className={`rounded-card-compact border-control-border hover:border-primary/35 duration-hover ease-standard grid min-w-0 gap-3 border p-4 transition-colors ${glass}`}
             >
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
