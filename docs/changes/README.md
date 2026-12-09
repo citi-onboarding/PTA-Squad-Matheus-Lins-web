@@ -28,19 +28,20 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                                               | Title                                                              | Status      | Related ADRs                                                 |
-| ------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
-| [midnight-radiance-2-base](midnight-radiance-2-base.md) | Move the portal to Midnight Radiance 2                             | in-progress | [0004](../adr/0004-midnight-radiance-2-in-the-portal.md)     |
-| [f27-churn-risks](f27-churn-risks.md)                   | Clientes em risco and the churn risk on the customer record        | in-progress | —                                                            |
-| [f21-contracts](f21-contracts.md)                       | Contracts page with the notice state, for the manager              | in-progress | —                                                            |
-| [f03-customer-refresh](f03-customer-refresh.md)         | Refresh the customer record from the ERP                           | in-progress | —                                                            |
-| [f09-order-tracking](f09-order-tracking.md)             | Meus pedidos, the order detail, and the customer's portal orders   | in-progress | —                                                            |
-| [f07-order-submission](f07-order-submission.md)         | Send the order to the ERP from the order screen                    | in-progress | —                                                            |
-| [fix-customer-row-link](fix-customer-row-link.md)       | A click anywhere on a customer result row opens the record         | in-progress | —                                                            |
-| [f05-order-builder](f05-order-builder.md)               | Build an order on the new order screen with the credit limit block | in-progress | —                                                            |
-| [fix-stale-session-401](fix-stale-session-401.md)       | A late 401 must not end a newer session                            | in-progress | —                                                            |
-| [f04-customer-portal](f04-customer-portal.md)           | Portal structure and customer search and record screens            | in-progress | [0002](../adr/0002-spacing-tokens-outside-tailwind-theme.md) |
-| [f01-login](f01-login.md)                               | Sign-in page and protected routes in the portal                    | in-progress | —                                                            |
+| Change ID                                               | Title                                                              | Status      | Related ADRs                                                  |
+| ------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------- |
+| [f18-document-triage](f18-document-triage.md)           | Triage screen with human review for order and contract PDFs        | in-progress | [0005](../adr/0005-files-through-the-shared-api-transport.md) |
+| [midnight-radiance-2-base](midnight-radiance-2-base.md) | Move the portal to Midnight Radiance 2                             | in-progress | [0004](../adr/0004-midnight-radiance-2-in-the-portal.md)      |
+| [f27-churn-risks](f27-churn-risks.md)                   | Clientes em risco and the churn risk on the customer record        | in-progress | —                                                             |
+| [f21-contracts](f21-contracts.md)                       | Contracts page with the notice state, for the manager              | in-progress | —                                                             |
+| [f03-customer-refresh](f03-customer-refresh.md)         | Refresh the customer record from the ERP                           | in-progress | —                                                             |
+| [f09-order-tracking](f09-order-tracking.md)             | Meus pedidos, the order detail, and the customer's portal orders   | in-progress | —                                                             |
+| [f07-order-submission](f07-order-submission.md)         | Send the order to the ERP from the order screen                    | in-progress | —                                                             |
+| [fix-customer-row-link](fix-customer-row-link.md)       | A click anywhere on a customer result row opens the record         | in-progress | —                                                             |
+| [f05-order-builder](f05-order-builder.md)               | Build an order on the new order screen with the credit limit block | in-progress | —                                                             |
+| [fix-stale-session-401](fix-stale-session-401.md)       | A late 401 must not end a newer session                            | in-progress | —                                                             |
+| [f04-customer-portal](f04-customer-portal.md)           | Portal structure and customer search and record screens            | in-progress | [0002](../adr/0002-spacing-tokens-outside-tailwind-theme.md)  |
+| [f01-login](f01-login.md)                               | Sign-in page and protected routes in the portal                    | in-progress | —                                                             |
 
 <!--
 Add one row per change doc.

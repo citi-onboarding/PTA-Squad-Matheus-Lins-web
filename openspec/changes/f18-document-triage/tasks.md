@@ -31,8 +31,8 @@
 ## 5. Consolidation
 
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
-- [ ] 5.2 Check the screens in a real browser against the local backend (`main` with the file route of backend PR #30) with a few PDFs from the client materials (one upload each, to save AI spending) at 390, 768, and 1280 px, keyboard only
-- [ ] 5.3 Write `docs/changes/f18-document-triage.md` from the template, evaluate ADR 0005 for the transport extension, and update the indexes
+- [x] 5.2 Check the screens in a real browser against the local backend (`main` with the file route of backend PR #30) with a few PDFs from the client materials (one upload each, to save AI spending) at 390, 768, and 1280 px, keyboard only
+- [x] 5.3 Write `docs/changes/f18-document-triage.md` from the template, evaluate ADR 0005 for the transport extension, and update the indexes
 - [ ] 5.4 Review the change with `citi-review-change` and against the task text and acceptance criteria, then open the pull request
 
 ## 6. After the backend merges

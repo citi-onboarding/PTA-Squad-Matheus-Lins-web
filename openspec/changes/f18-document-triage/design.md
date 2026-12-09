@@ -59,8 +59,8 @@ default 10 s.
   401 flow, and the relative-path guard (AGENTS.md security boundary).
 - Rejected: the PDF as base64 inside JSON. It needs a different API and is about
   33% larger.
-- The transport is shared by every feature, so this is evaluated for an ADR at
-  consolidation (see Risks).
+- The transport is shared by every feature, so the decision is recorded in
+  ADR 0005 (`docs/adr/0005-files-through-the-shared-api-transport.md`).
 
 ### D2. Show the PDF from a Blob URL with the browser's own viewer
 
@@ -178,8 +178,8 @@ disabled button), the second shows no button and links to the order.
 - [A large PDF held in memory as a Blob] → One file per open detail, revoked on
   unmount; the API limits files to 10 MB.
 - [The transport extension touches every feature] → Additive only (`FormData`
-  passthrough and a new method), covered by `client.test.ts`; candidate ADR 0005
-  evaluated at consolidation because it changes the shared transport contract.
+  passthrough and a new method), covered by `create-client.test.ts`; recorded in ADR 0005 because it changes
+  the shared transport contract.
 - [Typed product and customer codes are error-prone] → The API validates them
   (422 and 404 with Portuguese messages), the PDF excerpt sits next to the
   field, and search is a recorded follow-up.
