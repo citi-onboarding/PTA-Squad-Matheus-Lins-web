@@ -34,3 +34,10 @@
 - [x] 6.2 Red: tests for the overdue 403, the future week, the loading indicators, the Tab-only keyboard path, and the v2 screens e2e on the real dashboard
 - [x] 6.3 Green: default dashboard answers in the shared MSW handlers and the v2 screens e2e, the overdue 403, the future week ignored
 - [x] 6.4 Rerun the gates with `citi-verify-scope` and update the change document with `citi-close-change`
+
+## 7. PM review fixes (2026-12-08)
+
+- [x] 7.1 Merge `origin/main` (only conflict: the `docs/changes/README.md` index)
+- [x] 7.2 Spec: the week controls keep the focus while a week loads, and a typed date is taken only with a four-digit year; design D2 updated
+- [x] 7.3 Red: unit tests for the focus and the partial year; the keyboard e2e asserts the focus and types a date segment by segment
+- [x] 7.4 Green: the week controls outside the loading and error states, the draft without remounting, the four-digit year; gates rerun

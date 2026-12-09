@@ -219,11 +219,31 @@ test("F13 changes the week, filters by seller, and opens a customer by keyboard"
     page.getByText("Semana de 07/12/2026 a 13/12/2026"),
   ).toBeVisible();
 
-  await tabTo(page, page.getByRole("button", { name: "Semana anterior" }));
+  const previous = page.getByRole("button", { name: "Semana anterior" });
+  await tabTo(page, previous);
   await page.keyboard.press("Enter");
   await expect(
     page.getByText("Semana de 30/11/2026 a 06/12/2026"),
   ).toBeVisible();
+  await expect(previous).toBeFocused();
+
+  // Typing a date segment by segment (month, day, year in this browser):
+  // the field reports the year as 0002, 0020, 0202 on the way.
+  const weeksAsked: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/dashboard/weekly-revenue")
+      weeksAsked.push(url.searchParams.get("week") ?? "");
+  });
+  const dateField = page.getByLabel("Escolher semana");
+  await tabTo(page, dateField);
+  await page.keyboard.type("12072026");
+  await expect(
+    page.getByText("Semana de 07/12/2026 a 13/12/2026"),
+  ).toBeVisible();
+  await expect(dateField).toBeFocused();
+  await expect(dateField).toHaveValue("2026-12-07");
+  expect(weeksAsked.filter((week) => week.startsWith("0"))).toEqual([]);
 
   const sellerFilter = page.getByRole("combobox", { name: "Vendedor" });
   await tabTo(page, sellerFilter);

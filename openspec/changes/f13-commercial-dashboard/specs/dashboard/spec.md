@@ -66,7 +66,9 @@ the current week, and to the week of any chosen date up to today. Every number
 of the revenue (total, comparison, sellers, states) SHALL then be that week's,
 and the chosen week SHALL be kept in the page address, so a reload or an error
 keeps it. A week after the current one given in the address SHALL be ignored
-and the current week shown.
+and the current week shown. While a week loads or fails, the week controls
+SHALL stay on the page with the focus where it was, and a typed date SHALL be
+taken only once its year has four digits, so a date can be typed by keyboard.
 
 #### Scenario: Previous week
 
@@ -92,6 +94,16 @@ and the current week shown.
 
 - **WHEN** the address asks for a week after the current one
 - **THEN** the dashboard shows the current week
+
+#### Scenario: Focus stays on the week control
+
+- **WHEN** the manager goes to the previous week by keyboard
+- **THEN** the focus stays on "Semana anterior" while and after that week loads
+
+#### Scenario: Typing a date
+
+- **WHEN** the manager types a date in "Escolher semana" and the field reports a year with fewer than four digits on the way
+- **THEN** no week is asked for that partial year, and the field keeps the focus until the date is complete
 
 ### Requirement: Revenue by seller and by state
 

@@ -102,7 +102,7 @@ assembling anything by hand.
 
 - PRD: US-013, US-014, RN-13, RN-17; section 10.1 (Painel do comercial: manager
   and finance).
-- Backend task #22, change `f13-f14-dashboard` (merged): the two routes and their
+- Backend task #22, change `f13-dashboard-indicators` (merged): the two routes and their
   OpenAPI contract.
 - Existing pieces: the `dashboard` protected page and `/painel` home of the
   manager and finance (`role-access.ts`), the menu item "Painel", the customer

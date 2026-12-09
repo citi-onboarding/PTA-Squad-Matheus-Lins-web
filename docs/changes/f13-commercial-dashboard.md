@@ -48,7 +48,8 @@ backend task #22.
   without any synchronization, "ERP ainda não sincronizado".
 - "Semana anterior", "Próxima semana" (disabled on the current week), and
   "Escolher semana" (up to today) change every number; the week stays in the
-  address after a reload or an error.
+  address after a reload or an error. These controls stay, with the focus,
+  while a week loads or fails, and a date can be typed by keyboard.
 - Revenue by seller and by state, largest first; a week without revenue says
   "Nenhum faturamento nesta semana."
 - "Clientes em atraso": name (a link to the customer record), code, seller,
@@ -116,6 +117,32 @@ The spec and the design were updated first.
 The unit tests run with `--maxWorkers=2`: on this Windows machine the default
 workers made unrelated tests hit their 5 s timeout on other branches.
 
+### PM review fixes (2026-12-08)
+
+The PM review merged `origin/main` (only conflict: the index in
+`docs/changes/README.md`) and found, in Chromium, two keyboard defects the
+tests missed: after "Semana anterior" the focus fell to the page, because the
+week controls were inside the block replaced by the loading indicator; and a
+date could not be typed, because the native field reports each keystroke of
+the year (0001, 0020…) and the first one already asked for that week and
+removed the field. The week controls now stay outside the loading and error
+states, the field's draft follows the chosen week without remounting, and a
+date is taken only with a four-digit year. Spec and design D2 updated first.
+
+| Phase | Command                                                                                      | Result                                                                                                     |
+| ----- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Spec  | `pnpm exec openspec validate f13-commercial-dashboard --strict`                              | `Change 'f13-commercial-dashboard' is valid`                                                               |
+| Red   | `pnpm exec vitest run src/app/commercial-dashboard.test.tsx`                                 | `Tests 2 failed \| 23 passed (25)`: "Semana anterior" not found while loading; the complete date not shown |
+| Red   | `pnpm exec playwright test e2e/commercial-dashboard.spec.ts -g keyboard`                     | `1 failed`: "Semana anterior" `Expected: focused` `Received: inactive`                                     |
+| Green | `pnpm exec vitest run src/app/commercial-dashboard.test.tsx`                                 | `Tests 25 passed (25)`                                                                                     |
+| Green | `pnpm exec playwright test e2e/commercial-dashboard.spec.ts e2e/existing-screens-v2.spec.ts` | `32 passed`                                                                                                |
+| Gates | `pnpm format:check`; `pnpm typecheck`; `pnpm lint`; `spec:validate`; `skills:check`          | all exit 0; `Totals: 15 passed, 0 failed`                                                                  |
+| Gates | `pnpm exec vitest run --coverage --maxWorkers=2`                                             | `Tests 656 passed (656)`; statements 94.39 %, branches 92.39 %, functions 96.74 %, lines 95.39 %           |
+| Gates | `pnpm build`; `pnpm test:e2e`                                                                | exit 0; `105 passed (2.7m)`                                                                                |
+
+A probe at 320, 360, and 390 px with a long customer name, a long seller name,
+and an amount of R$ 123 million found no horizontal page scrolling.
+
 Screenshots of the built portal with a simulated API and fictional data, in
 `docs/changes/assets/f13-commercial-dashboard/`: the dashboard at 390, 768, and
 1280 px, the previous week filtered by a seller, a week without revenue, and a
@@ -132,7 +159,7 @@ seeded database was used), Safari and Firefox, a screen reader.
 - Specification: `openspec/changes/f13-commercial-dashboard/specs/dashboard/spec.md`
 - Design: `openspec/changes/f13-commercial-dashboard/design.md`
 - Tasks: `openspec/changes/f13-commercial-dashboard/tasks.md`
-- Backend: task #22, change `f13-f14-dashboard`
+- Backend: task #22, change `f13-dashboard-indicators`
 - ADR: Not applicable. A read-only page in a new feature with the existing
   components, route guard, and API client; the shared `Input` only gains an
   optional field type. No boundary, data contract, dependency, or security

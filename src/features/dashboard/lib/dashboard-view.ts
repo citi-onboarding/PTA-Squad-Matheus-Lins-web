@@ -21,6 +21,12 @@ export function addDays(day: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** The Monday of a civil date's Monday-to-Sunday week (design D2). */
+export function mondayOf(day: string): string {
+  const weekday = new Date(`${day}T00:00:00.000Z`).getUTCDay();
+  return addDays(day, -((weekday + 6) % 7));
+}
+
 const recifeDay = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Recife",
   year: "numeric",

@@ -36,11 +36,17 @@ and `weekEnd`. A reload, a link, and an error keep the week.
 
 ### D2. Week navigation: previous, next, and a date field
 
-"Semana anterior" and "Próxima semana" move by seven days from the shown
-`weekStart` (civil-date arithmetic, no time zone). A native date field
-(`<input type="date">`, labelled "Escolher semana", `max` = today in Recife)
-picks the week of any day. "Próxima semana" is disabled when the shown week
-contains today in Recife.
+"Semana anterior" and "Próxima semana" move by seven days from the Monday of
+the chosen day (civil-date arithmetic, no time zone; the same Monday the API
+returns as `weekStart`). A native date field (`<input type="date">`, labelled
+"Escolher semana", `max` = today in Recife) picks the week of any day.
+"Próxima semana" is disabled when the chosen week contains today in Recife.
+
+The controls depend only on the chosen day, not on the week's answer, so they
+stay mounted, with the focus, while a week loads or fails; the field's draft
+follows the chosen day without remounting. The native field reports each
+keystroke of the year (0002, 0020, 0202), so a date is taken only once its year
+has four digits.
 
 - Alternative: a week picker component. Rejected: a new dependency or a custom
   widget with its own accessibility work, for a choice the date field and two

@@ -16,7 +16,8 @@ import {
 import type { DashboardFilters } from "../types/dashboard";
 import { OverdueCustomers } from "./overdue-customers";
 import { RetryAlert } from "./retry-alert";
-import { WeekRevenue } from "./week-revenue";
+import { WeekNavigation } from "./week-navigation";
+import { WeekHeading, WeekRevenue } from "./week-revenue";
 
 type DashboardPageProps = {
   /** The current session; the numbers are cached per session. */
@@ -52,21 +53,28 @@ export function DashboardPage({
 
   return (
     <PageFrame>
-      {revenue.isPending ? (
-        <LoadingIndicator label="Carregando o faturamento…" />
-      ) : revenue.isError ? (
-        <RetryAlert
-          message="Não foi possível carregar o faturamento."
-          onRetry={() => void revenue.refetch()}
-        />
-      ) : (
-        <WeekRevenue
-          revenue={revenue.data}
+      <section
+        aria-labelledby={revenue.isSuccess ? "dashboard-week" : undefined}
+        className="grid min-w-0 gap-4"
+      >
+        {revenue.isSuccess && <WeekHeading revenue={revenue.data} />}
+        {/* Outside the states below, so it keeps the focus while a week loads. */}
+        <WeekNavigation
           chosenDay={filters.week ?? today}
           today={today}
           onWeek={(week) => onFiltersChange({ ...filters, week })}
         />
-      )}
+        {revenue.isPending ? (
+          <LoadingIndicator label="Carregando o faturamento…" />
+        ) : revenue.isError ? (
+          <RetryAlert
+            message="Não foi possível carregar o faturamento."
+            onRetry={() => void revenue.refetch()}
+          />
+        ) : (
+          <WeekRevenue revenue={revenue.data} />
+        )}
+      </section>
       <OverdueCustomers
         sessionKey={sessionKey}
         sellerCode={filters.sellerCode}

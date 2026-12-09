@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   configure,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -32,7 +33,7 @@ import { server } from "@/shared/testing/msw/server";
 import { routes } from "./router";
 
 // F13 / F14 (US-013, US-014, task #23): the commercial dashboard. MSW answers
-// the backend contract of task #22 (`f13-f14-dashboard`); fictional data.
+// the backend contract of task #22 (`f13-dashboard-indicators`); fictional data.
 // "Today" is Monday 2026-12-07, 12:00 in Recife: the current week is
 // 2026-12-07 to 2026-12-13.
 
@@ -490,6 +491,45 @@ describe("F13 / US-013 choosing another week", { timeout: 15_000 }, () => {
       await screen.findByText("Semana de 30/11/2026 a 06/12/2026"),
     ).toBeInTheDocument();
     expect(revenueCalls.at(-1)?.get("week")).toBe("2026-12-02");
+  });
+
+  it("keeps the focus on the week control while the week changes", async () => {
+    slowAnswers = true;
+    const { user } = renderPortal();
+    await screen.findByText("Semana de 07/12/2026 a 13/12/2026");
+
+    screen.getByRole("button", { name: "Semana anterior" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(
+      await screen.findByText("Carregando o faturamento…"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Semana anterior" }),
+    ).toHaveFocus();
+    expect(
+      await screen.findByText("Semana de 30/11/2026 a 06/12/2026"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Semana anterior" }),
+    ).toHaveFocus();
+  });
+
+  it("asks no week for a year still being typed", async () => {
+    renderPortal();
+    const field = await screen.findByLabelText("Escolher semana");
+
+    // A native date field reports each keystroke of the year: 0002, 0020…
+    fireEvent.change(field, { target: { value: "0202-12-02" } });
+    fireEvent.change(field, { target: { value: "2026-12-02" } });
+
+    expect(
+      await screen.findByText("Semana de 30/11/2026 a 06/12/2026"),
+    ).toBeInTheDocument();
+    expect(revenueCalls.map((call) => call.get("week"))).not.toContain(
+      "0202-12-02",
+    );
+    expect(field).toBeInTheDocument();
   });
 
   it("offers no week after the current one", async () => {
