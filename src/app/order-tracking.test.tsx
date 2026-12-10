@@ -985,8 +985,24 @@ describe("Task #38 cancelling an order from the detail", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("offers no cancellation for an order sent to the ERP or being sent", async () => {
+  it("offers no cancellation for an order sent to the ERP", async () => {
     renderPortal("/pedidos/7/detalhes");
+    await screen.findByRole("region", { name: "Resumo do pedido" });
+    expect(
+      screen.queryByRole("button", { name: "Cancelar pedido" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no cancellation for an order awaiting finance", async () => {
+    // Order 5 as if forwarded to finance (task #34), still editable by its seller.
+    const awaiting = { ...allOrders[4], status: "AWAITING_FINANCE" };
+    server.use(
+      http.get(`${API}/orders/5`, () =>
+        HttpResponse.json({ ...detailOf(awaiting), canEdit: true }),
+      ),
+    );
+    renderPortal("/pedidos/5/detalhes");
+
     await screen.findByRole("region", { name: "Resumo do pedido" });
     expect(
       screen.queryByRole("button", { name: "Cancelar pedido" }),

@@ -56,7 +56,8 @@ left yet and shows it as "Cancelado".
   "Cancelado" option; `npx playwright test e2e/order-tracking.spec.ts -g "Task #38"`
   failed on the missing button; typecheck and lint clean. The "no button for an
   order sent to the ERP" test already passed (it guards the rule).
-- Green and Refactor: `src/app/order-tracking.test.tsx` `Tests 45 passed (45)`;
+- Green and Refactor: `src/app/order-tracking.test.tsx` `Tests 46 passed (46)` (with the
+  "no button for an order awaiting finance" test added after review);
   `src/app/order-builder.test.tsx` and the order features `Tests 123 passed
 (123)`; cancellation tests rerun after the refactor `7 passed`.
 - `pnpm format:check`: "All matched files use Prettier code style!".
