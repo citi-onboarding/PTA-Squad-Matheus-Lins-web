@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/features/auth/hooks/use-session";
+import { ContractNoticesPage } from "@/features/contracts/components/contract-notices-page";
 import { ContractsPage } from "@/features/contracts/components/contracts-page";
 import { isContractStatus } from "@/features/contracts/types/contract";
 import type { ContractFilter } from "@/features/contracts/types/contract";
@@ -33,4 +34,14 @@ export function ContractsRoute() {
       }}
     />
   );
+}
+
+/**
+ * `/contratos/avisos`: the notice queue and its handling (F22, US-022).
+ * Renders inside RequireRole, so the user is the manager.
+ */
+export function ContractNoticesRoute() {
+  const { data: user, token } = useSession();
+  if (!user || !token) return null;
+  return <ContractNoticesPage sessionKey={token} />;
 }
