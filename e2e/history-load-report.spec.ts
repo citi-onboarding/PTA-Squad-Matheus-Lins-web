@@ -231,6 +231,39 @@ test("F12 labels the issue cards and keeps every control at 44 px at 390 px", as
     expect(box).toBeGreaterThanOrEqual(44);
 });
 
+test("F12 keeps the same spacing in every file card at 1280 px", async ({
+  page,
+}) => {
+  await simulateApi(page, "admin");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/admin/carga");
+
+  // Cards of different heights share a row; the shorter ones must not spread
+  // their content to fill it.
+  const gaps: number[] = [];
+  for (const name of [
+    "Clientes - Comercial.xlsx",
+    "Pedidos 2025-2026 - Comercial.xlsx",
+    "titulos.csv",
+  ]) {
+    const card = page.getByRole("region", { name });
+    const run = await card.getByText(/^Última carga em/).boundingBox();
+    const read = await card.getByText("Lidas", { exact: true }).boundingBox();
+    const discarded = await card
+      .getByText("Descartadas", { exact: true })
+      .boundingBox();
+    gaps.push(
+      Math.round((read?.y ?? 0) - (run?.y ?? 0) - (run?.height ?? 0)),
+      Math.round((discarded?.y ?? 0) - (read?.y ?? 0)),
+    );
+  }
+  // [header gap, row pitch] per card: every card has the same pair.
+  expect(gaps.slice(2), `gaps ${gaps.join(", ")}`).toEqual([
+    ...gaps.slice(0, 2),
+    ...gaps.slice(0, 2),
+  ]);
+});
+
 test("F12 opens an issue with the keyboard and shows its original line at 390 px", async ({
   page,
 }) => {

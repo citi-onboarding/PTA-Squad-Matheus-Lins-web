@@ -94,3 +94,14 @@ The PM's local check showed the row wrapping inside a date (`31/08` /
 - Green: the "Linha original" field adds `<wbr>` after each `;`; the copied
   text is unchanged, and `wrap-anywhere` still breaks a field longer than the
   dialog: `18 passed`.
+
+## Review fix: same spacing in every file card (2026-12-10)
+
+Found in the PM's local check; it came from #32 and the PM asked to fix it in
+this change. At 1280 px the three cards share a row and stretch to the tallest
+one, and each card spread the extra height between its rows.
+
+- Red: `e2e/history-load-report.spec.ts` "F12 keeps the same spacing in every
+  file card at 1280 px": row pitch from "Lidas" to "Descartadas" was
+  `58, 68, 71` px, `1 failed`.
+- Green: `content-start` on the file card (`file-block.tsx`): `7 passed`.
