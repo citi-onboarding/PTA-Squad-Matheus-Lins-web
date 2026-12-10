@@ -62,4 +62,4 @@
 - [x] 9.3 Red: view tests for every step title and detail line (READ, the four lookups with found and nothing found, each agent tool, unknown tool, TOOL_REFUSED, NOTE, CONCLUSION, malformed lookup); route tests for the steps in the result and for "Carteira de outro vendedor" without the owner's name or code; fixtures and the e2e mock in the backend's real step format; drop `toBeInstanceOf(Blob)` from the transport test (fails on Node 22 in CI); confirm the new tests fail on assertions
 - [x] 9.4 Green: implement the minimum to pass and run `pnpm test`
 - [x] 9.5 Refactor and rerun `pnpm typecheck`, `pnpm lint`, and `pnpm test`
-- [ ] 9.6 Rerun the section 5 gates and update `docs/changes/f18-document-triage.md`
+- [x] 9.6 Rerun the section 5 gates and update `docs/changes/f18-document-triage.md`

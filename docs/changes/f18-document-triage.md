@@ -1,6 +1,6 @@
 ---
 change_id: f18-document-triage
-date: 2026-12-09
+date: 2026-12-10
 status: in-progress
 owners: [FlavioNorberto]
 tags:
@@ -80,6 +80,13 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
   confirming, so going back offered the confirmation again; a third cycle
   (tasks section 8) reads the detail again after confirming and drops the
   unused `"date"` type the first cycle had added to `Input`.
+- The PM review of 2026-12-09 (tasks section 9) moved the pull request base to
+  `develop` and merged it into this branch (merge commit `648d807`), and a
+  fourth cycle added `lib/agent-steps.ts`: `stepView` turns each recorded step
+  into a Portuguese title and detail lines by its kind and tool (design D11),
+  and the result no longer names the seller who owns another portfolio. The
+  transport test no longer checks `toBeInstanceOf(Blob)`, which fails on
+  Node 22 in CI because the Node `Response` returns Node's own `Blob`.
 
 ## Resulting behavior
 
@@ -102,8 +109,19 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
 - A finished document shows the type and reason, the customer (legal name, CNPJ,
   code), the notes found in the document as text that was not followed (RN-19),
   and the agent steps. A customer outside the reader's portfolio is marked
-  "Fora da sua carteira" with "Carteira de <owner seller>". An "Outro" document
-  shows only type, reason, and steps.
+  "Fora da sua carteira" with "Carteira de outro vendedor", never the owner
+  seller's name or code. An "Outro" document shows only type, reason, and
+  steps.
+- Each step reads a Portuguese title: "Leitura do documento" with the file name
+  only; "Busca do cliente pelo CNPJ" or "pelo nome" and "Busca do produto pelo
+  código" or "pela descrição" with "Buscado: …" (CNPJ formatted) and
+  "Encontrado: …" or "Nada encontrado"; the agent tools by title only
+  ("Consulta de clientes", "Consulta de produtos", "Consulta de títulos",
+  "Consulta de contratos", "Proposta de pedido", "Proposta de contrato",
+  "Sugestão de encaminhamento", or "Consulta do agente" for any other);
+  "Consulta recusada"; "Texto encontrado no documento" with the note; and
+  "Conclusão" with the summary. No step shows JSON, a byte count, or a tool
+  name.
 - Customer options can be chosen; a 409 reads "O cliente deste documento já foi
   escolhido." and a 422 "Este cliente não está entre as opções.".
 - Failure states offer no confirmation: "Não foi possível ler este arquivo";
@@ -121,8 +139,8 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
   422, and 404 read their Portuguese messages. Going back to the document right
   after confirming shows it as confirmed, and a 409 shows who confirmed it
   first instead of the confirm button.
-- A seller's order for a customer of another portfolio shows the owner seller,
-  "Cliente de outra carteira: você não pode montar este pedido", read-only
+- A seller's order for a customer of another portfolio shows "Carteira de
+  outro vendedor", "Cliente de outra carteira: você não pode montar este pedido", read-only
   items, and a disabled "Confirmar e abrir o pedido", with no credit data. The
   manager sees the same document editable.
 - A document already confirmed reads "Este documento já foi confirmado." with
@@ -229,6 +247,33 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
     (`admin.spec.ts` alone: `6 passed (42.1s)`); the second reused a stale
     preview server on port 4173 that went down mid-run
     (`ERR_CONNECTION_REFUSED` in 51 tests).
+- Fourth cycle (PM review of 2026-12-09, tasks section 9), on top of the
+  `origin/develop` merge (`648d807`; after the merge `pnpm test`
+  `Test Files 70 passed (70)`, `Tests 962 passed (962)`, typecheck and lint
+  clean):
+  - Red: `pnpm exec vitest run src/shared/lib/api/create-client.test.ts src/features/document-triage src/app/document-triage.test.tsx`:
+    `Test Files 2 failed | 5 passed (7)`, `Tests 27 failed | 229 passed (256)`;
+    22 step tests on the "Not implemented" stub and 5 route tests on missing
+    text ("Leitura do documento", "Carteira de outro vendedor").
+  - Green: same command `Tests 256 passed (256)`; `pnpm test`
+    `Test Files 70 passed (70)`, `Tests 985 passed (985)`.
+  - Refactor: `stepView` moved to `lib/agent-steps.ts`; `pnpm test`
+    `Test Files 71 passed (71)`, `Tests 985 passed (985)` on two runs. Two
+    earlier full runs failed "shows the document as confirmed when going back
+    right after confirming" because the node found was replaced when the
+    detail rendered again; the test now queries inside `waitFor`. The
+    coverage run showed that the "not JSON" case used a valid JSON number; it
+    now uses text, and two tool names inherited from `Object` (`toString`,
+    `constructor`) failed before the tables became `Map`s
+    (`Tests 2 failed | 22 passed (24)`, then all passed).
+  - Gates: `pnpm format:check` clean; `pnpm verify` exit 0
+    (`Tests 987 passed (987)`, `Totals: 20 passed, 0 failed (20 items)`, with
+    the untracked F15 evidence folder moved out of `openspec/changes/`);
+    `pnpm test:coverage` `Tests 987 passed (987)`, all files 95.7 %
+    statements, 92.93 % branches, 97.46 % functions, 96.74 % lines (a first run
+    failed once in the unrelated `commercial-dashboard.test.tsx` retry test
+    under coverage load); `pnpm build` succeeded with the same chunk warning;
+    `pnpm test:e2e` `120 passed (3.2m)`, `2 skipped`.
 - Browser check (task 5.2, 2026-12-08 and 2026-12-09) against the local backend
   on `feat/f18-document-file` (backend `main` plus the file route of PR #30),
   with the ERP offline (last sync 03/12/2026 14:56), four uploads from the
