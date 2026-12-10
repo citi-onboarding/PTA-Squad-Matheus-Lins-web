@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -100,7 +100,7 @@ export function IssueList({ issues, fileNames, onPage }: IssueListProps) {
               <Field label="Valor original" value={open.originalValue} />
             ) : (
               // F12 #33 (US-012): the whole row when the load kept it.
-              <Field label="Linha original" value={open.rawRow} />
+              <Field label="Linha original" value={open.rawRow} breakAtFields />
             )}
             <Field label="Valor corrigido" value={open.correctedValue} />
           </dl>
@@ -125,11 +125,34 @@ function CardField({
   );
 }
 
-function Field({ label, value }: { label: string; value: string | null }) {
+function Field({
+  label,
+  value,
+  breakAtFields = false,
+}: {
+  label: string;
+  value: string | null;
+  /** Prefer wrapping a raw row after each ";", not inside a field. */
+  breakAtFields?: boolean;
+}) {
+  const text = value ?? "Não registrado";
   return (
     <div className="grid gap-0.5">
       <dt className="text-text-secondary font-semibold">{label}</dt>
-      <dd className="wrap-anywhere">{value ?? "Não registrado"}</dd>
+      <dd className="wrap-anywhere">
+        {breakAtFields
+          ? text.split(";").map((part, index) => (
+              <Fragment key={index}>
+                {index > 0 && (
+                  <>
+                    ;<wbr />
+                  </>
+                )}
+                {part}
+              </Fragment>
+            ))
+          : text}
+      </dd>
     </div>
   );
 }

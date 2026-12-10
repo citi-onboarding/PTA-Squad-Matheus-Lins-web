@@ -82,3 +82,15 @@ The review found the dialog title touching the "Motivo" field at every width.
   between the title and "Motivo": `Expected: >= 12, Received: 0`, `1 failed`.
 - Green: `mt-4` on the issue dialog field list (`issue-list.tsx`, local to the
   feature; the shared `Modal` is unchanged): `6 passed`.
+
+## Review fix: wrap the original row between fields (2026-12-10)
+
+The PM's local check showed the row wrapping inside a date (`31/08` /
+`/2025`), because `wrap-anywhere` breaks at any character.
+
+- Red: `src/app/history-load-report.test.tsx` "opens a pending issue with its
+  whole original line" now expects one `<wbr>` after each `;`:
+  `expected to have a length of 8 but got +0`, `1 failed`.
+- Green: the "Linha original" field adds `<wbr>` after each `;`; the copied
+  text is unchanged, and `wrap-anywhere` still breaks a field longer than the
+  dialog: `18 passed`.

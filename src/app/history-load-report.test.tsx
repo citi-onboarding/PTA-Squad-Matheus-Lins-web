@@ -552,7 +552,11 @@ describe("F12 / US-012 the issue list", { timeout: 15_000 }, () => {
       name: "Linha 11 de titulos.csv",
     });
     expect(within(dialog).getByText("Linha original")).toBeInTheDocument();
-    expect(within(dialog).getByText(TASK_LINE)).toBeInTheDocument();
+    const line = within(dialog).getByText(TASK_LINE);
+    // The line wraps between its fields, not inside a date or an amount.
+    expect(line.querySelectorAll("wbr")).toHaveLength(
+      TASK_LINE.split(";").length - 1,
+    );
     expect(dialog).toHaveTextContent("Cliente não está no ERP");
     expect(within(dialog).queryByText("Valor original")).toBeNull();
   });
