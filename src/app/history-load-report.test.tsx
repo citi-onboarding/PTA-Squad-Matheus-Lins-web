@@ -137,8 +137,13 @@ const issue = (id: number, rowNumber: number, overrides = {}) => ({
   reasonLabel: "Cliente não está no ERP",
   originalValue: `C99${String(id).padStart(2, "0")}`,
   correctedValue: null,
+  rawRow: null,
   ...overrides,
 });
+
+/** F12 #33: the whole titulos.csv line of a pending receivable. */
+const TASK_LINE =
+  "894010;C9999;40480;3/3;100,00;02/01/2025;01/04/2025;;Em aberto";
 
 let reportAnswer: "report" | "empty" | "forbidden" | "fail-once" = "report";
 let issueCalls: URLSearchParams[] = [];
@@ -211,6 +216,9 @@ beforeEach(() => {
           issue(first + index + 1, 10 + first + index, {
             ...(first + index === 0
               ? { originalValue: "C9901", correctedValue: null }
+              : {}),
+            ...(first + index === 1
+              ? { originalValue: "C9999", rawRow: TASK_LINE }
               : {}),
           }),
         ),
@@ -527,5 +535,25 @@ describe("F12 / US-012 the issue list", { timeout: 15_000 }, () => {
     expect(within(dialog).getByText("Valor original")).toBeInTheDocument();
     expect(dialog).toHaveTextContent("C9901");
     expect(dialog).toHaveTextContent("Não registrado");
+    // F12 #33: an issue stored without its row keeps the #32 field.
+    expect(within(dialog).queryByText("Linha original")).toBeNull();
+  });
+
+  it("opens a pending issue with its whole original line instead of the field value (F12 #33)", async () => {
+    const { user } = renderPortal();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Abrir linha 11 de titulos.csv",
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Linha 11 de titulos.csv",
+    });
+    expect(within(dialog).getByText("Linha original")).toBeInTheDocument();
+    expect(within(dialog).getByText(TASK_LINE)).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("Cliente não está no ERP");
+    expect(within(dialog).queryByText("Valor original")).toBeNull();
   });
 });

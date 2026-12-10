@@ -108,6 +108,7 @@ const issues = {
       reasonLabel: "Cliente não está no ERP",
       originalValue: "C9901",
       correctedValue: null,
+      rawRow: "894014;C9901;40480;3/3;100,00;02/01/2025;01/04/2025;;Em aberto",
     },
     {
       id: 2,
@@ -118,6 +119,7 @@ const issues = {
       reasonLabel: "Cliente identificado pelo nome",
       originalValue: "Empresa Fictícia Alfa",
       correctedValue: "C0021",
+      rawRow: null,
     },
   ],
   page: 1,
@@ -229,11 +231,11 @@ test("F12 labels the issue cards and keeps every control at 44 px at 390 px", as
     expect(box).toBeGreaterThanOrEqual(44);
 });
 
-test("F12 opens an issue with the keyboard and shows its original value", async ({
+test("F12 opens an issue with the keyboard and shows its original line at 390 px", async ({
   page,
 }) => {
   await simulateApi(page, "admin");
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/admin/carga");
 
   const open = page.getByRole("button", {
@@ -243,8 +245,19 @@ test("F12 opens an issue with the keyboard and shows its original value", async 
   await page.keyboard.press("Enter");
 
   const dialog = page.getByRole("dialog", { name: "Linha 14 de titulos.csv" });
-  await expect(dialog).toContainText("Valor original");
-  await expect(dialog).toContainText("C9901");
+  await expect(dialog).toContainText("Linha original");
+  await expect(dialog).toContainText("894014;C9901;40480;3/3;100,00");
+  // The whole line wraps inside the dialog instead of being cut (F12 #33).
+  const line = await dialog.getByText(/^894014;C9901;/).boundingBox();
+  const box = await dialog.boundingBox();
+  expect(line && box && line.x + line.width).toBeLessThanOrEqual(
+    (box?.x ?? 0) + (box?.width ?? 0),
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
   expect((await axe(page)).violations).toEqual([]);
 
   await page.keyboard.press("Escape");

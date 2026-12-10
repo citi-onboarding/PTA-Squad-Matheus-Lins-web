@@ -96,7 +96,12 @@ export function IssueList({ issues, fileNames, onPage }: IssueListProps) {
               label="Tratamento"
               value={TREATMENT_LABELS[open.treatment]}
             />
-            <Field label="Valor original" value={open.originalValue} />
+            {open.rawRow === null ? (
+              <Field label="Valor original" value={open.originalValue} />
+            ) : (
+              // F12 #33 (US-012): the whole row when the load kept it.
+              <Field label="Linha original" value={open.rawRow} />
+            )}
             <Field label="Valor corrigido" value={open.correctedValue} />
           </dl>
         </Modal>
@@ -124,7 +129,7 @@ function Field({ label, value }: { label: string; value: string | null }) {
   return (
     <div className="grid gap-0.5">
       <dt className="text-text-secondary font-semibold">{label}</dt>
-      <dd className="break-words">{value ?? "Não registrado"}</dd>
+      <dd className="wrap-anywhere">{value ?? "Não registrado"}</dd>
     </div>
   );
 }

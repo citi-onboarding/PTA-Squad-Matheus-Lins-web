@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                 |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
+| [f12-history-load-raw-row](f12-history-load-raw-row.md)         | Carga do histórico shows the original row of each issue            | in-progress | —                                                            |
 | [dashboard-brazilian-date](dashboard-brazilian-date.md)         | Brazilian date entry on the commercial dashboard                   | in-progress | —                                                            |
 | [f22-contract-notices](f22-contract-notices.md)                 | Contract notices banner and page                                   | in-progress | —                                                            |
 | [admin-users-and-sync-history](admin-users-and-sync-history.md) | User administration and ERP sync history                           | in-progress | —                                                            |
