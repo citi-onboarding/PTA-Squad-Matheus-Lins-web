@@ -42,4 +42,8 @@ export const handlers: HttpHandler[] = [
     }),
   ),
   http.get(`${API}/dashboard/overdue-customers`, () => HttpResponse.json([])),
+  // The revenue evolution (F15): no month listed, so none is chosen.
+  http.get(`${API}/dashboard/monthly-revenue`, () =>
+    HttpResponse.json({ months: [], lastSyncAt: synced.lastSuccessAt }),
+  ),
 ];

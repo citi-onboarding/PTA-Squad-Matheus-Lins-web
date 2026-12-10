@@ -97,6 +97,31 @@ const customerRecord = {
   ],
   churnRisk: null,
 };
+// F15 (US-015): the contract of backend PR #36. 2025-01 to 2026-12 by default;
+// December 2026 has no revenue, so November 2026 is chosen. A 25th month
+// (2027-01) stands for the history of January 2027.
+const MONTHS = Array.from({ length: 25 }, (_, index) => {
+  const year = 2025 + Math.floor(index / 12);
+  return `${year}-${String((index % 12) + 1).padStart(2, "0")}`;
+});
+const monthTotal = (month: string) =>
+  month === "2026-12" ? 0 : (MONTHS.indexOf(month) + 1) * 1_000_000;
+const monthDetail = (month: string) => {
+  const totalCents = monthTotal(month);
+  return totalCents === 0
+    ? { month, totalCents, bySeller: [], byCategory: [] }
+    : {
+        month,
+        totalCents,
+        bySeller: [
+          seller("Carla Fictícia", totalCents - 100_000),
+          seller("Paty", 100_000),
+        ],
+        byCategory: [
+          { category: "Sem categoria identificada", totalCents: totalCents },
+        ],
+      };
+};
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, content-type, accept",
@@ -117,7 +142,7 @@ function mondayOf(day: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-async function simulateApi(page: Page) {
+async function simulateApi(page: Page, monthCount = 24) {
   await page.clock.setFixedTime(NOW);
   await page.addInitScript((token) => {
     sessionStorage.setItem("distrilux.session-token", token);
@@ -147,6 +172,17 @@ async function simulateApi(page: Page) {
         overdue.filter((item) => !sellerCode || item.sellerCode === sellerCode),
       );
     }
+    if (url.pathname === "/dashboard/monthly-revenue")
+      return answer(route, 200, {
+        months: MONTHS.slice(0, monthCount).map((month) => ({
+          month,
+          totalCents: monthTotal(month),
+          source: month >= "2026-10" ? "ERP" : "SPREADSHEET",
+        })),
+        lastSyncAt: "2026-12-07T14:30:00.000Z",
+      });
+    if (url.pathname.startsWith("/dashboard/monthly-revenue/"))
+      return answer(route, 200, monthDetail(url.pathname.split("/").pop()!));
     if (url.pathname === "/customers/C0021")
       return answer(route, 200, customerRecord);
     return answer(route, 404, { status: 404 });
@@ -261,4 +297,107 @@ test("F13 changes the week, filters by seller, and opens a customer by keyboard"
   await expect(
     page.getByRole("heading", { name: "Títulos vencidos" }),
   ).toBeVisible();
+});
+
+/** The bars of "Evolução": each announces its month and amount. */
+const monthBars = (page: Page) =>
+  page
+    .getByRole("region", { name: "Evolução" })
+    .getByRole("button", { name: /^\S+ de \d{4}, R\$/ });
+
+for (const width of [390, 768, 1024, 1280]) {
+  test(`F15 shows the evolution, its table, and a month at ${width} px without horizontal scrolling or axe violations`, async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/painel");
+
+    const bars = monthBars(page);
+    await expect(bars).toHaveCount(24);
+    // Every bar is a 24 × 24 px target inside the page width (WCAG 2.2 AA);
+    // below 1024 px each month is a horizontal bar in its own row (design D3).
+    for (const bar of await bars.all()) {
+      const box = await bar.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(24);
+      expect(box?.height).toBeGreaterThanOrEqual(24);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+      // Standing at 1280 px, where 24 bars of 28 px fit; lying below.
+      if (width < 1280)
+        expect(box?.width ?? 0).toBeGreaterThan(box?.height ?? 0);
+      else expect(box?.height ?? 0).toBeGreaterThan(box?.width ?? 0);
+    }
+    const evolution = page.getByRole("region", { name: "Evolução" });
+    if (width < 1280) {
+      await expect(evolution.getByText("jan/2025")).toBeVisible();
+      await expect(evolution.getByText("dez/2026")).toBeVisible();
+    }
+    // Reference lines (design D9): the largest month is R$ 230 mil, so three
+    // lines up to R$ 300 mil on lying bars, five up to R$ 250 mil standing.
+    for (const amount of width < 1280
+      ? ["R$ 100 mil", "R$ 200 mil", "R$ 300 mil"]
+      : ["R$ 50 mil", "R$ 150 mil", "R$ 250 mil"])
+      await expect(evolution.getByText(amount, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Novembro de 2026" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Ver como tabela" }).click();
+    await expect(page.getByText("2º semestre de 2026")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Semestre anterior" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "ago/2026" }).filter({ visible: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "jun/2026" }).filter({ visible: true }),
+    ).toHaveCount(0);
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    expect((await axe(page)).violations).toEqual([]);
+  });
+}
+
+test("F15 focuses a month's bar and chooses it by keyboard", async ({
+  page,
+}) => {
+  await simulateApi(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/painel");
+  await expect(monthBars(page)).toHaveCount(24);
+
+  const august = page.getByRole("button", {
+    name: "agosto de 2026, R$ 200.000,00",
+  });
+  await tabTo(page, august);
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByRole("region", { name: "Agosto de 2026" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/[?&]mes=2026-08(&|$)/);
+  await expect(august).toBeFocused();
+});
+
+test("F15 lays 25 months down at 1024 px, each bar a 24 × 24 px target", async ({
+  page,
+}) => {
+  await simulateApi(page, 25);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/painel");
+
+  const bars = monthBars(page);
+  await expect(bars).toHaveCount(25);
+  for (const bar of await bars.all()) {
+    const box = await bar.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(24);
+    expect(box?.height).toBeGreaterThanOrEqual(24);
+    expect(box?.width ?? 0).toBeGreaterThan(box?.height ?? 0);
+  }
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(1024);
+  expect((await axe(page)).violations).toEqual([]);
 });
