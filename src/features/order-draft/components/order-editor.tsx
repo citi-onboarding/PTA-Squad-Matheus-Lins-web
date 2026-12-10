@@ -19,6 +19,7 @@ import { OrderItemLine } from "./order-item-line";
 import { OrderLimitBlock } from "./order-limit-block";
 import { OrderLimitBox } from "./order-limit-box";
 import { OrderSubmissionFeedback } from "./order-submission-feedback";
+import { CancelOrderButton } from "./cancel-order-button";
 import { OrderSubmitButton } from "./order-submit-button";
 import { OrderSummaryBar } from "./order-summary-bar";
 import { ProductSearch } from "./product-search";
@@ -90,6 +91,7 @@ export function OrderEditor({
           >
             Salvar rascunho e sair
           </Button>
+          <CancelOrderButton sessionKey={sessionKey} orderId={order.id} />
           <OrderSubmitButton
             submission={submission}
             waiting={changes.sendWaiting}

@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                 |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------ |
+| [order-cancellation](order-cancellation.md)                     | Seller cancels a draft or credit-blocked order - portal screens    | in-progress | —                                                            |
 | [dashboard-brazilian-date](dashboard-brazilian-date.md)         | Brazilian date entry on the commercial dashboard                   | in-progress | —                                                            |
 | [f22-contract-notices](f22-contract-notices.md)                 | Contract notices banner and page                                   | in-progress | —                                                            |
 | [f24-document-forward](f24-document-forward.md)                 | Out-of-standard documents: forward block and Documentos recebidos  | in-progress | —                                                            |

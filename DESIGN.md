@@ -868,6 +868,7 @@ Where a visual contract below changes the look given above (for example pill but
 | Order      | Erro de envio          | error            |
 | Order      | Bloqueado por crédito  | warning          |
 | Order      | Aguardando financeiro  | warning          |
+| Order      | Cancelado              | neutral          |
 | Receivable | Pago                   | success          |
 | Receivable | Em aberto              | neutral          |
 | Receivable | Vencido                | warning          |

@@ -1250,3 +1250,67 @@ describe("F05 / US-005 leaving the draft", { timeout: 15_000 }, () => {
     expect(router.state.location.pathname).toBe("/pedidos/42");
   });
 });
+
+// Task #38 (F08, RN-12): cancelling the draft from the order builder.
+describe(
+  "Task #38 cancelling the draft from the builder",
+  { timeout: 15_000 },
+  () => {
+    it("cancels without a reason and opens the order detail as Cancelado", async () => {
+      const cancelBodies: unknown[] = [];
+      server.use(
+        http.post(`${API}/orders/:id/cancel`, async ({ params, request }) => {
+          cancelBodies.push(await request.json());
+          const order = orders.get(Number(params.id));
+          if (!order)
+            return HttpResponse.json({ status: 404 }, { status: 404 });
+          order.status = "CANCELLED";
+          return HttpResponse.json(detail(order));
+        }),
+        // The order detail reads the tracking fields the builder does not need.
+        http.get(`${API}/orders/:id`, ({ params }) => {
+          const order = orders.get(Number(params.id));
+          if (!order)
+            return HttpResponse.json({ status: 404 }, { status: 404 });
+          return HttpResponse.json({
+            ...detail(order),
+            customerName: "Instaladora Garanhuns Ltda",
+            source: "PORTAL",
+            erpOrderNumber: null,
+            createdAt: order.updatedAt,
+            createdBy: { id: 1, name: "Patrícia Lins" },
+          });
+        }),
+        http.get(`${API}/orders/:id/history`, () =>
+          HttpResponse.json({
+            items: [
+              {
+                from: "DRAFT",
+                to: "CANCELLED",
+                at: "2026-12-10T13:00:00.000Z",
+                user: { id: 1, name: "Patrícia Lins" },
+                note: null,
+              },
+            ],
+          }),
+        ),
+      );
+      const { router, user } = await openOrder();
+
+      await user.click(screen.getByRole("button", { name: "Cancelar pedido" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Confirmar cancelamento" }),
+      );
+
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe("/pedidos/42/detalhes");
+      });
+      expect(cancelBodies).toEqual([{}]);
+      const summary = await screen.findByRole("region", {
+        name: "Resumo do pedido",
+      });
+      expect(await within(summary).findByText("Cancelado")).toBeInTheDocument();
+    });
+  },
+);
