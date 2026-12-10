@@ -21,12 +21,13 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 ## Index
 
-| Number                                                | Title                                                                     | Status   | Superseded by |
-| ----------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------------- |
-| [0004](0004-midnight-radiance-2-in-the-portal.md)     | Midnight Radiance 2 in the portal: token naming, display font, and motion | Proposed | —             |
-| [0003](0003-midnight-radiance-2.md)                   | Adopt Midnight Radiance 2 as the visual standard                          | Accepted | —             |
-| [0002](0002-spacing-tokens-outside-tailwind-theme.md) | Project the spacing tokens outside Tailwind's theme                       | Proposed | —             |
-| [0001](0001-midnight-radiance.md)                     | Adopt Midnight Radiance across the portal and manager app                 | Accepted | —             |
+| Number                                                 | Title                                                                     | Status   | Superseded by |
+| ------------------------------------------------------ | ------------------------------------------------------------------------- | -------- | ------------- |
+| [0005](0005-files-through-the-shared-api-transport.md) | Files go through the shared API transport                                 | Proposed | —             |
+| [0004](0004-midnight-radiance-2-in-the-portal.md)      | Midnight Radiance 2 in the portal: token naming, display font, and motion | Proposed | —             |
+| [0003](0003-midnight-radiance-2.md)                    | Adopt Midnight Radiance 2 as the visual standard                          | Accepted | —             |
+| [0002](0002-spacing-tokens-outside-tailwind-theme.md)  | Project the spacing tokens outside Tailwind's theme                       | Proposed | —             |
+| [0001](0001-midnight-radiance.md)                      | Adopt Midnight Radiance across the portal and manager app                 | Accepted | —             |
 
 <!--
 Add one row per ADR, newest first.
