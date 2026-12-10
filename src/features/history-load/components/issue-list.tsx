@@ -90,7 +90,7 @@ export function IssueList({ issues, fileNames, onPage }: IssueListProps) {
           title={`Linha ${String(open.rowNumber)} de ${fileName(open)}`}
           onClose={() => setOpen(null)}
         >
-          <dl className="grid gap-3 text-sm">
+          <dl className="mt-4 grid gap-3 text-sm">
             <Field label="Motivo" value={open.reasonLabel} />
             <Field
               label="Tratamento"

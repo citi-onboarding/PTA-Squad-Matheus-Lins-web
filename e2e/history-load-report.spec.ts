@@ -258,6 +258,12 @@ test("F12 opens an issue with the keyboard and shows its original line at 390 px
       () => document.documentElement.scrollWidth - window.innerWidth,
     ),
   ).toBeLessThanOrEqual(0);
+  // The title keeps a gap from the first field instead of touching it.
+  const title = await dialog.getByRole("heading").boundingBox();
+  const reason = await dialog.getByText("Motivo").boundingBox();
+  expect(
+    (reason?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0)),
+  ).toBeGreaterThanOrEqual(12);
   expect((await axe(page)).violations).toEqual([]);
 
   await page.keyboard.press("Escape");

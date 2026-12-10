@@ -72,3 +72,13 @@ The browser check was rerun: the whole line wraps inside the dialog; overflow
 
 - B5 (the web schema requires `rawRow`, so the backend ships first) is stated
   in the change summary and the pull request.
+
+## Review fix: dialog title spacing (2026-12-10)
+
+The review found the dialog title touching the "Motivo" field at every width.
+
+- Red: `e2e/history-load-report.spec.ts` "F12 opens an issue with the keyboard
+  and shows its original line at 390 px" gained a 12 px minimum gap check
+  between the title and "Motivo": `Expected: >= 12, Received: 0`, `1 failed`.
+- Green: `mt-4` on the issue dialog field list (`issue-list.tsx`, local to the
+  feature; the shared `Modal` is unchanged): `6 passed`.
