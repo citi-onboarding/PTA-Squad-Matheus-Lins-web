@@ -3,6 +3,7 @@ import { useId } from "react";
 import { StatusBadge } from "@/shared/components/workspace-controls";
 import { formatCnpj } from "@/shared/lib/cnpj";
 
+import { stepView } from "../lib/agent-steps";
 import type {
   AgentStep,
   DocumentCustomer,
@@ -63,9 +64,7 @@ export function CustomerBlock({
           {customer.outsidePortfolio && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <StatusBadge label="Fora da sua carteira" tone="warning" />
-              <span className="text-sm">
-                Carteira de {customer.seller.name ?? customer.seller.code}
-              </span>
+              <span className="text-sm">Carteira de outro vendedor</span>
             </div>
           )}
         </div>
@@ -118,13 +117,25 @@ export function AgentSteps({ steps }: { steps: AgentStep[] }) {
             aria-label={`Passo ${step.position}`}
             className="border-hairline grid gap-1 border-s-2 ps-3 text-sm"
           >
-            <span className="wrap-anywhere">{step.inputSummary}</span>
-            <span className="text-text-secondary wrap-anywhere">
-              {step.outputSummary}
-            </span>
+            <StepLines step={step} />
           </li>
         ))}
       </ol>
     </section>
+  );
+}
+
+/** A step's Portuguese title and details (design D11). */
+function StepLines({ step }: { step: AgentStep }) {
+  const { title, details } = stepView(step);
+  return (
+    <>
+      <span className="font-semibold wrap-anywhere">{title}</span>
+      {details.map((detail, index) => (
+        <span key={index} className="text-text-secondary wrap-anywhere">
+          {detail}
+        </span>
+      ))}
+    </>
   );
 }
