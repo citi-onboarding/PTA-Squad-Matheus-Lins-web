@@ -50,6 +50,8 @@ export const historyLoadIssuesSchema = z.object({
       reasonLabel: z.string(),
       originalValue: z.string().nullable(),
       correctedValue: z.string().nullable(),
+      /** F12 #33: the whole spreadsheet row of a pending or discarded issue. */
+      rawRow: z.string().nullable(),
     }),
   ),
   page: z.number().int(),
