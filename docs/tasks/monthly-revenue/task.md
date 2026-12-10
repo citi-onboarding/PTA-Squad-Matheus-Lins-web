@@ -27,7 +27,15 @@ chosen month, its revenue by seller and by category.
 
 - A section "Evolução" on `/painel`, for the manager and finance, with one bar
   per month from 01/2025 to the current month, drawn in the project's own SVG.
-- An equivalent table with the same months and amounts, opened by a button.
+- Bars that stand side by side only when the measured chart width gives each
+  at least 28 px; otherwise one full-width row per month with a horizontal bar
+  (revised 2026-12-10, change design D3).
+- Round value reference lines behind the bars, with their compact amounts
+  (`R$ 50 mil`): at most 5 beside standing bars, 3 above lying ones (added
+  2026-12-10, design D9).
+- An equivalent table with the same months and amounts, opened by a button,
+  one semester per page with "Semestre anterior" and "Próximo semestre"
+  (revised 2026-12-10, design D5).
 - Choosing a month, from a bar or from the table, by pointer or keyboard, shows
   two tables for that month: revenue by seller and revenue by category,
   largest first, each adding up to the month total.
@@ -54,14 +62,14 @@ chosen month, its revenue by seller and by category.
 
 ## Rules and contract
 
-| Item       | Definition                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fields     | `GET /dashboard/monthly-revenue` (no query = `2025-01` to the current Recife month) → `{ months: [{ month: "YYYY-MM", totalCents: int, source: "SPREADSHEET" \| "ERP" }], lastSyncAt: ISO instant \| null }`. `GET /dashboard/monthly-revenue/:month` → `{ month, totalCents, bySeller: [{ sellerCode, sellerName, totalCents }], byCategory: [{ category, totalCents }] }`. Amounts are integer cents shown as `R$ 1.234,56` (RN-13). `source` is validated but not shown. |
-| Uniqueness | Not applicable.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Listing    | Months ascending, including months with 0. Sellers and categories in API order (largest first); zero entries are omitted by the API.                                                                                                                                                                                                                                                                                                                                        |
-| Update     | Not applicable (read only).                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Deletion   | Not applicable.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Errors     | 403 → "Você não tem acesso a esta página", as the rest of the dashboard (RN-08). Other failures → error message with "Tentar de novo" in the affected block only.                                                                                                                                                                                                                                                                                                           |
+| Item       | Definition                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fields     | `GET /dashboard/monthly-revenue` (no query = `2025-01` to the current Recife month) → `{ months: [{ month: "YYYY-MM", totalCents: int, source: "SPREADSHEET" \| "ERP" }], lastSyncAt: ISO instant \| null }`. `GET /dashboard/monthly-revenue/:month` → `{ month, totalCents, bySeller: [{ sellerCode, sellerName, totalCents }], byCategory: [{ category, totalCents }] }`. Amounts are integer cents shown as `R$ 1.234,56` (RN-13). `source` is validated but not shown; a `month` that is not `YYYY-MM` breaks the contract. |
+| Uniqueness | Not applicable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Listing    | Months ascending, including months with 0. Sellers and categories in API order (largest first); zero entries are omitted by the API.                                                                                                                                                                                                                                                                                                                                                                                             |
+| Update     | Not applicable (read only).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Deletion   | Not applicable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Errors     | 403 → "Você não tem acesso a esta página", as the rest of the dashboard (RN-08). Other failures → error message with "Tentar de novo" in the affected block only.                                                                                                                                                                                                                                                                                                                                                                |
 
 ## Acceptance criteria
 
@@ -80,7 +88,13 @@ chosen month, its revenue by seller and by category.
 - [ ] Given a chosen month without revenue, when the detail is shown, then it
       says there was no revenue instead of empty tables.
 - [ ] Given the evolution, when the manager presses "Ver como tabela", then
-      the table with every month and its amount is shown.
+      the table shows the chosen month's semester with each month and its
+      amount, and "Semestre anterior" and "Próximo semestre" move between
+      semesters, disabled at the ends of the history.
+- [ ] Given the evolution, when it is shown, then round reference amounts mark
+      the bars' scale; with no revenue there are no lines.
+- [ ] Given the motion preference off, when the evolution is shown, then the
+      bars appear at their size at once.
 - [ ] Given only the keyboard, when the manager tabs through the chart, then
       each bar receives focus, announces month and amount, and can be chosen.
 - [ ] Given the evolution, when it is shown, then the time of the last ERP
@@ -102,7 +116,7 @@ chosen month, its revenue by seller and by category.
 - `lastSyncAt` parsed with `parseAbsolute`; `YYYY-MM` handled as a civil month,
   never as an instant.
 - Vitest + Testing Library + MSW for the scenarios; Playwright + axe at 390,
-  768, and 1280 px (user-visible change).
+  768, 1024, and 1280 px (user-visible change).
 - Dependency direction app → features → shared.
 
 ## Context and references
@@ -130,7 +144,20 @@ None. Settled by the task owner on 2026-12-09:
   address.
 - A 403 on the month detail denies the whole page, as on the weekly routes
   (F13 design D6).
-- Months are shown abbreviated: `jan/2025` in the table; `jan`, `fev`, … under
-  the bars, with the year only on January, and only some labels at 390 px;
+- Months are shown abbreviated: `jan/2025` in the table and beside lying bars;
+  `jan`, `fev`, … under standing bars, with the year only on January;
   `Agosto de 2026` as the detail heading; "agosto de 2026, R$ 123.456,78" when
   a bar receives focus. `YYYY-MM` is used only in the address and the API.
+
+Revised on 2026-12-10 (change design D3, D5, D7, D9), after the 24 px target
+size failed at 390 and 768 px and after the review of the first version:
+
+- The bars stand only when each gets at least 28 px of the measured width;
+  otherwise each month is a row with a horizontal bar.
+- The table shows one semester per page, starting on the chosen month's
+  semester and following a month chosen while it is open; the page is screen
+  state only.
+- Round reference lines with compact amounts mark the bars' scale.
+- A month in an API answer that is not `YYYY-MM` is rejected at the feature
+  boundary, and the block shows its error.
+- The bars grow only when the motion preference allows it.
