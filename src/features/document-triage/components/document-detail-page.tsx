@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -71,6 +72,15 @@ type DetailProps = {
   canSaveContract: boolean;
   /** Opens the Draft order on the new-order screen (design D8). */
   onOrderOpened: (orderId: number) => void;
+  /**
+   * The forward block of an OTHER document, composed by `src/app` from
+   * `document-forwarding` (continuation of task #41); `refresh` reads the
+   * document again after a forward.
+   */
+  otherAction?: (
+    document: { id: number; other: unknown },
+    refresh: () => void,
+  ) => ReactNode;
 };
 
 /** The message of a triage that has no result to review (F18). */
@@ -117,8 +127,10 @@ function TriageFindings({
   sessionKey,
   canSaveContract,
   onOrderOpened,
+  otherAction,
 }: DetailProps & { document: DocumentDetail }) {
   const client = useApiClient();
+  const queryClient = useQueryClient();
   // Here, not in CustomerChoice: a 409 message outlives the options.
   const choose = useChooseCustomer(client, sessionKey, document.id);
   const isOther = document.type === "OTHER";
@@ -130,6 +142,14 @@ function TriageFindings({
         type={typeLabel(document.type)}
         reason={document.typeReason}
       />
+      {isOther &&
+        document.other != null &&
+        otherAction?.({ id: document.id, other: document.other }, () => {
+          void queryClient.invalidateQueries({
+            queryKey: documentQueryOptions(client, sessionKey, document.id)
+              .queryKey,
+          });
+        })}
       {!isOther && <CustomerBlock customer={document.customer} />}
       {!isOther && hasOptions && (
         <CustomerChoice

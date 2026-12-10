@@ -280,3 +280,75 @@ test.describe("F18–F19 / US-018–US-019 Triagem across widths", () => {
     });
   }
 });
+
+test.describe("F24 / US-024 forwarding from the triage detail", () => {
+  test("forwards an OTHER document at 390 px by keyboard, without horizontal scroll or axe violations", async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    const forwards: unknown[] = [];
+    const other = {
+      summary:
+        "Boleto de cobrança da Instaladora Garanhuns Comércio de Materiais Elétricos Ltda, valor R$ 1.234,56, vencimento 15/12/2026.",
+      suggestion: { to: "FINANCE", reason: "É uma cobrança." },
+      forwarded: null as null | { to: string; byName: string; at: string },
+    };
+    // Registered after simulateApi, so these answers win for document 45.
+    await page.route(
+      /localhost:3001\/documents\/45(\/\w+)?$/,
+      async (route) => {
+        const request = route.request();
+        if (request.method() === "OPTIONS") return answer(route, 204);
+        const path = new URL(request.url()).pathname;
+        if (path === "/documents/45/file")
+          return route.fulfill({
+            status: 200,
+            headers: { ...cors, "content-type": "application/pdf" },
+            body: PDF,
+          });
+        if (path === "/documents/45/forward") {
+          forwards.push(request.postDataJSON());
+          other.forwarded = {
+            to: "FINANCE",
+            byName: "Patrícia Lins",
+            at: "2026-12-10T13:00:00.000Z",
+          };
+          return answer(route, 201, other.forwarded);
+        }
+        return answer(route, 200, {
+          ...detail,
+          id: 45,
+          type: "OTHER",
+          typeReason: "É um boleto, não um pedido nem um contrato.",
+          customer: null,
+          customerCode: null,
+          customerOptions: [],
+          proposal: null,
+          other,
+        });
+      },
+    );
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto("/triagem/45");
+
+    const block = page.getByRole("region", {
+      name: "Documento fora do padrão",
+    });
+    await expect(
+      block.getByRole("radio", { name: "Financeiro" }),
+    ).toBeChecked();
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+    const send = block.getByRole("button", { name: "Encaminhar" });
+    await tabTo(page, send);
+    await page.keyboard.press("Enter");
+
+    await expect(
+      block.getByText(
+        "Encaminhado para Financeiro por Patrícia Lins em 10/12/2026 às 10:00",
+      ),
+    ).toBeVisible();
+    expect(forwards).toEqual([{ to: "FINANCE", note: null }]);
+    await expectAccessible(page);
+  });
+});

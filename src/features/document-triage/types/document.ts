@@ -148,6 +148,12 @@ export type DocumentDetail = DocumentSummary & {
   proposal: OrderProposal | null;
   contractProposal: ContractProposal | null;
   runs: AgentRun[];
+  /**
+   * The out-of-standard block of an OTHER document (backend #41), kept as
+   * received: `document-forwarding` owns and validates its shape, composed by
+   * `src/app` (continuation of task #41).
+   */
+  other?: unknown;
 };
 
 export type DocumentCreated = { id: number; status: "RECEIVED" };
@@ -336,6 +342,7 @@ export const documentDetailSchema: z.ZodType<DocumentDetail> =
       .max(5),
     proposal: orderProposalSchema.nullable(),
     contractProposal: contractProposalSchema.nullable(),
+    other: z.unknown().optional(),
     runs: z.array(agentRunSchema),
   });
 

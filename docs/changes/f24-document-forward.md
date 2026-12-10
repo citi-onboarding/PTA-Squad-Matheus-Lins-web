@@ -24,8 +24,8 @@ the triage's suggestion preselected, and gives both an inbox page.
   `ReceivedDocumentsPage`.
 - `ForwardBlock` takes `documentId`, `other` and `onForwarded`; it calls
   `onForwarded` after a forward or a 409 so the host reads the document again.
-  It is not routed yet: fitting it into the #20 triage detail waits for web PR
-  #21 and goes through the app layer.
+  Since `f24-forward-block-in-triage` (after web PR #21), `src/app` fits it into
+  the #20 triage detail of an OTHER document.
 - App layer: the `received-documents` page (FINANCE, MANAGER) in
   `role-access.ts`, the "Documentos recebidos" menu item and the
   `/documentos/recebidos` route. MSW defaults answer an empty inbox.
@@ -106,10 +106,9 @@ and saw the access message. Horizontal overflow 0 and no axe violation at 390,
 
 ## Implementation notes
 
-- The 390 px scenario is covered for the page in Playwright + axe; for the
-  block only by the Vitest keyboard test, because the block has no route yet.
-  Its Playwright + axe check comes with the fitting (task 5.5, review M1).
-- When fitting the block, render it with `key={documentId}`: the destination
-  comes from the suggestion only on the first render.
+- The 390 px Playwright + axe check of the block came with its fitting in
+  `f24-forward-block-in-triage` (task 5.5, review M1), which renders it with
+  `key={documentId}` so the destination comes from the suggestion of each
+  document.
 - `noteError` repeats the churn-risks 500-character rule; promoting it to
   `src/shared` is a possible later cleanup outside this change.

@@ -1677,3 +1677,93 @@ describe("F18–F20 errors in Portuguese only", { timeout: 15_000 }, () => {
     expect(screen.queryByText(/still for review/)).toBeNull();
   });
 });
+
+// F24 / US-024 (continuation of task #41): the forward block in the triage
+// detail of an OTHER document, composed by src/app.
+describe(
+  "F24 / US-024 the forward block in the triage detail",
+  { timeout: 15_000 },
+  () => {
+    const SUMMARY = "Boleto de cobrança do cliente C0016, valor R$ 1.234,56.";
+    const forwarded = {
+      to: "FINANCE",
+      byName: "Patrícia Lins",
+      at: "2026-12-10T13:00:00.000Z",
+    };
+    /** An OTHER document; `other` is the backend #41 block. */
+    const otherDetail = (other: object): DocumentDetail => {
+      const detail = orderDetail({
+        type: "OTHER",
+        typeReason: "É um boleto, não um pedido nem um contrato.",
+        customer: null,
+        customerCode: null,
+        proposal: null,
+      });
+      return Object.assign(detail, { other });
+    };
+    const block = () =>
+      screen.findByRole("region", { name: "Documento fora do padrão" });
+
+    it("shows the summary with the suggested destination preselected", async () => {
+      answerDetail(
+        42,
+        otherDetail({
+          summary: SUMMARY,
+          suggestion: { to: "FINANCE", reason: "É uma cobrança." },
+          forwarded: null,
+        }),
+      );
+      renderPortal("/triagem/42");
+
+      const region = await block();
+      expect(within(region).getByText(SUMMARY)).toBeVisible();
+      expect(
+        within(region).getByRole("radio", { name: "Financeiro" }),
+      ).toBeChecked();
+    });
+
+    it("reads the detail again after forwarding and shows to whom, by whom, and when", async () => {
+      const pending = {
+        summary: SUMMARY,
+        suggestion: { to: "FINANCE", reason: "É uma cobrança." },
+        forwarded: null,
+      };
+      answerDetail(
+        42,
+        otherDetail(pending),
+        otherDetail({ ...pending, forwarded }),
+      );
+      server.use(
+        http.post(`${API}/documents/:id/forward`, () =>
+          HttpResponse.json(forwarded, { status: 201 }),
+        ),
+      );
+      const { user } = renderPortal("/triagem/42");
+
+      const region = await block();
+      await user.click(
+        within(region).getByRole("button", { name: "Encaminhar" }),
+      );
+
+      expect(
+        await within(await block()).findByText(
+          "Encaminhado para Financeiro por Patrícia Lins em 10/12/2026 às 10:00",
+        ),
+      ).toBeVisible();
+      await waitFor(() => {
+        expect(
+          requests.filter((request) => request === "GET /documents/42"),
+        ).toHaveLength(2);
+      });
+    });
+
+    it("shows no forward block for an ORDER document", async () => {
+      renderPortal("/triagem/42");
+
+      await result();
+      expect(
+        screen.queryByRole("region", { name: "Documento fora do padrão" }),
+      ).toBeNull();
+    });
+  },
+);

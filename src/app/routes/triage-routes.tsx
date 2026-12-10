@@ -6,6 +6,8 @@ import {
   DocumentNotFound,
 } from "@/features/document-triage/components/document-detail-page";
 import { TriagePage } from "@/features/document-triage/components/triage-page";
+import { ForwardBlock } from "@/features/document-forwarding/components/forward-block";
+import { otherDocumentSchema } from "@/features/document-forwarding/types/document-forward";
 
 // Both routes render inside RequireRole("triage"), so the session is loaded.
 // The session token keys the documents cache (RN-08).
@@ -42,6 +44,20 @@ export function DocumentRoute() {
       canSaveContract={user.role === "MANAGER"}
       // The new-order screen opens the Draft (design D8).
       onOrderOpened={(orderId) => void navigate(`/pedidos/${orderId}`)}
+      // Continuation of task #41: the forward block of an OTHER document; its
+      // `other` is validated by the feature that owns it. The key resets the
+      // chosen destination for a new document (review M1).
+      otherAction={(document, refresh) => {
+        const other = otherDocumentSchema.safeParse(document.other);
+        return other.success ? (
+          <ForwardBlock
+            key={document.id}
+            documentId={document.id}
+            other={other.data}
+            onForwarded={refresh}
+          />
+        ) : null;
+      }}
     />
   );
 }
