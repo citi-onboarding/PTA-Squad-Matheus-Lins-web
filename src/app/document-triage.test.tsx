@@ -1184,11 +1184,17 @@ describe("F19 / US-019 confirming the order", { timeout: 15_000 }, () => {
     );
     await router.navigate(-1);
 
-    const region = await result();
-    expect(
-      await within(region).findByText("Este documento já foi confirmado."),
-    ).toBeVisible();
-    expect(within(region).getByText(/Carla Menezes/)).toBeVisible();
+    // The detail renders again once it is read again: query inside waitFor
+    // so a replaced node is looked up afresh.
+    await waitFor(() => {
+      const region = screen.getByRole("region", {
+        name: "Resultado da triagem",
+      });
+      expect(
+        within(region).getByText("Este documento já foi confirmado."),
+      ).toBeVisible();
+      expect(within(region).getByText(/Carla Menezes/)).toBeVisible();
+    });
     expect(
       screen.queryByRole("button", { name: "Confirmar e abrir o pedido" }),
     ).toBeNull();
