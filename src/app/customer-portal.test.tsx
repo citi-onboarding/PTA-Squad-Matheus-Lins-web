@@ -1071,11 +1071,22 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
   it.each([
     // F09 / US-009 adds Meus pedidos for sellers and managers.
     ["seller", ["Clientes", "Meus pedidos"]],
+    // F24 / US-024 adds Documentos recebidos for the manager and finance.
     [
       "manager",
-      ["Painel", "Clientes", "Meus pedidos", "Clientes em risco", "Contratos"],
+      [
+        "Painel",
+        "Clientes",
+        "Meus pedidos",
+        "Clientes em risco",
+        "Contratos",
+        "Documentos recebidos",
+      ],
     ],
-    ["finance", ["Painel", "Clientes", "Clientes em risco"]],
+    [
+      "finance",
+      ["Painel", "Clientes", "Clientes em risco", "Documentos recebidos"],
+    ],
     // F12 / US-012 adds Carga do histórico; task #28 adds Usuários and
     // Sincronização com o ERP for the administrator.
     [
