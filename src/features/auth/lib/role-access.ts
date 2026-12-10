@@ -7,6 +7,7 @@ export type ProtectedPage =
   | "churn-risks"
   | "dashboard"
   | "contracts"
+  | "received-documents"
   | "history-load"
   | "admin";
 
@@ -19,6 +20,8 @@ const allowedRoles: Record<ProtectedPage, readonly Role[]> = {
   "churn-risks": ["MANAGER", "FINANCE"],
   dashboard: ["MANAGER", "FINANCE"],
   contracts: ["MANAGER"],
+  // F24 / US-024: Documentos recebidos.
+  "received-documents": ["FINANCE", "MANAGER"],
   // F12 / US-012: Carga do histórico (RN-16).
   "history-load": ["ADMIN"],
   admin: ["ADMIN"],

@@ -23,6 +23,8 @@ describe("F01 / US-001 / RN-08 role access (PRD 4.2)", () => {
     "churn-risks": ["MANAGER", "FINANCE"],
     dashboard: ["MANAGER", "FINANCE"],
     contracts: ["MANAGER"],
+    // F24 / US-024: Documentos recebidos.
+    "received-documents": ["FINANCE", "MANAGER"],
     // F12 / US-012: Carga do histórico.
     "history-load": ["ADMIN"],
     admin: ["ADMIN"],
