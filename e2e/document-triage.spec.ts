@@ -98,8 +98,9 @@ const detail = {
           position: 1,
           kind: "READ",
           tool: null,
-          inputSummary: "Leitura do PDF (1 página)",
-          outputSummary: "Pedido de compra com 2 itens",
+          inputSummary:
+            "pedido-instaladora-garanhuns-comercio-de-materiais-eletricos.pdf (2097152 bytes)",
+          outputSummary: "",
           at: "2026-12-08T13:15:06.000Z",
         },
       ],
@@ -237,6 +238,9 @@ test.describe("F18–F19 / US-018–US-019 Triagem across widths", () => {
       });
       const pdf = page.getByRole("region", { name: "PDF do documento" });
       await expect(result).toContainText("Pedido");
+      // F18 / PM 2026-12-09: steps in Portuguese, without the byte count.
+      await expect(result).toContainText("Leitura do documento");
+      await expect(result).not.toContainText("bytes");
       await expect(
         page.getByRole("link", { name: "Abrir PDF em nova aba" }),
       ).toBeVisible();

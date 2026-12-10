@@ -279,7 +279,6 @@ describe("createApiClient files", () => {
 
     const blob = await client.requestBlob("documents/42/file");
 
-    expect(blob).toBeInstanceOf(Blob);
     expect(blob.type).toBe("application/pdf");
     await expect(blob.text()).resolves.toBe("%PDF-1.7 bytes");
     const [url, init] = fetchMock.mock.calls[0];

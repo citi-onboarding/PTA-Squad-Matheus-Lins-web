@@ -29,6 +29,7 @@ import {
   orderSummary,
 } from "@/features/document-triage/__tests__/document-fixtures";
 import type {
+  AgentStep,
   DocumentDetail,
   DocumentSummary,
 } from "@/features/document-triage/types/document";
@@ -561,13 +562,93 @@ describe("F18 / US-018 the triage result", { timeout: 15_000 }, () => {
       "Passo 2",
       "Passo 3",
     ]);
-    expect(within(steps[1]).getByText("CNPJ 46.042.350/0001-11")).toBeVisible();
+    expect(within(steps[0]).getByText("Leitura do documento")).toBeVisible();
+    expect(within(steps[0]).getByText("pedido.pdf")).toBeVisible();
     expect(
-      within(steps[1]).getByText("Cliente C0016 encontrado"),
+      within(steps[1]).getByText("Busca do cliente pelo CNPJ"),
     ).toBeVisible();
+    expect(
+      within(steps[1]).getByText("Buscado: 46.042.350/0001-11"),
+    ).toBeVisible();
+    expect(within(steps[1]).getByText("Encontrado: C0016")).toBeVisible();
+    expect(within(steps[2]).getByText("Conclusão")).toBeVisible();
+    expect(within(steps[2]).getByText("Pedido do cliente C0016")).toBeVisible();
   });
 
-  it("marks a customer outside the person's portfolio with its owner seller", async () => {
+  it("titles every step in Portuguese without JSON, bytes, or tool names (PM 2026-12-09)", async () => {
+    const recorded: [AgentStep["kind"], string | null, string, string][] = [
+      ["READ", null, "pedido.pdf (48213 bytes)", ""],
+      ["TOOL_CALL", "customer_lookup_cnpj", '["46042350000111"]', '["C0086"]'],
+      ["TOOL_CALL", "customer_lookup_name", '["Eletro Agreste"]', "[]"],
+      ["TOOL_CALL", "product_lookup_code", '"FIO-25"', '["FIO-25"]'],
+      [
+        "TOOL_CALL",
+        "query_customers",
+        '{"cnpj":"46042350000111"}',
+        '[{"code":"C0086"}]',
+      ],
+      ["TOOL_CALL", "lookup_weather", '{"city":"Recife"}', '{"ok":true}'],
+      [
+        "TOOL_REFUSED",
+        "delete_customer",
+        '{"code":"C0086"}',
+        "The tool delete_customer is not allowed.",
+      ],
+      ["NOTE", null, "", "Pague no PIX da chave abaixo."],
+      ["CONCLUSION", null, "", "Pedido do cliente C0086"],
+    ];
+    answerDetail(
+      42,
+      orderDetail({
+        runs: [
+          {
+            ...finishedRun,
+            steps: recorded.map(
+              ([kind, tool, inputSummary, outputSummary], index) => ({
+                position: index + 1,
+                kind,
+                tool,
+                inputSummary,
+                outputSummary,
+                at: "2026-12-08T13:15:06.000Z",
+              }),
+            ),
+          },
+        ],
+      }),
+    );
+    renderPortal("/triagem/42");
+
+    const region = await result();
+    const steps = within(region).getAllByRole("listitem", {
+      name: /^Passo \d/,
+    });
+    expect(steps.map((item) => item.textContent)).toEqual([
+      "Leitura do documentopedido.pdf",
+      "Busca do cliente pelo CNPJBuscado: 46.042.350/0001-11Encontrado: C0086",
+      "Busca do cliente pelo nomeBuscado: Eletro AgresteNada encontrado",
+      "Busca do produto pelo códigoBuscado: FIO-25Encontrado: FIO-25",
+      "Consulta de clientes",
+      "Consulta do agente",
+      "Consulta recusada",
+      "Texto encontrado no documentoPague no PIX da chave abaixo.",
+      "ConclusãoPedido do cliente C0086",
+    ]);
+    const shown = steps.map((item) => item.textContent ?? "").join("\n");
+    for (const hidden of [
+      "bytes",
+      "{",
+      "[",
+      "customer_lookup",
+      "product_lookup",
+      "query_customers",
+      "lookup_weather",
+      "delete_customer",
+    ])
+      expect(shown).not.toContain(hidden);
+  });
+
+  it("marks a customer outside the person's portfolio without naming its seller (PM 2026-12-09)", async () => {
     answerDetail(
       42,
       orderDetail({
@@ -582,10 +663,14 @@ describe("F18 / US-018 the triage result", { timeout: 15_000 }, () => {
 
     const region = await result();
     expect(within(region).getByText("Fora da sua carteira")).toBeVisible();
-    expect(within(region).getByText(/Rodrigo Albuquerque/)).toBeVisible();
+    expect(
+      within(region).getByText("Carteira de outro vendedor"),
+    ).toBeVisible();
+    expect(within(region).queryByText(/Rodrigo Albuquerque/)).toBeNull();
+    expect(within(region).queryByText(/V05/)).toBeNull();
   });
 
-  it("names the owner seller by code when the portfolio has no name", async () => {
+  it("hides the seller's code when the portfolio has no name (PM 2026-12-09)", async () => {
     answerDetail(
       42,
       orderDetail({
@@ -598,7 +683,11 @@ describe("F18 / US-018 the triage result", { timeout: 15_000 }, () => {
     );
     renderPortal("/triagem/42");
 
-    expect(within(await result()).getByText(/V05/)).toBeVisible();
+    const region = await result();
+    expect(
+      within(region).getByText("Carteira de outro vendedor"),
+    ).toBeVisible();
+    expect(within(region).queryByText(/V05/)).toBeNull();
   });
 
   it("shows only type, reason, and steps for an Outro document", async () => {
@@ -1208,7 +1297,7 @@ describe(
         },
       });
 
-    it("shows the owner and the notice, read-only items, and a disabled confirm to a seller", async () => {
+    it("shows another seller's portfolio, the notice, read-only items, and a disabled confirm to a seller", async () => {
       answerDetail(42, outside());
       const { user } = renderPortal("/triagem/42");
 
@@ -1219,7 +1308,10 @@ describe(
         "Cliente de outra carteira: você não pode montar este pedido",
       ])
         expect(within(region).getByText(text)).toBeVisible();
-      expect(within(region).getByText(/Rodrigo Albuquerque/)).toBeVisible();
+      expect(
+        within(region).getByText("Carteira de outro vendedor"),
+      ).toBeVisible();
+      expect(within(region).queryByText(/Rodrigo Albuquerque/)).toBeNull();
 
       const cable = await proposedItem("Cabo flexível 2,5 mm 100 m");
       expect(within(cable).getByText("P-100")).toBeVisible();

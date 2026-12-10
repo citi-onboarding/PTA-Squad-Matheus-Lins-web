@@ -120,12 +120,41 @@ the status changes. It MUST NOT offer any confirmation meanwhile.
 For a DONE document the result SHALL show the type and the reason for it; the
 customer as legal name, CNPJ, and code, or "Cliente não identificado" when there
 is none; when the API marks the customer as outside the reader's portfolio, the
-customer SHALL be marked "Fora da sua carteira" and SHALL show the seller who
-owns the portfolio (name, or code when there is no name); the notes found
-in the document, presented as text found in the document that was not followed
-(RN-19); and the agent steps in order, each with what was asked and what was
-found. For an "Outro" document the result SHALL show only the type and the
-reason, besides the steps. No credit data is shown (backend ADR 0015).
+customer SHALL be marked "Fora da sua carteira" and SHALL read "Carteira de
+outro vendedor", without the name or the code of the seller who owns it (PM,
+2026-12-09); the notes found in the document, presented as text found in the
+document that was not followed (RN-19); and the agent steps in order. For an
+"Outro" document the result SHALL show only the type and the reason, besides the
+steps. No credit data is shown (backend ADR 0015).
+
+Each step SHALL have a Portuguese title chosen by its kind and tool, and SHALL
+never show JSON, a byte count, or a tool name (PM, 2026-12-09):
+
+| Step                         | Title                             | Details                                                                        |
+| ---------------------------- | --------------------------------- | ------------------------------------------------------------------------------ |
+| READ                         | "Leitura do documento"            | the file name only                                                             |
+| `customer_lookup_cnpj`       | "Busca do cliente pelo CNPJ"      | "Buscado: " the formatted CNPJs; "Encontrado: " the codes or "Nada encontrado" |
+| `customer_lookup_name`       | "Busca do cliente pelo nome"      | "Buscado: " the name; "Encontrado: " the codes or "Nada encontrado"            |
+| `product_lookup_code`        | "Busca do produto pelo código"    | "Buscado: " the code; "Encontrado: " the codes or "Nada encontrado"            |
+| `product_lookup_description` | "Busca do produto pela descrição" | "Buscado: " the description; "Encontrado: " the codes or "Nada encontrado"     |
+| `query_customers`            | "Consulta de clientes"            | none                                                                           |
+| `query_products`             | "Consulta de produtos"            | none                                                                           |
+| `query_receivables`          | "Consulta de títulos"             | none                                                                           |
+| `query_contracts`            | "Consulta de contratos"           | none                                                                           |
+| `propose_order_draft`        | "Proposta de pedido"              | none                                                                           |
+| `propose_contract`           | "Proposta de contrato"            | none                                                                           |
+| `suggest_forward`            | "Sugestão de encaminhamento"      | none                                                                           |
+| any other tool               | "Consulta do agente"              | none                                                                           |
+| TOOL_REFUSED                 | "Consulta recusada"               | none                                                                           |
+| NOTE                         | "Texto encontrado no documento"   | the text                                                                       |
+| CONCLUSION                   | "Conclusão"                       | the summary                                                                    |
+
+The steps arrive as the backend records them: a READ input
+`<file name> (<n> bytes)`; a customer lookup input as a JSON list of strings, a
+product lookup input as a JSON string, and every lookup output as a JSON list of
+codes; agent tool inputs and outputs as JSON text. A lookup whose input is not a
+JSON string or list of strings, or whose output is not a JSON list of strings,
+SHALL show only its title.
 
 #### Scenario: Order result
 
@@ -136,6 +165,17 @@ reason, besides the steps. No credit data is shown (backend ADR 0015).
 
 - **WHEN** the document type is OTHER
 - **THEN** the result shows "Outro", the reason, and the steps, and offers no confirmation
+
+#### Scenario: Steps in Portuguese
+
+- **WHEN** a DONE document has the steps READ `pedido.pdf (48213 bytes)`, `customer_lookup_cnpj` `["46042350000111"]` → `["C0086"]`, `customer_lookup_name` `["Eletro Agreste"]` → `[]`, `product_lookup_code` `"FIO-25"` → `["FIO-25"]`, `query_customers` with JSON input and output, an unknown tool, TOOL_REFUSED, NOTE, and CONCLUSION
+- **THEN** the steps read, in order, "Leitura do documento" with "pedido.pdf"; "Busca do cliente pelo CNPJ" with "Buscado: 46.042.350/0001-11" and "Encontrado: C0086"; "Busca do cliente pelo nome" with "Buscado: Eletro Agreste" and "Nada encontrado"; "Busca do produto pelo código" with "Buscado: FIO-25" and "Encontrado: FIO-25"; "Consulta de clientes"; "Consulta do agente"; "Consulta recusada"; "Texto encontrado no documento" with the note; "Conclusão" with the summary
+- **AND** no step shows "bytes", "{", "[", or a tool name
+
+#### Scenario: Customer of another portfolio in the result
+
+- **WHEN** a seller opens a DONE document whose customer is outside their portfolio, owned by "Rodrigo Albuquerque" (code "V002")
+- **THEN** the customer shows "Fora da sua carteira" and "Carteira de outro vendedor", and neither "Rodrigo Albuquerque" nor "V002" appears
 
 ### Requirement: The person chooses the customer among the options
 
@@ -236,8 +276,9 @@ leaving the page without confirming saves nothing.
 
 When a DONE order document's customer is outside the reader's portfolio
 (`outsidePortfolio` true, which the API never sends for the manager), the result
-SHALL show the customer's legal name, code, and the seller who owns the
-portfolio, SHALL read "Cliente de outra carteira: você não pode montar este
+SHALL show the customer's legal name and code and "Carteira de outro vendedor",
+never the name or the code of the seller who owns the portfolio (PM,
+2026-12-09), SHALL read "Cliente de outra carteira: você não pode montar este
 pedido", and SHALL show the proposed items read-only, without editing or
 removal. "Confirmar e abrir o pedido" SHALL be shown disabled, and nothing SHALL
 be sent. No credit limit, receivable, or credit data is shown (RN-08, backend
@@ -246,7 +287,7 @@ ADR 0015). The manager sees the same customer as any other.
 #### Scenario: Seller opens another portfolio's order
 
 - **WHEN** a seller opens a DONE order document whose customer is outside their portfolio, owned by "Rodrigo Albuquerque"
-- **THEN** the result shows the customer's name and code, "Rodrigo Albuquerque", "Cliente de outra carteira: você não pode montar este pedido", read-only items, a disabled "Confirmar e abrir o pedido", and no credit data
+- **THEN** the result shows the customer's name and code, "Carteira de outro vendedor" without "Rodrigo Albuquerque", "Cliente de outra carteira: você não pode montar este pedido", read-only items, a disabled "Confirmar e abrir o pedido", and no credit data
 
 #### Scenario: Manager opens the same order
 

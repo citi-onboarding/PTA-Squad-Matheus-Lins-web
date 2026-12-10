@@ -165,6 +165,30 @@ confirmed, both show the proposal items read-only; the first keeps a disabled
 "Confirmar e abrir o pedido" with the notice next to it (the PM asked for a
 disabled button), the second shows no button and links to the order.
 
+### D11. Portuguese step titles and a hidden owner, computed in the web (PM, 2026-12-09)
+
+The steps arrive with the backend's raw summaries (`pedido.pdf (48213 bytes)`,
+`["46042350000111"]` → `["C0086"]`, the agent tools' JSON). A pure function in
+the feature's `lib` maps each step to a title and zero to two detail lines by
+its kind and tool (table in the spec): READ keeps the file name before
+` (<n> bytes)`; the four lookups parse their JSON (a list of strings for the
+customer, a string for the product, a list of codes for every output), format
+CNPJs with the shared `formatCnpj`, and fall back to the title alone when the
+text has another shape; agent tools, refusals, and unknown tools show the title only.
+The component only renders the result. For a customer of another portfolio the
+web shows the fixed "Carteira de outro vendedor" and ignores `seller`, which the
+API keeps sending.
+
+- Rejected: change the API to send Portuguese text or drop `seller`. The PM
+  asked for a web-only fix with no API change; the mobile app and the backend
+  keep their contract.
+- Rejected: show the agent tools' input and output. They are JSON written for
+  the model, not for the seller, and may carry identifiers the screen does not
+  explain.
+- Trade-off: a new backend tool shows "Consulta do agente" until the web learns
+  its title, and a change in the lookup summaries degrades to titles only
+  instead of breaking the screen.
+
 ## Risks / Trade-offs
 
 - [F19/F20 change before their merge] → The shapes are confined to the Zod

@@ -54,3 +54,12 @@
 - [x] 8.3 Green: read the detail again after confirming (success and refusal) and run `pnpm test`
 - [x] 8.4 Refactor: drop the unused `"date"` type from the shared `Input`, then rerun `pnpm typecheck`, `pnpm lint`, and `pnpm test`
 - [x] 8.5 Rerun the section 5 gates
+
+## 9. PM review of 2026-12-09 (develop base, CI, step titles, hidden owner)
+
+- [x] 9.1 Move the PR base to `develop` and merge `origin/develop` (conflicts in `docs/changes/README.md` and `src/app/customer-portal.test.tsx`, both sides kept)
+- [x] 9.2 Fold the Portuguese step titles and "Carteira de outro vendedor" into the spec (requirements "The result shows type, reason, customer, notes, and steps" and "A seller cannot build an order for another portfolio") and design D11; run `pnpm exec openspec validate f18-document-triage --strict`
+- [x] 9.3 Red: view tests for every step title and detail line (READ, the four lookups with found and nothing found, each agent tool, unknown tool, TOOL_REFUSED, NOTE, CONCLUSION, malformed lookup); route tests for the steps in the result and for "Carteira de outro vendedor" without the owner's name or code; fixtures and the e2e mock in the backend's real step format; drop `toBeInstanceOf(Blob)` from the transport test (fails on Node 22 in CI); confirm the new tests fail on assertions
+- [ ] 9.4 Green: implement the minimum to pass and run `pnpm test`
+- [ ] 9.5 Refactor and rerun `pnpm typecheck`, `pnpm lint`, and `pnpm test`
+- [ ] 9.6 Rerun the section 5 gates and update `docs/changes/f18-document-triage.md`
