@@ -31,6 +31,9 @@ to date as the change evolves.
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                  |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------- |
 | [f18-document-triage](f18-document-triage.md)                   | Triage screen with human review for order and contract PDFs        | in-progress | [0005](../adr/0005-files-through-the-shared-api-transport.md) |
+| [dashboard-brazilian-date](dashboard-brazilian-date.md)         | Brazilian date entry on the commercial dashboard                   | in-progress | —                                                             |
+| [f22-contract-notices](f22-contract-notices.md)                 | Contract notices banner and page                                   | in-progress | —                                                             |
+| [f24-document-forward](f24-document-forward.md)                 | Out-of-standard documents: forward block and Documentos recebidos  | in-progress | —                                                             |
 | [admin-users-and-sync-history](admin-users-and-sync-history.md) | User administration and ERP sync history                           | in-progress | —                                                             |
 | [f13-commercial-dashboard](f13-commercial-dashboard.md)         | Commercial dashboard: the week's revenue and the overdue customers | in-progress | [0004](../adr/0004-midnight-radiance-2-in-the-portal.md)      |
 | [f12-history-load-report](f12-history-load-report.md)           | Carga do histórico for the administrator                           | in-progress | —                                                             |

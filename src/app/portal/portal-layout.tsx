@@ -6,7 +6,9 @@ import { BrandLockup } from "@/shared/components/brand-lockup";
 import { buttonClassName } from "@/shared/components/button-styles";
 import { Toast } from "@/shared/components/workspace-controls";
 import { useMotionPreference } from "@/shared/lib/motion-preference";
+import { useSessionToken } from "@/features/auth/hooks/use-session";
 import type { AuthUser } from "@/features/auth/types/auth";
+import { ContractNoticeBanner } from "@/features/contracts/components/contract-notice-banner";
 import { ErpDownBanner } from "@/features/sync-status/components/erp-down-banner";
 import { SyncIndicator } from "@/features/sync-status/components/sync-indicator";
 
@@ -33,6 +35,7 @@ export function PortalLayout({ user }: { user: AuthUser }) {
   const { motion } = useMotionPreference();
   const truck = motion && arrivedByTruck(location.state);
   const mainRef = useRef<HTMLElement>(null);
+  const sessionKey = useSessionToken();
 
   /** The truck has delivered the page: focus its heading, forget the trip. */
   const finishTruck = useCallback(() => {
@@ -84,6 +87,10 @@ export function PortalLayout({ user }: { user: AuthUser }) {
             <AccountMenu user={user} />
           </div>
           <ErpDownBanner />
+          <ContractNoticeBanner
+            sessionKey={sessionKey}
+            isManager={user.role === "MANAGER"}
+          />
           {notice && dismissed !== location.key && (
             <Toast onDismiss={() => setDismissed(location.key)}>{notice}</Toast>
           )}

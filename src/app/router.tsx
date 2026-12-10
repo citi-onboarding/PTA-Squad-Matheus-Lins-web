@@ -8,7 +8,7 @@ import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
 import { ErpSyncHistoryRoute, UserAccountsRoute } from "./routes/admin-routes";
-import { ContractsRoute } from "./routes/contract-routes";
+import { ContractNoticesRoute, ContractsRoute } from "./routes/contract-routes";
 import { DashboardRoute } from "./routes/dashboard-routes";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
 import {
@@ -16,6 +16,7 @@ import {
   CustomerSearchRoute,
 } from "./routes/customer-routes";
 import { ChurnRisksRoute } from "./routes/churn-risk-routes";
+import { ReceivedDocumentsRoute } from "./routes/received-documents-routes";
 import { DesignSystemPage } from "./routes/design-system-page";
 import { NewOrderRoute, OrderRoute } from "./routes/order-routes";
 import {
@@ -157,6 +158,22 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole page="contracts">
             <ContractsRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "contratos/avisos",
+        element: (
+          <RequireRole page="contracts">
+            <ContractNoticesRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "documentos/recebidos",
+        element: (
+          <RequireRole page="received-documents">
+            <ReceivedDocumentsRoute />
           </RequireRole>
         ),
       },

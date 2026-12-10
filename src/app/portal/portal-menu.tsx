@@ -3,6 +3,7 @@ import {
   FileSearch,
   FileSpreadsheet,
   FileText,
+  Inbox,
   LayoutDashboard,
   RefreshCw,
   Settings,
@@ -50,6 +51,12 @@ const items: {
     icon: TriangleAlert,
   },
   { path: "/contratos", label: "Contratos", page: "contracts", icon: FileText },
+  {
+    path: "/documentos/recebidos",
+    label: "Documentos recebidos",
+    page: "received-documents",
+    icon: Inbox,
+  },
   { path: "/admin", label: "Administração", page: "admin", icon: Settings },
   {
     path: "/admin/carga",
