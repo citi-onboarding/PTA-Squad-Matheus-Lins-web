@@ -26,4 +26,4 @@
 - [x] 5.1 Check in a real browser against the local API at 390 px and keyboard only (Docker)
 - [x] 5.2 Run the gates with `citi-verify-scope`
 - [x] 5.3 Run `citi-close-change` and `citi-review-change`
-- [ ] 5.4 Run `citi-prepare-pr`; open the PR against `develop` only with explicit confirmation
+- [x] 5.4 Run `citi-prepare-pr`; open the PR against `develop` only with explicit confirmation
