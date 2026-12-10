@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
+import type { ReactNode } from "react";
 
 import {
   Alert,
@@ -14,9 +15,15 @@ import { inboxQueryOptions } from "../queries/document-forward-queries";
 /** Documentos recebidos: what was forwarded to finance or the manager (US-024). */
 export function ReceivedDocumentsPage({
   sessionKey,
+  pdfAction,
 }: {
   /** The current session; the inbox is cached per session (RN-08). */
   sessionKey: string;
+  /**
+   * "Abrir PDF" for one item, composed by `src/app` with the triage viewer
+   * (task #44); this feature does not import `document-triage`.
+   */
+  pdfAction?: (item: { id: number; fileName: string }) => ReactNode;
 }) {
   const client = useApiClient();
   const inbox = useQuery(inboxQueryOptions(client, sessionKey));
@@ -56,6 +63,7 @@ export function ReceivedDocumentsPage({
               {item.note && (
                 <p className="text-sm wrap-anywhere">Nota: {item.note}</p>
               )}
+              {pdfAction?.(item)}
             </li>
           ))}
         </ul>

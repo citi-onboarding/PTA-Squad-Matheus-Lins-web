@@ -18,6 +18,7 @@ export function Button({
   busy = false,
   disabled = false,
   describedBy,
+  ariaExpanded,
   ariaLabel,
   variant = "primary",
   type = "button",
@@ -29,6 +30,8 @@ export function Button({
   describedBy?: string;
   /** Replaces the visible text as the name, e.g. "Remover P0101" for a "Remover" button in a list. */
   ariaLabel?: string;
+  /** For a button that shows or hides content, e.g. "Abrir PDF" (task #44). */
+  ariaExpanded?: boolean;
   variant?: ButtonVariant;
   type?: "button" | "submit";
 }) {
@@ -39,6 +42,7 @@ export function Button({
       disabled={busy || disabled}
       aria-describedby={describedBy}
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
       aria-busy={busy}
       onClick={onClick}
     >
