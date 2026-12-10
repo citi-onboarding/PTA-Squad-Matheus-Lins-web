@@ -116,7 +116,7 @@ export function ContractNoticesPage({ sessionKey }: { sessionKey: string }) {
             <span className="whitespace-nowrap">
               <Button
                 variant="secondary"
-                ariaLabel="Marcar como tratado"
+                ariaLabel={`Marcar como tratado o aviso do contrato ${notice.number}`}
                 onClick={() => {
                   setRefused(false);
                   setHandling(notice);

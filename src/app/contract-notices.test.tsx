@@ -350,7 +350,7 @@ describe(
 
       await user.click(
         within(await recordOf("CF-2025-014")).getByRole("button", {
-          name: "Marcar como tratado",
+          name: "Marcar como tratado o aviso do contrato CF-2025-014",
         }),
       );
       const dialog = await screen.findByRole("dialog", {
@@ -382,7 +382,7 @@ describe(
 
       await user.click(
         within(await recordOf("CF-2025-014")).getByRole("button", {
-          name: "Marcar como tratado",
+          name: "Marcar como tratado o aviso do contrato CF-2025-014",
         }),
       );
       const dialog = await screen.findByRole("dialog");
@@ -408,7 +408,7 @@ describe(
 
       await user.click(
         within(await recordOf("CF-2025-014")).getByRole("button", {
-          name: "Marcar como tratado",
+          name: "Marcar como tratado o aviso do contrato CF-2025-014",
         }),
       );
       await user.click(
@@ -430,7 +430,7 @@ describe(
 
       await user.click(
         within(await recordOf("CF-2025-014")).getByRole("button", {
-          name: "Marcar como tratado",
+          name: "Marcar como tratado o aviso do contrato CF-2025-014",
         }),
       );
       const dialog = await screen.findByRole("dialog");
@@ -457,7 +457,7 @@ describe(
 
       await user.click(
         within(await recordOf("CF-2025-014")).getByRole("button", {
-          name: "Marcar como tratado",
+          name: "Marcar como tratado o aviso do contrato CF-2025-014",
         }),
       );
       const dialog = await screen.findByRole("dialog");

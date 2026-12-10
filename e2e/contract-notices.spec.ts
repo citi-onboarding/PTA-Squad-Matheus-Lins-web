@@ -143,7 +143,9 @@ test.describe("F22 / US-022 contract notices at 390 px with the keyboard", () =>
     const action = records
       .getByRole("listitem")
       .filter({ hasText: "CF-E2E-003" })
-      .getByRole("button", { name: "Marcar como tratado" });
+      .getByRole("button", {
+        name: "Marcar como tratado o aviso do contrato CF-E2E-003",
+      });
     await tabTo(page, action);
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", {
