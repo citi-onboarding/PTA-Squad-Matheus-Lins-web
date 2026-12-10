@@ -35,22 +35,25 @@ async function simulateApi(page: Page) {
   await page.addInitScript((token) => {
     sessionStorage.setItem("distrilux.session-token", token);
   }, TOKEN);
-  await page.route(/localhost:3001\/(auth|sync|customers)/, async (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS") return answer(route, 204);
-    const path = new URL(request.url()).pathname;
-    if (request.headers()["authorization"] !== `Bearer ${TOKEN}`)
-      return answer(route, 401, { status: 401 });
-    if (path === "/auth/me") return answer(route, 200, manager);
-    if (path === "/sync/status")
-      return answer(route, 200, {
-        customers: synced,
-        products: synced,
-        receivables: synced,
-      });
-    if (path === "/customers") return answer(route, 200, { items: [] });
-    return answer(route, 404, { status: 404 });
-  });
+  await page.route(
+    /localhost:3001\/(auth|sync|customers|contract-notices)/,
+    async (route) => {
+      const request = route.request();
+      if (request.method() === "OPTIONS") return answer(route, 204);
+      const path = new URL(request.url()).pathname;
+      if (request.headers()["authorization"] !== `Bearer ${TOKEN}`)
+        return answer(route, 401, { status: 401 });
+      if (path === "/auth/me") return answer(route, 200, manager);
+      if (path === "/sync/status")
+        return answer(route, 200, {
+          customers: synced,
+          products: synced,
+          receivables: synced,
+        });
+      if (path === "/customers") return answer(route, 200, { items: [] });
+      return answer(route, 404, { status: 404 });
+    },
+  );
 }
 
 const axe = (page: Page) =>

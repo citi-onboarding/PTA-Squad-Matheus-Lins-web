@@ -63,3 +63,10 @@ export function customerOptions(
     }));
   return [{ value: "", label: "Todos" }, ...customers];
 }
+
+/** "1 contrato precisa de aviso" / "N contratos precisam de aviso". */
+export function noticeCountText(count: number): string {
+  return count === 1
+    ? "1 contrato precisa de aviso"
+    : `${String(count)} contratos precisam de aviso`;
+}

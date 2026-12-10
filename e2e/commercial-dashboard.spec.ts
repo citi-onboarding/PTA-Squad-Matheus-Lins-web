@@ -263,8 +263,9 @@ test("F13 changes the week, filters by seller, and opens a customer by keyboard"
   ).toBeVisible();
   await expect(previous).toBeFocused();
 
-  // Typing a date segment by segment (month, day, year in this browser):
-  // the field reports the year as 0002, 0020, 0202 on the way.
+  // The field reads dd/mm/yyyy whatever the browser's language (this browser
+  // is en-US): the chosen day shows as 30/11/2026, and typing 07122026 is
+  // 7 December. No week is asked while the date is still being typed.
   const weeksAsked: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
@@ -272,14 +273,16 @@ test("F13 changes the week, filters by seller, and opens a customer by keyboard"
       weeksAsked.push(url.searchParams.get("week") ?? "");
   });
   const dateField = page.getByLabel("Escolher semana");
+  await expect(dateField).toHaveValue("30/11/2026");
   await tabTo(page, dateField);
-  await page.keyboard.type("12072026");
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("07122026");
   await expect(
     page.getByText("Semana de 07/12/2026 a 13/12/2026"),
   ).toBeVisible();
   await expect(dateField).toBeFocused();
-  await expect(dateField).toHaveValue("2026-12-07");
-  expect(weeksAsked.filter((week) => week.startsWith("0"))).toEqual([]);
+  await expect(dateField).toHaveValue("07/12/2026");
+  expect(weeksAsked.filter((week) => week !== "2026-12-07")).toEqual([]);
 
   const sellerFilter = page.getByRole("combobox", { name: "Vendedor" });
   await tabTo(page, sellerFilter);
