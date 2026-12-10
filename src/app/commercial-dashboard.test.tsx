@@ -1,7 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   configure,
-  fireEvent,
   render,
   screen,
   waitFor,
@@ -480,17 +479,68 @@ describe("F13 / US-013 choosing another week", { timeout: 15_000 }, () => {
     expect(router.state.location.search).toContain("semana=2026-11-30");
   });
 
-  it("shows the week of a chosen date", async () => {
+  it("shows the week of a date typed as dd/mm/yyyy, with the slashes put in", async () => {
     const { user } = renderPortal();
     const field = await screen.findByLabelText("Escolher semana");
 
     await user.clear(field);
-    await user.type(field, "2026-12-02");
+    await user.type(field, "02122026");
 
+    expect(field).toHaveValue("02/12/2026");
     expect(
       await screen.findByText("Semana de 30/11/2026 a 06/12/2026"),
     ).toBeInTheDocument();
     expect(revenueCalls.at(-1)?.get("week")).toBe("2026-12-02");
+  });
+
+  it("shows the chosen day in the field as dd/mm/yyyy", async () => {
+    const { user } = renderPortal();
+    const field = await screen.findByLabelText("Escolher semana");
+    expect(field).toHaveValue("07/12/2026");
+
+    await user.click(screen.getByRole("button", { name: "Semana anterior" }));
+
+    expect(
+      await screen.findByText("Semana de 30/11/2026 a 06/12/2026"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Escolher semana")).toHaveValue("30/11/2026");
+  });
+
+  it("refuses a date that does not exist and keeps the week", async () => {
+    const { user } = renderPortal();
+    const field = await screen.findByLabelText("Escolher semana");
+    await screen.findByText("Semana de 07/12/2026 a 13/12/2026");
+
+    await user.clear(field);
+    await user.type(field, "31022026");
+
+    expect(await screen.findByText("Data inválida.")).toBeInTheDocument();
+    expect(field).toHaveAccessibleDescription("Data inválida.");
+    expect(
+      screen.getByText("Semana de 07/12/2026 a 13/12/2026"),
+    ).toBeInTheDocument();
+    expect(revenueCalls.map((call) => call.get("week"))).not.toContain(
+      "2026-02-31",
+    );
+  });
+
+  it("refuses a date after today and keeps the week", async () => {
+    const { user } = renderPortal();
+    const field = await screen.findByLabelText("Escolher semana");
+    await screen.findByText("Semana de 07/12/2026 a 13/12/2026");
+
+    await user.clear(field);
+    await user.type(field, "08122026");
+
+    expect(
+      await screen.findByText("Escolha uma data até hoje."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Semana de 07/12/2026 a 13/12/2026"),
+    ).toBeInTheDocument();
+    expect(revenueCalls.map((call) => call.get("week"))).not.toContain(
+      "2026-12-08",
+    );
   });
 
   it("keeps the focus on the week control while the week changes", async () => {
@@ -515,21 +565,22 @@ describe("F13 / US-013 choosing another week", { timeout: 15_000 }, () => {
     ).toHaveFocus();
   });
 
-  it("asks no week for a year still being typed", async () => {
-    renderPortal();
+  it("asks no week and shows no message for a date still being typed", async () => {
+    const { user } = renderPortal();
     const field = await screen.findByLabelText("Escolher semana");
+    await screen.findByText("Semana de 07/12/2026 a 13/12/2026");
+    const asked = revenueCalls.length;
 
-    // A native date field reports each keystroke of the year: 0002, 0020…
-    fireEvent.change(field, { target: { value: "0202-12-02" } });
-    fireEvent.change(field, { target: { value: "2026-12-02" } });
+    await user.clear(field);
+    await user.type(field, "0212202");
 
+    expect(field).toHaveValue("02/12/202");
+    expect(field).toHaveFocus();
+    expect(revenueCalls).toHaveLength(asked);
+    expect(screen.queryByText("Data inválida.")).not.toBeInTheDocument();
     expect(
-      await screen.findByText("Semana de 30/11/2026 a 06/12/2026"),
-    ).toBeInTheDocument();
-    expect(revenueCalls.map((call) => call.get("week"))).not.toContain(
-      "0202-12-02",
-    );
-    expect(field).toBeInTheDocument();
+      screen.queryByText("Escolha uma data até hoje."),
+    ).not.toBeInTheDocument();
   });
 
   it("offers no week after the current one", async () => {
@@ -539,10 +590,6 @@ describe("F13 / US-013 choosing another week", { timeout: 15_000 }, () => {
     expect(
       screen.getByRole("button", { name: "Próxima semana" }),
     ).toBeDisabled();
-    expect(screen.getByLabelText("Escolher semana")).toHaveAttribute(
-      "max",
-      "2026-12-07",
-    );
   });
 
   it("ignores a week after the current one in the address", async () => {
@@ -565,6 +612,7 @@ describe("F13 / US-013 choosing another week", { timeout: 15_000 }, () => {
     expect(
       screen.getByRole("button", { name: "Próxima semana" }),
     ).toBeEnabled();
+    expect(screen.getByLabelText("Escolher semana")).toHaveValue("30/11/2026");
   });
 });
 

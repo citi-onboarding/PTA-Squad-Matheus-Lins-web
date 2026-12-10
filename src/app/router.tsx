@@ -8,7 +8,7 @@ import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
 import { ErpSyncHistoryRoute, UserAccountsRoute } from "./routes/admin-routes";
-import { ContractsRoute } from "./routes/contract-routes";
+import { ContractNoticesRoute, ContractsRoute } from "./routes/contract-routes";
 import { DashboardRoute } from "./routes/dashboard-routes";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
 import {
@@ -141,6 +141,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole page="contracts">
             <ContractsRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "contratos/avisos",
+        element: (
+          <RequireRole page="contracts">
+            <ContractNoticesRoute />
           </RequireRole>
         ),
       },

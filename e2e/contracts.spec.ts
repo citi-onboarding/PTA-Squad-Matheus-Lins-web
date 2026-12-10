@@ -99,29 +99,32 @@ async function simulateApi(page: Page) {
   await page.addInitScript((token) => {
     sessionStorage.setItem("distrilux.session-token", token);
   }, TOKEN);
-  await page.route(/localhost:3001\/(auth|sync|contracts)/, async (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS") return answer(route, 204);
-    const url = new URL(request.url());
-    if (request.headers()["authorization"] !== `Bearer ${TOKEN}`)
-      return answer(route, 401, { status: 401 });
-    if (url.pathname === "/auth/me") return answer(route, 200, manager);
-    if (url.pathname === "/sync/status")
-      return answer(route, 200, {
-        customers: synced,
-        products: synced,
-        receivables: synced,
-      });
-    if (url.pathname === "/contracts") {
-      const status = url.searchParams.get("status");
-      return answer(route, 200, {
-        items: contracts.filter(
-          (item) => status === null || item.status === status,
-        ),
-      });
-    }
-    return answer(route, 404, { status: 404 });
-  });
+  await page.route(
+    /localhost:3001\/(auth|sync|contracts|contract-notices)/,
+    async (route) => {
+      const request = route.request();
+      if (request.method() === "OPTIONS") return answer(route, 204);
+      const url = new URL(request.url());
+      if (request.headers()["authorization"] !== `Bearer ${TOKEN}`)
+        return answer(route, 401, { status: 401 });
+      if (url.pathname === "/auth/me") return answer(route, 200, manager);
+      if (url.pathname === "/sync/status")
+        return answer(route, 200, {
+          customers: synced,
+          products: synced,
+          receivables: synced,
+        });
+      if (url.pathname === "/contracts") {
+        const status = url.searchParams.get("status");
+        return answer(route, 200, {
+          items: contracts.filter(
+            (item) => status === null || item.status === status,
+          ),
+        });
+      }
+      return answer(route, 404, { status: 404 });
+    },
+  );
 }
 
 async function expectAccessible(page: Page) {
