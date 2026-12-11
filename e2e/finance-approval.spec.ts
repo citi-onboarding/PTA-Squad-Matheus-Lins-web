@@ -51,6 +51,7 @@ async function simulateApi(page: Page, actor: Actor) {
   const state = {
     status: "CREDIT_BLOCKED",
     justification: null as string | null,
+    builderStatus: "DRAFT",
     queue: [
       {
         id: 21,
@@ -159,6 +160,45 @@ async function simulateApi(page: Page, actor: Actor) {
         state.justification = body.justification;
         return answer(route, 200, detail());
       }
+      // Order 9: a draft above the limit in the order builder (design D8).
+      if (path === "/orders/9")
+        return answer(route, 200, {
+          ...detail(),
+          id: 9,
+          status: state.builderStatus,
+          canEdit: state.builderStatus !== "AWAITING_FINANCE",
+          forwardJustification:
+            state.builderStatus === "AWAITING_FINANCE" ? JUSTIFICATION : null,
+        });
+      if (path === "/orders/9/history")
+        return answer(route, 200, { items: [] });
+      if (path === "/orders/9/submit") {
+        state.builderStatus = "CREDIT_BLOCKED";
+        return answer(route, 422, {
+          status: 422,
+          detail: "Limite insuficiente.",
+          reason: "CREDIT_LIMIT_EXCEEDED",
+          availableLimitCents: 250_000,
+          totalCents: 2_500_000,
+          excessCents: 2_250_000,
+        });
+      }
+      if (path === "/orders/9/forward-to-finance") {
+        state.builderStatus = "AWAITING_FINANCE";
+        return answer(route, 200, { id: 9, status: "AWAITING_FINANCE" });
+      }
+      if (path === "/customers/C0016")
+        return answer(route, 200, {
+          code: "C0016",
+          legalName: LONG_NAME,
+          cnpj: "46042350000111",
+          city: "Garanhuns",
+          state: "PE",
+          sellerCode: "Patrícia Lins",
+          status: "ACTIVE",
+          availableLimitCents: 250_000,
+        });
+      if (path === "/products") return answer(route, 200, { items: [] });
       if (path === "/finance/queue")
         return answer(route, 200, { items: state.queue });
       const decision = /^\/orders\/(\d+)\/finance-(approval|refusal)$/.exec(
@@ -242,6 +282,39 @@ test.describe("F08 / US-008 the finance flow by keyboard", () => {
       await expect(
         page.getByRole("list", { name: "Histórico do pedido" }),
       ).toContainText(JUSTIFICATION);
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+    });
+
+    test(`the seller forwards an over-limit draft from the builder at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await simulateApi(page, "seller");
+      await page.goto("/pedidos/9");
+
+      await expect(
+        page.getByText(/Passou .* do limite disponível/).first(),
+      ).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+
+      await press(page, "Encaminhar ao financeiro");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await dialog.getByLabel("Justificativa").focus();
+      await page.keyboard.type(JUSTIFICATION);
+      await expectAccessible(page);
+      await press(page, "Encaminhar");
+
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Pedido #9" }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("region", { name: "Resumo do pedido" })
+          .getByText("Aguardando financeiro"),
+      ).toBeVisible();
       await expectNoHorizontalScroll(page);
       await expectAccessible(page);
     });
