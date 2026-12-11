@@ -288,11 +288,8 @@ describe(
         name: "Menu principal",
       });
       expect(
-        within(menu).getByRole("link", { name: "Carga do histórico" }),
-      ).toHaveAttribute("aria-current", "page");
-      expect(
-        within(menu).getByRole("link", { name: "Administração" }),
-      ).not.toHaveAttribute("aria-current");
+        within(menu).getByRole("link", { current: "page" }),
+      ).toHaveAccessibleName("Carga do histórico");
     });
 
     it.each(["manager", "seller"] as const)(

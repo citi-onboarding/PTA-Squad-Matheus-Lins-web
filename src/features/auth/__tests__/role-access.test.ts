@@ -9,7 +9,7 @@ describe("F01 / US-001 / RN-08 role access (PRD 4.2)", () => {
     ["SELLER", "/clientes"],
     ["MANAGER", "/painel"],
     ["FINANCE", "/painel"],
-    ["ADMIN", "/admin"],
+    ["ADMIN", "/admin/usuarios"],
   ] as const)("sends %s to %s", (role, path) => {
     expect(homePathFor(role)).toBe(path);
   });

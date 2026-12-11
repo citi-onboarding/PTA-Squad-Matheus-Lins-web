@@ -6,7 +6,6 @@ import {
   Inbox,
   LayoutDashboard,
   RefreshCw,
-  Settings,
   TriangleAlert,
   UserCog,
   Users,
@@ -61,7 +60,6 @@ const items: {
     page: "received-documents",
     icon: Inbox,
   },
-  { path: "/admin", label: "Administração", page: "admin", icon: Settings },
   {
     path: "/admin/carga",
     label: "Carga do histórico",
@@ -125,8 +123,6 @@ export function PortalMenu({
             <li key={path}>
               <NavLink
                 to={path}
-                // "/admin" must not stay current on "/admin/carga" (F12).
-                end={items.some((other) => other.path.startsWith(`${path}/`))}
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   `rounded-control-v2 duration-hover ease-standard flex min-h-11 items-center gap-3 px-3 text-sm transition-[color,background-color,box-shadow,translate] ${isActive ? "bg-primary-tint text-primary shadow-glow-nav-active font-semibold" : "text-text-secondary hover:text-text hover:translate-x-1"}`

@@ -123,7 +123,7 @@ async function simulateApi(page: Page) {
   await page.getByLabel("E-mail").fill(admin.email);
   await page.getByLabel("Senha").fill("synthetic-admin-password");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/usuarios$/);
   return requestedPages;
 }
 
@@ -150,7 +150,8 @@ for (const width of [390, 1280]) {
       page,
     }) => {
       await simulateApi(page);
-      await page.goto("/admin/usuarios");
+      await page.goto("/admin");
+      await expect(page).toHaveURL(/\/admin\/usuarios$/);
       const records = page.getByRole(width === 390 ? "list" : "table", {
         name: "Usuários",
       });
