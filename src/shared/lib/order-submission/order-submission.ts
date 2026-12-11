@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 // Matches the backend order submission contracts (backend change
-// f07-order-submission): `SubmittedOrder` and `OrderSubmissionProblem`.
+// f07-order-submission): `SubmittedOrder` and `OrderSubmissionProblem`. The
+// finance approval (backend f08-finance-approval) answers with the same shapes.
 const cents = z.number().int();
 
 export const submittedOrderSchema = z.object({

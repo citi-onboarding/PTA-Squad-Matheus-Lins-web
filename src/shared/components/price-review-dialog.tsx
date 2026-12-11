@@ -1,25 +1,27 @@
 import { Button, Modal } from "@/shared/components/workspace-controls";
 import { reais } from "@/shared/lib/brl";
 
-import type { SubmissionOutcome } from "../lib/submission-outcome";
-import type { OrderItem } from "../types/order";
+import type { SubmissionOutcome } from "@/shared/lib/order-submission/submission-outcome";
 
-/** The price review of RN-12: nothing is sent again until Confirmar. */
-export function PriceReview({
+/**
+ * The price review of RN-12: nothing is sent again until Confirmar. Shared by
+ * the seller's send (F07) and the finance approval (F08).
+ */
+export function PriceReviewDialog({
   outcome,
-  items,
+  describe,
   busy,
   onConfirm,
   onClose,
 }: {
   outcome: Extract<SubmissionOutcome, { kind: "price-changed" }>;
-  items: OrderItem[];
+  /** The product description for a code; the code is shown when unknown. */
+  describe: (productCode: string) => string | undefined;
   busy: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
-  const description = (code: string) =>
-    items.find((item) => item.productCode === code)?.description ?? code;
+  const description = (code: string) => describe(code) ?? code;
 
   return (
     <Modal title="Preços atualizados no ERP" onClose={onClose}>

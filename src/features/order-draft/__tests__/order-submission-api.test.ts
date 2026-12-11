@@ -7,7 +7,7 @@ import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 import { server } from "@/shared/testing/msw/server";
 
 import { submitOrder } from "../api/submit-order";
-import { submissionOutcome } from "../lib/submission-outcome";
+import { submissionOutcome } from "@/shared/lib/order-submission/submission-outcome";
 
 const API = "http://localhost:3001";
 const client = () => createApiClient({ baseUrl: API });

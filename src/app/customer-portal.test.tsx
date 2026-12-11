@@ -1086,6 +1086,7 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
       ],
     ],
     // Task #36 (US-010, §4.2): "Pedidos da equipe" for the manager and finance.
+    // F08 / US-008 adds Fila do financeiro for finance only.
     [
       "finance",
       [
@@ -1093,6 +1094,7 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
         "Clientes",
         "Pedidos da equipe",
         "Clientes em risco",
+        "Fila do financeiro",
         "Documentos recebidos",
       ],
     ],

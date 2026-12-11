@@ -1,6 +1,7 @@
 import { useParams, useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/features/auth/hooks/use-session";
+import { ForwardToFinanceButton } from "@/features/finance-approval/components/forward-to-finance-button";
 import { NewOrderPage } from "@/features/order-draft/components/new-order-page";
 import {
   OrderNotFoundPage,
@@ -30,5 +31,18 @@ export function OrderRoute() {
   // Only a positive whole number can be an order (the API refuses 0): no
   // request otherwise.
   if (!/^[1-9]\d*$/.test(id)) return <OrderNotFoundPage />;
-  return <OrderPage key={id} sessionKey={token} id={Number(id)} />;
+  return (
+    <OrderPage
+      key={id}
+      sessionKey={token}
+      id={Number(id)}
+      forwardAction={(orderId, prepare) => (
+        <ForwardToFinanceButton
+          sessionKey={token}
+          orderId={orderId}
+          prepare={prepare}
+        />
+      )}
+    />
+  );
 }

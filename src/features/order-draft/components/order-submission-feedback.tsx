@@ -1,3 +1,4 @@
+import { PriceReviewDialog } from "@/shared/components/price-review-dialog";
 import { Alert, Button } from "@/shared/components/workspace-controls";
 import { reais } from "@/shared/lib/brl";
 
@@ -7,7 +8,6 @@ import {
   SUBMIT_ERROR_MESSAGE,
 } from "../lib/submission-messages";
 import type { OrderItem } from "../types/order";
-import { PriceReview } from "./order-price-review";
 
 /** Fixed texts for rejections whose API text is not Portuguese (design decision 7). */
 const REJECTIONS = {
@@ -35,9 +35,11 @@ export function OrderSubmissionFeedback({
   if (!outcome) return null;
   if (outcome.kind === "price-changed")
     return (
-      <PriceReview
+      <PriceReviewDialog
         outcome={outcome}
-        items={items}
+        describe={(code) =>
+          items.find((item) => item.productCode === code)?.description
+        }
         busy={submission.sending}
         onConfirm={() => submission.confirmPrices(outcome.priceReviewId)}
         onClose={submission.dismiss}

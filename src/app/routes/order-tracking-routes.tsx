@@ -1,6 +1,7 @@
 import { useParams, useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/features/auth/hooks/use-session";
+import { ForwardToFinanceButton } from "@/features/finance-approval/components/forward-to-finance-button";
 import { CancelOrderButton } from "@/features/order-draft/components/cancel-order-button";
 import { MyOrdersPage } from "@/features/order-tracking/components/my-orders-page";
 import {
@@ -62,6 +63,9 @@ export function OrderDetailRoute() {
       id={Number(id)}
       cancelAction={(orderId) => (
         <CancelOrderButton sessionKey={token} orderId={orderId} />
+      )}
+      forwardAction={(orderId) => (
+        <ForwardToFinanceButton sessionKey={token} orderId={orderId} />
       )}
     />
   );

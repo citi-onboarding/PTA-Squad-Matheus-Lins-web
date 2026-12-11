@@ -6,6 +6,7 @@ export type ProtectedPage =
   | "orders"
   | "triage"
   | "churn-risks"
+  | "finance-queue"
   | "dashboard"
   | "contracts"
   | "received-documents"
@@ -21,6 +22,8 @@ const allowedRoles: Record<ProtectedPage, readonly Role[]> = {
   triage: ["SELLER", "MANAGER"],
   // F27 / US-027: Clientes em risco.
   "churn-risks": ["MANAGER", "FINANCE"],
+  // F08 / US-008: Fila do financeiro.
+  "finance-queue": ["FINANCE"],
   dashboard: ["MANAGER", "FINANCE"],
   contracts: ["MANAGER"],
   // F24 / US-024: Documentos recebidos.

@@ -68,6 +68,9 @@ export const trackedOrderDetailSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   createdBy: orderPersonSchema,
   canEdit: z.boolean(),
+  // F08 (backend f08-finance-approval): null when absent.
+  forwardJustification: z.string().nullable().default(null),
+  refusalReason: z.string().nullable().default(null),
 });
 
 const orderHistoryEntrySchema = z.object({

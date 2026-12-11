@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                  |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------- |
+| [f08-finance-approval](f08-finance-approval.md)                 | Forward to finance, the finance queue, and the decision            | in-progress | —                                                             |
 | [f01-admin-landing](f01-admin-landing.md)                       | F01 administrator landing correction                               | in-progress | —                                                             |
 | [f25-price-comparison](f25-price-comparison.md)                 | Compare PDF and ERP prices during order triage                     | in-progress | [0003](../adr/0003-midnight-radiance-2.md)                    |
 | [f28-seller-high-risk](f28-seller-high-risk.md)                 | High-risk customers on the seller's home screen                    | in-progress | —                                                             |
