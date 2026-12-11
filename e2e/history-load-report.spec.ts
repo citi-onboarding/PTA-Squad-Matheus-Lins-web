@@ -108,6 +108,7 @@ const issues = {
       reasonLabel: "Cliente não está no ERP",
       originalValue: "C9901",
       correctedValue: null,
+      rawRow: "894014;C9901;40480;3/3;100,00;02/01/2025;01/04/2025;;Em aberto",
     },
     {
       id: 2,
@@ -118,6 +119,7 @@ const issues = {
       reasonLabel: "Cliente identificado pelo nome",
       originalValue: "Empresa Fictícia Alfa",
       correctedValue: "C0021",
+      rawRow: null,
     },
   ],
   page: 1,
@@ -229,11 +231,44 @@ test("F12 labels the issue cards and keeps every control at 44 px at 390 px", as
     expect(box).toBeGreaterThanOrEqual(44);
 });
 
-test("F12 opens an issue with the keyboard and shows its original value", async ({
+test("F12 keeps the same spacing in every file card at 1280 px", async ({
   page,
 }) => {
   await simulateApi(page, "admin");
   await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/admin/carga");
+
+  // Cards of different heights share a row; the shorter ones must not spread
+  // their content to fill it.
+  const gaps: number[] = [];
+  for (const name of [
+    "Clientes - Comercial.xlsx",
+    "Pedidos 2025-2026 - Comercial.xlsx",
+    "titulos.csv",
+  ]) {
+    const card = page.getByRole("region", { name });
+    const run = await card.getByText(/^Última carga em/).boundingBox();
+    const read = await card.getByText("Lidas", { exact: true }).boundingBox();
+    const discarded = await card
+      .getByText("Descartadas", { exact: true })
+      .boundingBox();
+    gaps.push(
+      Math.round((read?.y ?? 0) - (run?.y ?? 0) - (run?.height ?? 0)),
+      Math.round((discarded?.y ?? 0) - (read?.y ?? 0)),
+    );
+  }
+  // [header gap, row pitch] per card: every card has the same pair.
+  expect(gaps.slice(2), `gaps ${gaps.join(", ")}`).toEqual([
+    ...gaps.slice(0, 2),
+    ...gaps.slice(0, 2),
+  ]);
+});
+
+test("F12 opens an issue with the keyboard and shows its original line at 390 px", async ({
+  page,
+}) => {
+  await simulateApi(page, "admin");
+  await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/admin/carga");
 
   const open = page.getByRole("button", {
@@ -243,8 +278,25 @@ test("F12 opens an issue with the keyboard and shows its original value", async 
   await page.keyboard.press("Enter");
 
   const dialog = page.getByRole("dialog", { name: "Linha 14 de titulos.csv" });
-  await expect(dialog).toContainText("Valor original");
-  await expect(dialog).toContainText("C9901");
+  await expect(dialog).toContainText("Linha original");
+  await expect(dialog).toContainText("894014;C9901;40480;3/3;100,00");
+  // The whole line wraps inside the dialog instead of being cut (F12 #33).
+  const line = await dialog.getByText(/^894014;C9901;/).boundingBox();
+  const box = await dialog.boundingBox();
+  expect(line && box && line.x + line.width).toBeLessThanOrEqual(
+    (box?.x ?? 0) + (box?.width ?? 0),
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  // The title keeps a gap from the first field instead of touching it.
+  const title = await dialog.getByRole("heading").boundingBox();
+  const reason = await dialog.getByText("Motivo").boundingBox();
+  expect(
+    (reason?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0)),
+  ).toBeGreaterThanOrEqual(12);
   expect((await axe(page)).violations).toEqual([]);
 
   await page.keyboard.press("Escape");

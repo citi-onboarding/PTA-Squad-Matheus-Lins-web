@@ -27,6 +27,7 @@ import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { HistoryLoadRoute } from "./routes/history-load-routes";
 import { SignInRoute } from "./routes/sign-in-route";
+import { DocumentRoute, TriageRoute } from "./routes/triage-routes";
 import { UnderConstructionPage } from "./routes/under-construction-page";
 
 /** A provisional internal page, shown only to the roles allowed on it. */
@@ -117,6 +118,22 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole page="new-order">
             <OrderRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "triagem",
+        element: (
+          <RequireRole page="triage">
+            <TriageRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "triagem/:id",
+        element: (
+          <RequireRole page="triage">
+            <DocumentRoute />
           </RequireRole>
         ),
       },
