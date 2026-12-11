@@ -104,7 +104,7 @@ export function MyOrdersPage({
           event.preventDefault();
           onFilter({ q: typed, status, seller: chosenSeller });
         }}
-        className={`grid min-w-0 gap-3`}
+        className={`grid min-w-0 gap-3 ${team ? "md:grid-cols-[minmax(0,1fr)_16rem_16rem]" : "md:grid-cols-[minmax(0,1fr)_16rem]"}`}
       >
         <Input
           label="Buscar por cliente"
