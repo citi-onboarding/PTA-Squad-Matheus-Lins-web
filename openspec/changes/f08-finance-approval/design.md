@@ -51,7 +51,7 @@ for the owning seller and the manager). `src/app` passes the
 nullable strings.
 
 Rejected: importing the forward button inside `order-tracking` (feature
-isolation).
+isolation). The order builder gets the same button through D8.
 
 ### D3. Promote the price dialog and the failed-send reading to `src/shared`
 
@@ -106,7 +106,29 @@ the same fields and actions, following the existing table-to-card pattern of
 `order-table.tsx`. Actions are buttons named with the order number for screen
 readers ("Aprovar pedido #12").
 
+### D8. Forward from the order builder (PM decision 2026-12-11)
+
+"Enviar" is disabled above the stored limit (F06/F07), so a seller rarely
+reaches `CREDIT_BLOCKED` from the screen. The PM chose to offer the forward in
+the over-limit block. `OrderLimitBlock` gains a `forwardAction` slot that
+`src/app` fills with the `finance-approval` forward button, through
+`OrderPage` and `OrderEditor`. `order-draft` passes the slot a
+`prepare()` function: it waits for pending item changes, then, for a `DRAFT`,
+sends the order through the F07 submission and resolves whether the answer was
+the credit block (422 `CREDIT_LIMIT_EXCEEDED`); for a `CREDIT_BLOCKED` order it
+resolves at once without a send. The button forwards only when `prepare()`
+reports the block, then opens the order detail. Any other send outcome stays
+with the F07 submission, which shows it in the builder as before.
+
+Rejected: enabling "Enviar" above the limit (changes F07 and makes the seller
+send twice); a finance-approval copy of the send call (duplicates F07's send
+and its RN-07 handling).
+
 ## Risks / Trade-offs
+
+- [The send before the forward reaches the ERP when the refreshed limit covers
+  the total] → that is the F07 send: the order is sent, nothing is forwarded,
+  and the builder shows the result.
 
 - [Moving F07 code can change the seller's send] → move first with no behavior
   change and run the `order-draft` tests before any new code.

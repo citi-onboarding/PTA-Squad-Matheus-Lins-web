@@ -58,6 +58,59 @@ failure "Não foi possível encaminhar o pedido. Tente novamente.".
 - **WHEN** the API answers the forward with 400, 403, 404, or a server error
 - **THEN** the dialog shows the Portuguese message for that answer and no English text
 
+### Requirement: The seller or manager forwards an over-limit order from the order builder
+
+When the order builder shows that the order total is above the available limit
+("Passou R$ X do limite disponível"), the limit block SHALL offer "Encaminhar ao
+financeiro", with the same dialog, limits, and messages as the order detail, and
+SHALL NOT offer it while the total is within the limit. "Enviar" SHALL stay
+disabled above the limit. Confirming a valid justification SHALL first wait for
+pending item changes. For a `DRAFT` order it SHALL then send the order (US-007),
+and when the API answers the send with the credit block (422
+`CREDIT_LIMIT_EXCEEDED`, the order now `CREDIT_BLOCKED`) it SHALL forward the
+order with the trimmed justification and open the order detail showing
+"Aguardando financeiro". For an order already `CREDIT_BLOCKED` it SHALL forward
+without sending. When the send ends in any other outcome (sent to the ERP, price
+review, or another failure), it SHALL NOT forward: the dialog closes and the
+builder shows that outcome as the seller's send does. When the forward fails
+after the block, the dialog SHALL stay open with the forward message and the
+order stays `CREDIT_BLOCKED`.
+
+#### Scenario: Draft above the limit is sent and forwarded
+
+- **WHEN** the seller, on a draft above the limit, chooses "Encaminhar ao financeiro", types a justification, and confirms
+- **THEN** the order is sent, the API credit-blocks it, the trimmed justification is forwarded, and the order detail shows "Aguardando financeiro"
+
+#### Scenario: Credit-blocked order is forwarded without a send
+
+- **WHEN** the seller opens a credit-blocked order above the limit in the builder and forwards it with a justification
+- **THEN** no send is made, the justification is forwarded, and the order detail shows "Aguardando financeiro"
+
+#### Scenario: The send is not blocked
+
+- **WHEN** the send made before the forward is accepted by the ERP
+- **THEN** nothing is forwarded and the seller sees the sent order as after "Enviar"
+
+#### Scenario: The price changed on the send
+
+- **WHEN** the send made before the forward answers with a price change
+- **THEN** nothing is forwarded, the dialog closes, and the builder shows the price dialog
+
+#### Scenario: The forward fails after the block
+
+- **WHEN** the send credit-blocks the order and the forward answers with a server error
+- **THEN** the dialog shows "Não foi possível encaminhar o pedido. Tente novamente."
+
+#### Scenario: Blank justification in the builder
+
+- **WHEN** the seller confirms the builder's forward with a blank justification
+- **THEN** the dialog shows "Escreva a justificativa." and neither a send nor a forward is made
+
+#### Scenario: Order within the limit
+
+- **WHEN** the order total is within the available limit
+- **THEN** the builder offers no "Encaminhar ao financeiro"
+
 ### Requirement: Finance reads the queue of orders awaiting a decision
 
 The portal SHALL offer the page `/financeiro/fila`, titled "Fila do financeiro",

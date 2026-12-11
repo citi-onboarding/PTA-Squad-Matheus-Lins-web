@@ -10,8 +10,11 @@ approval with the ERP send, and the refusal; the portal needs the screens.
 
 - Order detail of a `CREDIT_BLOCKED` order: "Encaminhar ao financeiro" for the
   order's seller and the manager, with a required justification (1 to 500
-  characters after trimming). The action lives only in the detail, not in the
-  order builder.
+  characters after trimming).
+- Order builder: the over-limit block offers the same "Encaminhar ao
+  financeiro" (PM decision 2026-12-11). Confirming sends the order, which the
+  API credit-blocks, and forwards it; an order already credit-blocked is only
+  forwarded. "Enviar" stays disabled above the limit.
 - New finance-only page `/financeiro/fila` ("Fila do financeiro" in the FINANCE
   menu): orders awaiting finance, oldest forward first, with customer, seller,
   total, available limit, excess, and justification; a table on desktop and
@@ -35,15 +38,15 @@ approval with the ERP send, and the refusal; the portal needs the screens.
 
 Out of scope: any API change (#34 is done); the app notice (F17), e-mail, or
 push; a finance retry of a failed approved send (the API retry is the seller's
-or manager's `POST /orders/:id/submit`); the forward action in the order
-builder; queue pagination or search; expiry or approval limits.
+or manager's `POST /orders/:id/submit`); enabling "Enviar" above the limit;
+queue pagination or search; expiry or approval limits.
 
 ## Capabilities
 
 ### New Capabilities
 
 - `finance-approval`: forwarding a credit-blocked order to finance from the
-  order detail, the finance queue with approval and refusal, and the finance
+  order detail or the order builder's over-limit block, the finance queue with approval and refusal, and the finance
   decision shown on the order (status labels, filter, justification, and
   refusal reason).
 
@@ -66,5 +69,6 @@ labels and filter that this change extends are specified here.)
   `APPROVED`, `REJECTED` (backend `f08-finance-approval`). Validated with Zod.
 - Code: new `src/features/finance-approval`; `order-tracking` (labels, filter,
   detail fields, forward slot); `order-draft` (uses the promoted dialog and
-  parser); `src/shared` (price dialog, submission problem); `src/app` (route,
-  menu entry, `role-access` page, detail slot); DESIGN.md.
+  parser; forward slot in the over-limit block); `src/shared` (price dialog,
+  submission problem); `src/app` (route, menu entry, `role-access` page, detail
+  and builder slots); DESIGN.md.
