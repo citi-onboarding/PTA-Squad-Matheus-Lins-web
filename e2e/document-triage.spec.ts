@@ -108,10 +108,87 @@ const detail = {
   ],
 };
 
+/** An OTHER document with the F24 `other` block (US-024), suggested to the manager. */
+const otherDetail = {
+  ...detail,
+  id: 45,
+  fileName: "reclamacao-entrega-instaladora-garanhuns-comercio.pdf",
+  type: "OTHER",
+  typeReason: "É uma reclamação de entrega, não um pedido nem um contrato.",
+  customer: null,
+  customerCode: null,
+  proposal: null,
+  other: {
+    summary:
+      "Reclamação de entrega: a entrega de ontem chegou com 3 caixas avariadas.",
+    suggestion: {
+      to: "MANAGER",
+      reason: "Trata de uma reclamação comercial do cliente.",
+    },
+    forwarded: null as null | { to: string; byName: string; at: string },
+  },
+};
+
 /** A minimal one-page PDF. */
 const PDF = Buffer.from(
   "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
 );
+
+const draft = {
+  id: 310,
+  customerCode: "C0016",
+  status: "DRAFT",
+  source: "DOCUMENT",
+  items: [
+    {
+      productCode: "P-100",
+      description: "Cabo flexível 2,5 mm 100 m",
+      unit: "RL",
+      quantity: 10,
+      unitPriceCents: 18_990,
+      subtotalCents: 189_900,
+    },
+    {
+      productCode: "FR-01",
+      description: "Frete",
+      unit: "UN",
+      quantity: 1,
+      unitPriceCents: 10_000,
+      subtotalCents: 10_000,
+    },
+  ],
+  totalCents: 199_900,
+  availableLimitCents: 250_000,
+  excessCents: 0,
+  updatedAt: "2026-12-08T14:00:00.000Z",
+  canEdit: true,
+};
+
+const pricedDetail = {
+  ...detail,
+  proposal: {
+    ...detail.proposal,
+    printedTotalCents: 204_900,
+    items: [
+      {
+        ...detail.proposal.items[0],
+        printedUnit: "RL",
+        printedPriceInErpUnitCents: 19_990,
+        metresPerRoll: null,
+        erpPriceCents: 18_990,
+        priceDifferenceCents: 1_000,
+      },
+      {
+        ...detail.proposal.items[1],
+        printedUnit: null,
+        printedPriceInErpUnitCents: null,
+        metresPerRoll: null,
+        erpPriceCents: null,
+        priceDifferenceCents: null,
+      },
+    ],
+  },
+};
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -127,9 +204,11 @@ async function answer(route: Route, status: number, body?: unknown) {
   });
 }
 
-/** Answers the API; returns the order confirmations it received. */
-async function simulateApi(page: Page) {
+/** Answers the API; returns the order confirmations and forwards it received. */
+async function simulateApi(page: Page, documentDetail = detail) {
   const confirmations: unknown[] = [];
+  const forwards: unknown[] = [];
+  let other = structuredClone(otherDetail);
   let uploaded = false;
   await page.addInitScript((token) => {
     sessionStorage.setItem("distrilux.session-token", token);
@@ -155,7 +234,35 @@ async function simulateApi(page: Page) {
       }
       if (path === "/documents")
         return answer(route, 200, { items: uploaded ? [summary] : [] });
-      if (path === "/documents/44") return answer(route, 200, detail);
+      if (path === "/documents/44") {
+        return answer(route, 200, {
+          ...documentDetail,
+          ...(confirmations.length > 0 && {
+            orderId: 310,
+            orderConfirmedBy: { id: seller.id, name: seller.name },
+            orderConfirmedAt: "2026-12-08T14:00:00.000Z",
+          }),
+        });
+      }
+      if (path === "/documents/45") return answer(route, 200, other);
+      if (path === "/documents/45/file")
+        return route.fulfill({
+          status: 200,
+          headers: { ...cors, "content-type": "application/pdf" },
+          body: PDF,
+        });
+      if (path === "/documents/45/forward") {
+        const body = request.postDataJSON() as { to: string };
+        forwards.push(body);
+        // 17:30Z is 14:30 in Recife.
+        const forwarded = {
+          to: body.to,
+          byName: "Patrícia Lins",
+          at: "2026-12-06T17:30:00.000Z",
+        };
+        other = { ...other, other: { ...other.other, forwarded } };
+        return answer(route, 201, forwarded);
+      }
       if (path === "/documents/44/file")
         return route.fulfill({
           status: 200,
@@ -171,15 +278,19 @@ async function simulateApi(page: Page) {
             status: "DRAFT",
             source: "DOCUMENT",
             customerCode: "C0016",
-            totalCents: 199_900,
-            items: [],
+            totalCents: draft.totalCents,
+            items: draft.items,
           },
         });
       }
+      if (path === "/orders/310" && confirmations.length > 0)
+        return answer(route, 200, draft);
+      if (path === "/customers/C0016")
+        return answer(route, 200, { ...detail.customer, status: "ACTIVE" });
       return answer(route, 404, { status: 404 });
     },
   );
-  return confirmations;
+  return { confirmations, forwards };
 }
 
 async function expectAccessible(page: Page) {
@@ -212,7 +323,7 @@ test.describe("F18–F19 / US-018–US-019 Triagem across widths", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
-      const confirmations = await simulateApi(page);
+      const { confirmations } = await simulateApi(page);
       await page.goto("/triagem");
 
       await expect(
@@ -277,6 +388,122 @@ test.describe("F18–F19 / US-018–US-019 Triagem across widths", () => {
           ],
         },
       ]);
+    });
+  }
+});
+
+test.describe("F24 / US-024 forwarding an Outro document from the triage", () => {
+  test("forwards with the keyboard only at 390 px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    const { forwards } = await simulateApi(page);
+    await page.goto("/triagem/45");
+
+    const block = page.getByRole("region", {
+      name: "Documento fora do padrão",
+    });
+    await expect(block).toContainText(
+      "Reclamação de entrega: a entrega de ontem chegou com 3 caixas avariadas.",
+    );
+    const manager = block.getByRole("radio", { name: "Gerente" });
+    await expect(manager).toBeChecked();
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+
+    await tabTo(page, manager);
+    await page.keyboard.press("ArrowLeft");
+    await expect(
+      block.getByRole("radio", { name: "Financeiro" }),
+    ).toBeChecked();
+    const note = block.getByLabel("Nota (opcional)");
+    await tabTo(page, note);
+    await page.keyboard.type("Cobrar o frete da transportadora.");
+    await tabTo(page, block.getByRole("button", { name: "Encaminhar" }));
+    await page.keyboard.press("Enter");
+
+    await expect(block).toContainText(
+      "Encaminhado para Financeiro por Patrícia Lins em 06/12/2026 às 14:30",
+    );
+    expect(forwards).toEqual([
+      { to: "FINANCE", note: "Cobrar o frete da transportadora." },
+    ]);
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+  });
+});
+
+test.describe("F25 / US-025 price comparison (RN-05, RN-13)", () => {
+  for (const width of [390, 1920]) {
+    test(`reviews and confirms priced items with the keyboard at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const { confirmations } = await simulateApi(page, pricedDetail);
+      await page.goto("/triagem/44");
+
+      const result = page.getByRole("region", { name: "Resultado da triagem" });
+      const notice = page.getByText(
+        "Preços impressos no PDF não valem para o pedido",
+        { exact: true },
+      );
+      const freight = result.getByRole("group", { name: "Frete" });
+      const code = freight.getByRole("textbox", { name: "Código do produto" });
+      await expect(code).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+
+      await tabTo(page, code);
+      await expect(code).toBeFocused();
+      await expect(code).toHaveJSProperty("value", "");
+      expect(
+        await code.evaluate((input) => input.matches(":focus-visible")),
+      ).toBe(true);
+
+      await expect(code).toHaveCSS("outline-style", "solid");
+      await expect(code).toHaveCSS("outline-width", "2px");
+
+      // Continue through confirmation even when the new comparison is absent in Red.
+      const priceLabel =
+        width === 390
+          ? result
+              .getByText("Preço PDF / ERP", { exact: true })
+              .filter({ visible: true })
+              .first()
+          : result.getByRole("columnheader", { name: "Preço PDF / ERP" });
+      await expect.soft(priceLabel).toBeVisible({ timeout: 2_000 });
+      await expect.soft(notice).toBeVisible({ timeout: 2_000 });
+      await expect
+        .soft(result.getByText(/\+\s*R\$\s*10,00/).filter({ visible: true }))
+        .toBeVisible({ timeout: 2_000 });
+
+      await page.keyboard.type("FR-01");
+      await tabTo(
+        page,
+        page.getByRole("button", { name: "Confirmar e abrir o pedido" }),
+      );
+      await page.keyboard.press("Enter");
+
+      await expect(page).toHaveURL(/\/pedidos\/310$/);
+      expect(confirmations).toEqual([
+        {
+          items: [
+            { productCode: "P-100", quantity: 10 },
+            { productCode: "FR-01", quantity: 1 },
+          ],
+        },
+      ]);
+      await expect(
+        page.getByText("R$ 1.999,00", { exact: true }).first(),
+      ).toBeVisible();
+      await expect(notice).toHaveCount(0);
+
+      await page.goBack();
+      await expect(
+        result.getByText("Este documento já foi confirmado."),
+      ).toBeVisible();
+      await expect(notice).toHaveCount(0);
+      await expect(
+        result.getByText("Preço PDF / ERP", { exact: true }),
+      ).toHaveCount(0);
     });
   }
 });

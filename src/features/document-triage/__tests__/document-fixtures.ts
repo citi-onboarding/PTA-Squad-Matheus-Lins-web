@@ -212,3 +212,105 @@ export function failedRun(error: string): AgentRun {
     steps: [],
   };
 }
+
+/** The `other` block backend F24 adds to an OTHER document's detail (US-024). */
+export function otherBlock(overrides: Record<string, unknown> = {}) {
+  return {
+    summary:
+      "Reclamação de entrega: a entrega de ontem chegou com 3 caixas avariadas.",
+    suggestion: {
+      to: "MANAGER",
+      reason: "Trata de uma reclamação comercial do cliente.",
+    },
+    forwarded: null,
+    ...overrides,
+  };
+}
+
+/**
+ * A finished OTHER document with the F24 `other` block, which the triage
+ * keeps without knowing its shape (design D12).
+ */
+export function otherDetail(
+  overrides: Partial<DocumentDetail> = {},
+  other: unknown = otherBlock(),
+): DocumentDetail & { other: unknown } {
+  return {
+    ...orderDetail({
+      id: 45,
+      fileName: "reclamacao-entrega.pdf",
+      type: "OTHER",
+      typeReason: "É uma reclamação de entrega, não um pedido nem um contrato.",
+      customer: null,
+      customerCode: null,
+      proposal: null,
+      ...overrides,
+    }),
+    other,
+  };
+}
+
+type PriceComparisonFields = {
+  printedUnit: string | null;
+  printedPriceInErpUnitCents: number | null;
+  metresPerRoll: number | null;
+  erpPriceCents: number | null;
+  priceDifferenceCents: number | null;
+};
+
+type PriceComparisonItem = OrderProposal["items"][number] &
+  PriceComparisonFields;
+
+/** An item priced like the API: the difference is taken in the ERP unit. */
+export function pricedItem(
+  overrides: Partial<Omit<PriceComparisonItem, "priceDifferenceCents">> = {},
+): PriceComparisonItem {
+  const base = { ...orderProposal.items[0], ...overrides };
+  const item = {
+    ...base,
+    printedUnit: "RL",
+    erpPriceCents: 18_990,
+    metresPerRoll: null,
+    printedPriceInErpUnitCents: base.printedPriceCents,
+    ...overrides,
+  };
+  return {
+    ...item,
+    priceDifferenceCents:
+      item.printedPriceInErpUnitCents === null || item.erpPriceCents === null
+        ? null
+        : item.printedPriceInErpUnitCents - item.erpPriceCents,
+  };
+}
+
+export function pricedOrderDetail(
+  items: PriceComparisonItem[] = [
+    pricedItem(),
+    pricedItem({
+      ...orderProposal.items[1],
+      printedUnit: null,
+      printedPriceInErpUnitCents: null,
+      erpPriceCents: null,
+    }),
+  ],
+  alerts: OrderProposal["alerts"] = [],
+) {
+  const proposal = {
+    ...orderProposal,
+    items,
+    alerts,
+    totalCents: items.reduce(
+      (total, item) => total + (item.erpPriceCents ?? 0) * (item.quantity ?? 0),
+      0,
+    ),
+    printedTotalCents: items.every(
+      (item) => item.printedPriceCents !== null && (item.quantity ?? 0) > 0,
+    )
+      ? items.reduce(
+          (total, item) => total + item.printedPriceCents! * item.quantity!,
+          0,
+        )
+      : null,
+  };
+  return { ...orderDetail(), proposal };
+}

@@ -67,14 +67,25 @@ afterEach(() => {
 function renderBlock(other: OtherDocument, onForwarded = vi.fn()) {
   setSessionToken("token-seller");
   const queryClient = createQueryClient();
-  render(
+  const client = createBrowserApiClient({ baseUrl: API });
+  const tree = (current: OtherDocument) => (
     <QueryClientProvider client={queryClient}>
-      <ApiClientProvider client={createBrowserApiClient({ baseUrl: API })}>
-        <ForwardBlock documentId={12} other={other} onForwarded={onForwarded} />
+      <ApiClientProvider client={client}>
+        <ForwardBlock
+          documentId={12}
+          other={current}
+          onForwarded={onForwarded}
+        />
       </ApiClientProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { user: userEvent.setup(), onForwarded };
+  const { rerender } = render(tree(other));
+  return {
+    user: userEvent.setup(),
+    onForwarded,
+    /** The host passes the document it read again. */
+    showAgain: (current: OtherDocument) => rerender(tree(current)),
+  };
 }
 
 const destination = (name: "Financeiro" | "Gerente") =>
@@ -172,6 +183,33 @@ describe("F24 / US-024 the forward block of an OTHER document", () => {
       await screen.findByText("Este documento já foi encaminhado."),
     ).toBeVisible();
     expect(onForwarded).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the conflict message once the reread document shows who forwarded it (2026-12-10)", async () => {
+    forwardFailure = 409;
+    const { user, showAgain } = renderBlock(pending());
+
+    await user.click(screen.getByRole("button", { name: "Encaminhar" }));
+    await screen.findByText("Este documento já foi encaminhado.");
+    showAgain({
+      ...pending(),
+      forwarded: {
+        to: "MANAGER",
+        byName: "Marina Costa",
+        at: "2026-12-06T17:30:00.000Z",
+      },
+    });
+
+    expect(
+      screen.getByText(
+        "Encaminhado para Gerente por Marina Costa em 06/12/2026 às 14:30",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Este documento já foi encaminhado."),
+    ).toBeVisible();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Encaminhar" })).toBeNull();
   });
 
   it("keeps the form and never shows the API text on another failure", async () => {

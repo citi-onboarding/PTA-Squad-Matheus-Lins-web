@@ -27,6 +27,10 @@ import {
   finishedRun,
   orderDetail,
   orderSummary,
+  otherBlock,
+  otherDetail,
+  pricedItem,
+  pricedOrderDetail,
 } from "@/features/document-triage/__tests__/document-fixtures";
 import type {
   AgentStep,
@@ -1677,3 +1681,437 @@ describe("F18–F20 errors in Portuguese only", { timeout: 15_000 }, () => {
     expect(screen.queryByText(/still for review/)).toBeNull();
   });
 });
+
+describe(
+  "F24 / US-024 forwarding an Outro document from the triage (design D12)",
+  { timeout: 15_000 },
+  () => {
+    const SUMMARY =
+      "Reclamação de entrega: a entrega de ontem chegou com 3 caixas avariadas.";
+    /** A status the next forward answers with instead of 201. */
+    let forwardFailure: 409 | null;
+    const detailReads = (id: number) =>
+      requests.filter((request) => request === `GET /documents/${id}`).length;
+    const forwardBlock = () =>
+      screen.findByRole("region", { name: "Documento fora do padrão" });
+
+    beforeEach(() => {
+      forwardFailure = null;
+      details[45] = [otherDetail()];
+      server.use(
+        http.post(
+          `${API}/documents/:id/forward`,
+          async ({ request, params }) => {
+            const body = (await request.json()) as { to: string };
+            writes.push({ route: route(request), body });
+            // 17:30Z is 14:30 in Recife.
+            const forwarded = {
+              to: forwardFailure ? "MANAGER" : body.to,
+              byName: forwardFailure ? "Marina Costa" : "Patrícia Lins",
+              at: "2026-12-06T17:30:00.000Z",
+            };
+            details[Number(params.id)] = [
+              otherDetail({}, otherBlock({ forwarded })),
+            ];
+            if (forwardFailure)
+              return problem(409, "The document was already forwarded.");
+            return HttpResponse.json(forwarded, { status: 201 });
+          },
+        ),
+      );
+    });
+
+    it("shows the summary with the suggested Gerente selected and its reason", async () => {
+      renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      const region = await result();
+      expect(region).toContainElement(block);
+      expect(within(block).getByText(SUMMARY)).toBeVisible();
+      expect(
+        within(block).getByRole("radio", { name: "Gerente" }),
+      ).toBeChecked();
+      expect(
+        within(block).getByRole("radio", { name: "Financeiro" }),
+      ).not.toBeChecked();
+      expect(
+        within(block).getByText(/Trata de uma reclamação comercial do cliente/),
+      ).toBeVisible();
+    });
+
+    it("places the block after the type and reason and before the steps", async () => {
+      renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      const reason = within(await result()).getByText(
+        "É uma reclamação de entrega, não um pedido nem um contrato.",
+      );
+      const steps = within(await result()).getByRole("heading", {
+        name: "Passos da triagem",
+      });
+      expect(
+        reason.compareDocumentPosition(block) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        block.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("forwards to Financeiro with the note and reads the document again", async () => {
+      const { user } = renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      await user.click(
+        within(block).getByRole("radio", { name: "Financeiro" }),
+      );
+      await user.type(
+        within(block).getByLabelText("Nota (opcional)"),
+        "Cobrar o frete da transportadora.",
+      );
+      const readsBefore = detailReads(45);
+      await user.click(
+        within(block).getByRole("button", { name: "Encaminhar" }),
+      );
+
+      expect(
+        await within(block).findByText(
+          "Encaminhado para Financeiro por Patrícia Lins em 06/12/2026 às 14:30",
+        ),
+      ).toBeVisible();
+      expect(writes).toEqual([
+        {
+          route: "POST /documents/45/forward",
+          body: { to: "FINANCE", note: "Cobrar o frete da transportadora." },
+        },
+      ]);
+      await waitFor(() => expect(detailReads(45)).toBeGreaterThan(readsBefore));
+      expect(screen.queryByRole("button", { name: "Encaminhar" })).toBeNull();
+    });
+
+    it("shows who forwarded an already forwarded document, without the form", async () => {
+      details[45] = [
+        otherDetail(
+          {},
+          otherBlock({
+            forwarded: {
+              to: "MANAGER",
+              byName: "Marina Costa",
+              at: "2026-12-06T17:30:00.000Z",
+            },
+          }),
+        ),
+      ];
+      renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      expect(
+        within(block).getByText(
+          "Encaminhado para Gerente por Marina Costa em 06/12/2026 às 14:30",
+        ),
+      ).toBeVisible();
+      expect(within(block).queryByRole("radio")).toBeNull();
+      expect(
+        within(block).queryByRole("button", { name: "Encaminhar" }),
+      ).toBeNull();
+    });
+
+    it("reads the document again after a 409", async () => {
+      forwardFailure = 409;
+      const { user } = renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      const readsBefore = detailReads(45);
+      await user.click(
+        within(block).getByRole("button", { name: "Encaminhar" }),
+      );
+
+      expect(
+        await screen.findByText("Este documento já foi encaminhado."),
+      ).toBeVisible();
+      await waitFor(() => expect(detailReads(45)).toBeGreaterThan(readsBefore));
+      expect(
+        await screen.findByText(
+          "Encaminhado para Gerente por Marina Costa em 06/12/2026 às 14:30",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.getByText("Este documento já foi encaminhado."),
+      ).toBeVisible();
+      expect(screen.queryByRole("radio")).toBeNull();
+    });
+
+    it("starts another document from its own suggestion", async () => {
+      details[46] = [otherDetail({ id: 46, fileName: "boleto.pdf" })];
+      const { user, router } = renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      await user.click(
+        within(block).getByRole("radio", { name: "Financeiro" }),
+      );
+      expect(
+        within(block).getByRole("radio", { name: "Financeiro" }),
+      ).toBeChecked();
+
+      await router.navigate("/triagem/46");
+
+      await screen.findByRole("heading", { level: 1, name: "boleto.pdf" });
+      expect(
+        within(await forwardBlock()).getByRole("radio", { name: "Gerente" }),
+      ).toBeChecked();
+    });
+
+    it.each([
+      ["an order", 42, () => orderDetail()],
+      ["a contract", 43, () => contractDetail()],
+      [
+        "an unreadable Outro",
+        45,
+        () => otherDetail({ status: "UNREADABLE", runs: [] }),
+      ],
+      [
+        "an Outro with an invalid block",
+        45,
+        () => otherDetail({}, { summary: 3 }),
+      ],
+    ])("shows no forward block for %s", async (_case, id, detail) => {
+      details[id] = [detail()];
+      renderPortal(`/triagem/${id}`);
+
+      await screen.findByRole("region", { name: "Resultado da triagem" });
+      await screen.findByRole("heading", { level: 1 });
+      expect(
+        screen.queryByRole("region", { name: "Documento fora do padrão" }),
+      ).toBeNull();
+      expect(screen.queryByRole("button", { name: "Encaminhar" })).toBeNull();
+    });
+  },
+);
+
+describe(
+  "F25 / US-025 comparing PDF and ERP prices (RN-05, RN-13)",
+  { timeout: 15_000 },
+  () => {
+    const heading = "Preço PDF / ERP";
+    const notice = "Preços impressos no PDF não valem para o pedido";
+
+    async function comparisonRow(description: string) {
+      const item = await proposedItem(description);
+      return item.closest<HTMLElement>("tr, li") ?? item;
+    }
+
+    it.each([
+      { printed: 124_456, erp: 1_000, signed: /\+\s*R\$\s*1\.234,56/ },
+      { printed: 1_000, erp: 2_500, signed: /[-−]\s*R\$\s*15,00/ },
+      { printed: 2_500, erp: 2_500, signed: null },
+    ])(
+      "compares $printed and $erp in the same known unit",
+      async ({ printed, erp, signed }) => {
+        answerDetail(
+          42,
+          pricedOrderDetail([
+            pricedItem({ printedPriceCents: printed, erpPriceCents: erp }),
+          ]),
+        );
+        renderPortal("/triagem/42");
+
+        const row = within(await comparisonRow("Cabo flexível 2,5 mm 100 m"));
+        expect((await row.findAllByText(money(printed)))[0]).toBeVisible();
+        expect(row.getAllByText(money(erp))).toHaveLength(
+          printed === erp ? 2 : 1,
+        );
+        if (signed) {
+          expect(row.getByText(signed)).toBeVisible();
+        } else {
+          expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+        }
+      },
+    );
+
+    it("omits the comparison and notice when all printed prices are null", async () => {
+      answerDetail(
+        42,
+        pricedOrderDetail([pricedItem({ printedPriceCents: null })]),
+      );
+      renderPortal("/triagem/42");
+
+      await proposedItem("Cabo flexível 2,5 mm 100 m");
+      expect(screen.queryAllByText(heading)).toHaveLength(0);
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+      expect(screen.getByText(money(189_900))).toBeVisible();
+    });
+
+    it("opens the comparison for a sole printed price of zero", async () => {
+      answerDetail(
+        42,
+        pricedOrderDetail([
+          pricedItem({ printedPriceCents: 0, erpPriceCents: 0 }),
+        ]),
+      );
+      renderPortal("/triagem/42");
+
+      const row = within(await comparisonRow("Cabo flexível 2,5 mm 100 m"));
+      expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
+      expect(row.getAllByText("R$ 0,00")).toHaveLength(2);
+      expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+    });
+
+    it("shows only the available prices on each row of a partially priced PDF", async () => {
+      answerDetail(
+        42,
+        pricedOrderDetail([
+          pricedItem({ printedPriceCents: 3_200, erpPriceCents: 3_000 }),
+          pricedItem({
+            productCode: "P-200",
+            description: "Tomada",
+            printedPriceCents: null,
+            erpPriceCents: 4_000,
+          }),
+          pricedItem({
+            productCode: null,
+            description: "Frete",
+            printedPriceCents: 5_100,
+            erpPriceCents: null,
+          }),
+          pricedItem({
+            productCode: null,
+            description: "Embalagem",
+            printedPriceCents: null,
+            erpPriceCents: null,
+          }),
+        ]),
+      );
+      renderPortal("/triagem/42");
+
+      await proposedItem("Cabo flexível 2,5 mm 100 m");
+      for (const [description, expected] of [
+        ["Tomada", ["R$ 40,00"]],
+        ["Frete", ["R$ 51,00"]],
+        ["Embalagem", []],
+      ] as const) {
+        const row = within(await comparisonRow(description));
+        for (const price of expected)
+          expect(row.getByText(price)).toBeVisible();
+        expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+      }
+    });
+
+    it("shows advisory PDF-only values for a legacy response", async () => {
+      answerDetail(42, orderDetail());
+      renderPortal("/triagem/42");
+
+      const row = within(await comparisonRow("Cabo flexível 2,5 mm 100 m"));
+      expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
+      expect(row.getByText("R$ 199,90")).toBeVisible();
+      expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+    });
+
+    it.each(["Un.", "pç", " UND "])(
+      "highlights the difference for the printed unit %j that the API reads as UN",
+      async (printedUnit) => {
+        answerDetail(
+          42,
+          pricedOrderDetail([
+            pricedItem({
+              printedUnit,
+              unit: "UN",
+              printedPriceCents: 3_200,
+              erpPriceCents: 3_000,
+            }),
+          ]),
+        );
+        renderPortal("/triagem/42");
+
+        const row = within(await comparisonRow("Cabo flexível 2,5 mm 100 m"));
+        expect(await row.findByText(/\+\s*R\$\s*2,00/)).toBeVisible();
+      },
+    );
+
+    it("shows the printed price per metre, its price per roll and the difference per roll", async () => {
+      const item = pricedItem({
+        printedUnit: "metros",
+        unit: "RL",
+        printedPriceCents: 320,
+        printedPriceInErpUnitCents: 32_000,
+        metresPerRoll: 100,
+        erpPriceCents: 29_900,
+      });
+      answerDetail(
+        42,
+        pricedOrderDetail([item], orderDetail().proposal!.alerts),
+      );
+      renderPortal("/triagem/42");
+
+      const rowElement = await comparisonRow(item.description);
+      const row = within(rowElement);
+      expect(await row.findByText("R$ 3,20")).toBeVisible();
+      expect(rowElement).toHaveTextContent("metros");
+      expect(row.getByText(/=\s*R\$\s*320,00 por RL de 100 m/)).toBeVisible();
+      expect(row.getByText("R$ 299,00")).toBeVisible();
+      expect(row.getByText(/\+\s*R\$\s*21,00/)).toBeVisible();
+      expect(row.getByText(PRICE)).toBeVisible();
+    });
+
+    it("shows both prices without a difference when the API cannot compare the units", async () => {
+      const item = pricedItem({
+        printedUnit: "cx",
+        unit: "UN",
+        printedPriceCents: 100,
+        printedPriceInErpUnitCents: null,
+        erpPriceCents: 4_200,
+      });
+      answerDetail(42, pricedOrderDetail([item]));
+      renderPortal("/triagem/42");
+
+      const rowElement = await comparisonRow(item.description);
+      const row = within(rowElement);
+      expect(await row.findByText("R$ 1,00")).toBeVisible();
+      expect(row.getByText("R$ 42,00")).toBeVisible();
+      expect(rowElement).toHaveTextContent("cx");
+      expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+      expect(row.queryByText(/^=/)).not.toBeInTheDocument();
+    });
+
+    it("highlights the difference the API returns without reading the unit labels", async () => {
+      const item = pricedItem({
+        printedUnit: "pacote",
+        unit: "PCT",
+        printedPriceCents: 1_300,
+        erpPriceCents: 1_000,
+      });
+      answerDetail(42, pricedOrderDetail([item]));
+      renderPortal("/triagem/42");
+
+      const row = within(await comparisonRow(item.description));
+      expect(await row.findByText(/\+\s*R\$\s*3,00/)).toBeVisible();
+    });
+
+    it("shows the ERP total and the exact printed-price notice", async () => {
+      const detail = pricedOrderDetail();
+      answerDetail(42, detail);
+      renderPortal("/triagem/42");
+
+      await proposedItem("Cabo flexível 2,5 mm 100 m");
+      expect(screen.getByText("R$ 1.899,00")).toBeVisible();
+      expect(screen.queryByText("R$ 2.049,00")).not.toBeInTheDocument();
+      expect(screen.getByText(notice, { exact: true })).toBeVisible();
+    });
+
+    it("keeps the comparison off a confirmed document with retained proposal prices", async () => {
+      const detail = pricedOrderDetail();
+      answerDetail(42, {
+        ...confirmedBy("Carla Menezes", 310),
+        proposal: detail.proposal,
+      });
+      renderPortal("/triagem/42");
+
+      await screen.findByText("Este documento já foi confirmado.");
+      expect(screen.queryByText(heading)).not.toBeInTheDocument();
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+      expect(
+        screen.queryAllByText(/^Preço impresso|^R\$\s*199,90$/),
+      ).toHaveLength(0);
+      expect(screen.getByRole("link", { name: "Abrir pedido" })).toBeVisible();
+    });
+  },
+);

@@ -61,6 +61,10 @@ the seller the decision on the order, on top of the backend change
   `role-access` page for FINANCE, and both slots (detail and builder) filled
   with `ForwardToFinanceButton`, so no feature imports another.
 - DESIGN.md's order status mapping gains "Aprovado" and "Recusado" (D1).
+- Merge with `develop` (2026-12-11): task #36 (`f10-team-orders`) had
+  already added the three labels, the filter statuses, and the DESIGN.md rows
+  with the same values, so this change keeps `develop`'s version of them and
+  adds only the detail fields and the `forwardAction` slot to `order-tracking`.
 
 ## Resulting behavior
 

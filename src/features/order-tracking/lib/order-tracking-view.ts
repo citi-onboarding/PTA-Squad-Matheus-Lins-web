@@ -13,19 +13,19 @@ const statusViews: Partial<
 > = {
   DRAFT: { label: "Rascunho", tone: "neutral" },
   CREDIT_BLOCKED: { label: "Bloqueado por crédito", tone: "warning" },
-  SUBMITTING: { label: "Enviando", tone: "info" },
-  SENT_TO_ERP: { label: "Enviado ao ERP", tone: "success" },
-  SUBMIT_ERROR: { label: "Erro de envio", tone: "error" },
-  // F08 / US-008 (design D6).
   AWAITING_FINANCE: { label: "Aguardando financeiro", tone: "warning" },
   APPROVED: { label: "Aprovado", tone: "info" },
   REJECTED: { label: "Recusado", tone: "error" },
+  SUBMITTING: { label: "Enviando", tone: "info" },
+  SENT_TO_ERP: { label: "Enviado ao ERP", tone: "success" },
+  SUBMIT_ERROR: { label: "Erro de envio", tone: "error" },
   CANCELLED: { label: "Cancelado", tone: "neutral" },
 };
 
 /**
- * The pt-BR label and DESIGN.md variant of an order status. A status the
- * contract adds later shows its raw value instead of failing.
+ * The pt-BR label and DESIGN.md variant of an order status (the finance
+ * statuses since task #36). A status without a label shows its raw value
+ * instead of failing.
  */
 export function orderStatusView(status: OrderStatus): {
   label: string;
@@ -49,7 +49,7 @@ export function erpNumberView(erpOrderNumber: number | null): {
   return { text, label: text };
 }
 
-/** The status filter's choices: "Todos" (empty) and every tracked status. */
+/** The status filter's choices: "Todos" (empty) and the five statuses. */
 export const STATUS_FILTER_OPTIONS = [
   { value: "", label: "Todos" },
   ...TRACKED_ORDER_STATUSES.map((status) => ({

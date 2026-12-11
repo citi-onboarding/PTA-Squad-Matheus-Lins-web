@@ -189,6 +189,42 @@ API keeps sending.
   its title, and a change in the lookup summaries degrades to titles only
   instead of breaking the screen.
 
+### D12. The F24 forward block through a slot filled by `src/app` (2026-12-10)
+
+The block (`src/features/document-forwarding/components/forward-block.tsx`,
+on `develop`) takes `documentId`, `other`, and `onForwarded`, and calls
+`onForwarded` after a success and after a 409. Features never import each
+other, so the triage cannot render it.
+
+- `DocumentDetailPage` takes an optional
+  `renderOther(document, refresh) => ReactNode` and passes it to the findings,
+  which render it for an OTHER document right after the type and the reason
+  and before the steps, only when the triage has a result.
+- `DocumentRoute` in `src/app/routes/triage-routes.tsx` fills it: it parses
+  `document.other` with `otherDocumentSchema.nullable().catch(null)` and renders
+  `<ForwardBlock key={document.id} … onForwarded={refresh} />`, or nothing.
+- The triage detail schema keeps `other: z.unknown().optional()`: the triage
+  does not know its shape, the fixtures stay valid, and an older backend or an
+  invalid block only hides the forward block.
+- `refresh` is the detail query's `refetch`, so `src/app` never learns the
+  triage's query key (D4).
+- `key={document.id}` starts every document from its own suggestion, since the
+  block keeps the chosen destination in local state.
+- After a 409 the reread document is already forwarded, so the block hides its
+  form; the conflict message used to live in the form and vanished. The block
+  now keeps "Este documento já foi encaminhado." above "Encaminhado para…"
+  (F24 component change, 2026-12-10). Rejected: show only who forwarded; the
+  person would not learn why their forward did not count.
+
+- Rejected: import `ForwardBlock` in the triage. It breaks the feature boundary
+  rule and the boundaries lint.
+- Rejected: move `ForwardBlock` to `src/shared`. It is feature behavior with its
+  own mutation, not shared UI.
+- Rejected: render the block in the route outside the result section. It would
+  sit outside "Resultado da triagem" and could not appear before the steps.
+- Rejected: copy `otherDocumentSchema` into the triage. Two schemas of the same
+  contract would drift.
+
 ## Risks / Trade-offs
 
 - [F19/F20 change before their merge] → The shapes are confined to the Zod

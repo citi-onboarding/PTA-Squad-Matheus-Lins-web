@@ -101,7 +101,7 @@ gains `AWAITING_FINANCE` warning, `APPROVED` info, `REJECTED` error, and
 
 ### D7. Queue layout
 
-Desktop (`md` and up) uses the v2 table; below it, each order is a card with
+Desktop (`xl` and up, like Meus pedidos) uses the v2 table; below it, each order is a card with
 the same fields and actions, following the existing table-to-card pattern of
 `order-table.tsx`. Actions are buttons named with the order number for screen
 readers ("Aprovar pedido #12").

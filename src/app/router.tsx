@@ -1,10 +1,9 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
 import { ProtectedLayout } from "@/features/auth/components/protected-layout";
 import { RequireRole } from "@/features/auth/components/require-role";
 import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect";
-import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
 import { ErpSyncHistoryRoute, UserAccountsRoute } from "./routes/admin-routes";
@@ -29,23 +28,6 @@ import { RouteErrorPage } from "./routes/route-error-page";
 import { HistoryLoadRoute } from "./routes/history-load-routes";
 import { SignInRoute } from "./routes/sign-in-route";
 import { DocumentRoute, TriageRoute } from "./routes/triage-routes";
-import { UnderConstructionPage } from "./routes/under-construction-page";
-
-/** A provisional internal page, shown only to the roles allowed on it. */
-function rolePage(
-  path: string,
-  page: ProtectedPage,
-  title: string,
-): RouteObject {
-  return {
-    path,
-    element: (
-      <RequireRole page={page}>
-        <UnderConstructionPage title={title} />
-      </RequireRole>
-    ),
-  };
-}
 
 export const routes: RouteObject[] = [
   {
@@ -186,7 +168,14 @@ export const routes: RouteObject[] = [
           </RequireRole>
         ),
       },
-      rolePage("admin", "admin", "Administração"),
+      {
+        path: "admin",
+        element: (
+          <RequireRole page="admin">
+            <Navigate to="/admin/usuarios" replace />
+          </RequireRole>
+        ),
+      },
       {
         path: "admin/usuarios",
         element: (

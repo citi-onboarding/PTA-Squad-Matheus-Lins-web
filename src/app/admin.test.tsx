@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -210,13 +210,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderPortal(path: string, role = "ADMIN") {
+function renderPortal(path: string, role = "ADMIN", previousPath?: string) {
   actor = { ...admin, role };
   if (role) setSessionToken(role === "ADMIN" ? ADMIN_TOKEN : `token-${role}`);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const router = createMemoryRouter(routes, {
+    initialEntries: previousPath ? [previousPath, path] : [path],
+  });
   render(
     <QueryClientProvider client={queryClient}>
       <ApiClientProvider client={createBrowserApiClient({ baseUrl: API })}>
@@ -272,8 +274,18 @@ async function fillSeller(
 }
 
 describe("F01 / US-001 administrative navigation (RN-08)", () => {
-  it("offers both pages to ADMIN and follows the real menu links", async () => {
-    const { user } = renderPortal("/admin");
+  it("replaces the legacy admin entry and goes back to the previous page", async () => {
+    const { router } = renderPortal("/admin", "ADMIN", HISTORY);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(USERS));
+    expect(await usersTable()).toBeInTheDocument();
+    await act(() => router.navigate(-1));
+    expect(await historyTable()).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(HISTORY);
+  });
+
+  it("opens the existing user and sync pages from the admin menu", async () => {
+    const { user } = renderPortal(HISTORY);
     const menu = within(
       await screen.findByRole("navigation", { name: "Menu principal" }),
     );
@@ -290,22 +302,26 @@ describe("F01 / US-001 administrative navigation (RN-08)", () => {
   });
 
   it.each([
+    ["MANAGER", "/admin"],
     ["MANAGER", USERS],
     ["MANAGER", HISTORY],
+    ["SELLER", "/admin"],
     ["SELLER", USERS],
     ["SELLER", HISTORY],
+    ["FINANCE", "/admin"],
     ["FINANCE", USERS],
     ["FINANCE", HISTORY],
   ])(
     "CA05 denies %s at %s without a menu entry or administrative request",
     async (role, path) => {
-      renderPortal(path, role);
+      const { router } = renderPortal(path, role);
       expect(
         await screen.findByRole("heading", {
           level: 1,
           name: DENIAL,
         }),
       ).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(path);
       const menu = within(
         screen.getByRole("navigation", { name: "Menu principal" }),
       );
@@ -320,7 +336,7 @@ describe("F01 / US-001 administrative navigation (RN-08)", () => {
     },
   );
 
-  it.each([USERS, HISTORY])(
+  it.each(["/admin", USERS, HISTORY])(
     "sends a visitor at %s to sign-in",
     async (path) => {
       const { router } = renderPortal(path, "");

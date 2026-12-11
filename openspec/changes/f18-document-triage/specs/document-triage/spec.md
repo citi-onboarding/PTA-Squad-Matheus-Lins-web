@@ -124,8 +124,8 @@ customer SHALL be marked "Fora da sua carteira" and SHALL read "Carteira de
 outro vendedor", without the name or the code of the seller who owns it (PM,
 2026-12-09); the notes found in the document, presented as text found in the
 document that was not followed (RN-19); and the agent steps in order. For an
-"Outro" document the result SHALL show only the type and the reason, besides the
-steps. No credit data is shown (backend ADR 0015).
+"Outro" document the result SHALL show only the type, the reason, the forward
+block (next requirement but one), and the steps. No credit data is shown (backend ADR 0015).
 
 Each step SHALL have a Portuguese title chosen by its kind and tool, and SHALL
 never show JSON, a byte count, or a tool name (PM, 2026-12-09):
@@ -164,7 +164,7 @@ SHALL show only its title.
 #### Scenario: Other document
 
 - **WHEN** the document type is OTHER
-- **THEN** the result shows "Outro", the reason, and the steps, and offers no confirmation
+- **THEN** the result shows "Outro", the reason, and the steps, and offers no confirmation of an order or a contract
 
 #### Scenario: Steps in Portuguese
 
@@ -421,6 +421,52 @@ SHALL follow the existing expired-session flow.
 - **WHEN** a request answers 422 with the detail "An item is still for review"
 - **THEN** the page shows only its Portuguese message
 
+### Requirement: An "Outro" document can be forwarded from the result
+
+For a DONE document of type OTHER whose detail carries a valid `other` block
+(backend F24), the result SHALL show the F24 forward block after the type and
+the reason and before the steps: the summary, "Financeiro" and "Gerente" with
+the suggested destination selected and its reason, an optional note, and
+"Encaminhar" (US-024). After a forward, or a 409, the document SHALL be read
+again, so the block shows "Encaminhado para [Financeiro|Gerente] por [nome] em
+[data e hora]" without the form; after a 409, "Este documento já foi
+encaminhado." SHALL stay next to that text (2026-12-10). Opening another document SHALL start from that
+document's own suggestion. ORDER and CONTRACT documents SHALL NOT show the
+block; an OTHER document without a result (unreadable, failed, or processing)
+SHALL show only its state message; a detail without a valid `other` SHALL show
+no block.
+
+#### Scenario: Suggested destination preselected
+
+- **WHEN** a seller opens a DONE OTHER document whose suggestion is MANAGER
+- **THEN** the result shows the summary, "Gerente" selected, and the suggestion's reason
+
+#### Scenario: Switch and forward
+
+- **WHEN** the person selects "Financeiro", writes a note, and activates "Encaminhar"
+- **THEN** `POST /documents/:id/forward` carries `{ to: "FINANCE", note }`
+- **AND** the document is read again and the result shows "Encaminhado para Financeiro por" with the name and the date, without the form
+
+#### Scenario: Already forwarded
+
+- **WHEN** the OTHER document's `other.forwarded` is set
+- **THEN** the result shows to whom, by whom and when, and no form
+
+#### Scenario: Forward conflict
+
+- **WHEN** the forward answers 409 because someone else forwarded it first
+- **THEN** the document is read again and the result shows "Este documento já foi encaminhado." next to "Encaminhado para" with the name and the date, without the form
+
+#### Scenario: Another document starts from its own suggestion
+
+- **WHEN** the person selects "Financeiro" on an OTHER document suggested to MANAGER and then opens another OTHER document suggested to MANAGER
+- **THEN** "Gerente" is selected on the second document
+
+#### Scenario: No block for orders, contracts, and unreadable documents
+
+- **WHEN** the document is an ORDER or a CONTRACT, or an OTHER document that is UNREADABLE
+- **THEN** the result shows no forward block
+
 ### Requirement: The flow works at 390 px and by keyboard
 
 At 390 px wide the list, the detail, the order review, and the contract form
@@ -431,3 +477,9 @@ SHALL be reachable and usable by keyboard, with AA contrast.
 
 - **WHEN** a seller uploads, opens the result, corrects an item, and confirms using only the keyboard on a 390 px screen
 - **THEN** every step is reachable, the page never scrolls horizontally, and axe reports no violation
+
+#### Scenario: Forwarding an "Outro" document by keyboard at 390 px
+
+- **WHEN** a seller opens a DONE OTHER document on a 390 px screen using only the keyboard
+- **THEN** Tab reaches the destination, an arrow key switches it, Tab reaches the note and then "Encaminhar", and Enter forwards
+- **AND** the confirmation text appears, the page never scrolls horizontally, and axe reports no violation

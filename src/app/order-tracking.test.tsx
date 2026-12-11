@@ -335,35 +335,32 @@ const shownIds = (table: HTMLElement) =>
     );
 
 describe("F09 / US-009 Meus pedidos in the menu", () => {
+  // Task #36: the manager and finance get "Pedidos da equipe" (US-010, §4.2).
   it.each([
-    ["seller", "/clientes", true],
-    ["manager", "/clientes", true],
-    ["finance", "/clientes", false],
-    ["admin", "/admin", false],
-  ] as const)("offers Meus pedidos to %s: %s", async (actor, path, shown) => {
-    renderPortal(path, actor);
+    ["seller", "/clientes", "Meus pedidos"],
+    ["manager", "/clientes", "Pedidos da equipe"],
+    ["finance", "/clientes", "Pedidos da equipe"],
+    ["admin", "/admin/usuarios", null],
+  ] as const)(
+    "offers the orders entry to %s: %s",
+    async (actor, path, label) => {
+      renderPortal(path, actor);
 
-    const menu = await screen.findByRole("navigation", {
-      name: "Menu principal",
-    });
-    if (shown)
-      expect(
-        within(menu).getByRole("link", { name: "Meus pedidos" }),
-      ).toHaveAttribute("href", "/pedidos");
-    else
-      expect(
-        within(menu).queryByRole("link", { name: "Meus pedidos" }),
-      ).not.toBeInTheDocument();
-  });
-
-  it("shows the access-denied page to finance without asking for orders", async () => {
-    renderPortal("/pedidos", "finance");
-
-    expect(
-      await screen.findByText("Você não tem acesso a esta página"),
-    ).toBeInTheDocument();
-    expect(listCalls).toEqual([]);
-  });
+      const menu = await screen.findByRole("navigation", {
+        name: "Menu principal",
+      });
+      if (label)
+        expect(within(menu).getByRole("link", { name: label })).toHaveAttribute(
+          "href",
+          "/pedidos",
+        );
+      else
+        for (const name of ["Meus pedidos", "Pedidos da equipe"])
+          expect(
+            within(menu).queryByRole("link", { name }),
+          ).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe("F09 / US-009 the order list", () => {
@@ -467,7 +464,7 @@ describe("F09 / US-009 the order list", () => {
     expect(router.state.location.search).toBe("?status=CREDIT_BLOCKED");
   });
 
-  it("offers Todos, the five statuses, the finance statuses, and Cancelado in the status filter", async () => {
+  it("offers Todos and every tracked status in the status filter", async () => {
     renderPortal("/pedidos");
     await ordersTable();
 
@@ -479,12 +476,12 @@ describe("F09 / US-009 the order list", () => {
       "Todos",
       "Rascunho",
       "Bloqueado por crédito",
-      "Enviando",
-      "Enviado ao ERP",
-      "Erro de envio",
       "Aguardando financeiro",
       "Aprovado",
       "Recusado",
+      "Enviando",
+      "Enviado ao ERP",
+      "Erro de envio",
       "Cancelado",
     ]);
   });
@@ -630,13 +627,6 @@ describe("F09 / US-009 the order list", () => {
     expect(
       screen.queryByRole("link", { name: "Continuar montando" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("lets a manager open Meus pedidos", async () => {
-    listed = allOrders.filter((order) => order.createdBy.id === 3);
-    renderPortal("/pedidos", "manager");
-
-    expect(shownIds(await ordersTable())).toEqual([8]);
   });
 });
 
@@ -880,17 +870,104 @@ describe("F09 / US-009 the customer's portal orders in the record", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows no block to finance and asks for no orders", async () => {
+  // Task #36 (PRD §4.2): finance sees all customers and orders.
+  it("shows finance the customer's portal orders", async () => {
     renderPortal("/clientes/C0016", "finance");
 
-    await screen.findByRole("heading", {
-      level: 1,
-      name: "Instaladora Garanhuns Ltda",
-    });
     expect(
-      screen.queryByRole("region", { name: "Pedidos deste cliente no portal" }),
+      await screen.findByRole("region", {
+        name: "Pedidos deste cliente no portal",
+      }),
+    ).toBeInTheDocument();
+    expect(listCalls.at(-1)?.get("customerCode")).toBe("C0016");
+  });
+});
+
+// Task #36 (F10, US-010, PRD §4.2): the manager and finance see the team.
+describe("Task #36 Pedidos da equipe", () => {
+  const teamTable = () =>
+    screen.findByRole("table", { name: "Pedidos da equipe" });
+
+  beforeEach(() => {
+    server.use(
+      http.get(`${API}/orders/sellers`, () =>
+        HttpResponse.json({
+          items: [
+            { id: 3, name: "Marina Costa" },
+            { id: 1, name: "Patrícia Lins" },
+            { id: 2, name: "Rafael Souza" },
+          ],
+        }),
+      ),
+    );
+  });
+
+  it("shows the manager every order with a Vendedor column", async () => {
+    renderPortal("/pedidos", "manager");
+
+    const table = await teamTable();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Pedidos da equipe" }),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByRole("columnheader", { name: "Vendedor" }),
+    ).toBeInTheDocument();
+    expect(shownIds(table)).toEqual([9, 8, 7, 6, 5]);
+    expect(rowOf(table, 8)).toHaveTextContent("Marina Costa");
+  });
+
+  it("filters by seller and keeps it in the address with the other filters", async () => {
+    const { router, user } = renderPortal("/pedidos?status=DRAFT", "manager");
+    await teamTable();
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Vendedor" }),
+      "Rafael Souza",
+    );
+
+    await waitFor(() => {
+      expect(listCalls.at(-1)?.get("sellerUserId")).toBe("2");
+    });
+    expect(listCalls.at(-1)?.get("status")).toBe("DRAFT");
+    expect(router.state.location.search).toContain("vendedor=2");
+    expect(router.state.location.search).toContain("status=DRAFT");
+  });
+
+  it("keeps Meus pedidos without a seller filter for a seller", async () => {
+    renderPortal("/pedidos", "seller");
+
+    await ordersTable();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Meus pedidos" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Vendedor" }),
     ).not.toBeInTheDocument();
-    expect(listCalls).toEqual([]);
+    expect(listCalls.every((call) => !call.has("sellerUserId"))).toBe(true);
+  });
+
+  it("lets finance open Pedidos da equipe", async () => {
+    renderPortal("/pedidos", "finance");
+
+    expect(shownIds(await teamTable())).toEqual([9, 8, 7, 6, 5]);
+  });
+
+  it("shows finance a draft without any action to build, edit, or send", async () => {
+    server.use(
+      http.get(`${API}/orders/:id`, ({ params }) => {
+        const order = allOrders.find((o) => o.id === Number(params.id));
+        return order
+          ? HttpResponse.json({ ...detailOf(order), canEdit: false })
+          : HttpResponse.json({ status: 404 }, { status: 404 });
+      }),
+    );
+    renderPortal("/pedidos/5/detalhes", "finance");
+    await screen.findByRole("region", { name: "Resumo do pedido" });
+    for (const name of ["Continuar montando", "Tentar de novo"])
+      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Novo pedido" }),
+    ).not.toBeInTheDocument();
   });
 });
 
