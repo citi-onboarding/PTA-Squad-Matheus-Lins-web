@@ -38,13 +38,21 @@ The change affects only Web navigation. There is no external API, integration, d
 | `pnpm test:coverage` | `Tests  1123 passed (1123)`. Overall: 95.55% statements, 93.19% branches, 96.93% functions, 96.49% lines. The configured shared-library thresholds passed.            |
 | `pnpm test:e2e`      | `2 skipped / 134 passed (4.7m)`. Includes Chromium at 390 px and 1280 px with axe.                                                                                    |
 
-The opt-in disposable Backend checks were skipped. Manual integrated acceptance remains pending.
+The opt-in disposable Backend checks were skipped.
+
+Review fixes (2026-12-11): the task specification was added at `docs/tasks/admin-landing/task.md`, and three tests that still opened `/admin` as the administrator page (`customer-portal.test.tsx`, `history-load-report.test.tsx`, `order-tracking.test.tsx`) now open `/admin/usuarios`, so only the redirect tests exercise `/admin`. After the fixes: `pnpm verify` exit 0, `Test Files  76 passed (76)`, `Tests  1123 passed (1123)`, `Totals: 27 passed, 0 failed (27 items)`.
+
+Manual check (2026-12-11), Chromium against the running portal and a local API at `develop` with the seed users:
+
+- Lucas Moura (ADMIN) at 390 and 1280 px: sign-in lands on `/admin/usuarios`; opening `/admin` ends on `/admin/usuarios`; no "Em construção"; no "Administração" in the menu; no horizontal scroll; no page error.
+- Fernanda Cavalcanti (MANAGER), Patrícia Lins (SELLER), and Sérgio Barros (FINANCE): sign-in lands on `/painel`, `/clientes`, and `/painel` as before; opening `/admin` keeps the URL and shows "Você não tem acesso a esta página".
 
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/f01-admin-landing/proposal.md)
 - [Auth specification](../../openspec/changes/f01-admin-landing/specs/auth/spec.md)
 - [Design](../../openspec/changes/f01-admin-landing/design.md)
+- [Task](../tasks/admin-landing/task.md)
 - [Tasks and TDD evidence](../../openspec/changes/f01-admin-landing/tasks.md)
 - Existing design reference: ADR 0003. New ADR not applicable. The redirect is a small, reversible routing decision within the existing authorization boundary.
 
