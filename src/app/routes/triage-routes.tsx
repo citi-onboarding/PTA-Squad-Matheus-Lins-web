@@ -1,6 +1,8 @@
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useSession } from "@/features/auth/hooks/use-session";
+import { ForwardBlock } from "@/features/document-forwarding/components/forward-block";
+import { otherDocumentSchema } from "@/features/document-forwarding/types/document-forward";
 import {
   DocumentDetailPage,
   DocumentNotFound,
@@ -42,6 +44,21 @@ export function DocumentRoute() {
       canSaveContract={user.role === "MANAGER"}
       // The new-order screen opens the Draft (design D8).
       onOrderOpened={(orderId) => void navigate(`/pedidos/${orderId}`)}
+      // F24 joins the triage here: features never import each other (design D12).
+      renderOther={(document, refresh) => {
+        const other = otherDocumentSchema
+          .nullable()
+          .catch(null)
+          .parse(document.other ?? null);
+        return other ? (
+          <ForwardBlock
+            key={document.id}
+            documentId={document.id}
+            other={other}
+            onForwarded={refresh}
+          />
+        ) : null;
+      }}
     />
   );
 }
