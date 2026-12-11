@@ -848,6 +848,16 @@ describe("F08 / US-008 finance approves an order", () => {
       for (const action of screen.getAllByRole("button", { name }))
         expect(action).toBeDisabled();
     release();
+
+    // Until the outcome is shown: then the other order can be decided again.
+    await expectShown(
+      "Pedido #21 aprovado e enviado ao ERP com o número 98300.",
+    );
+    await waitFor(() => {
+      for (const name of ["Aprovar pedido #22", "Recusar pedido #22"])
+        for (const action of screen.getAllByRole("button", { name }))
+          expect(action).toBeEnabled();
+    });
   });
 
   it("opens the price dialog with descriptions and approves again with the price review", async () => {

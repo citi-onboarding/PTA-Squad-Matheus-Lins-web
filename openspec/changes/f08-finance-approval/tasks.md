@@ -19,7 +19,7 @@
 - [x] 3.6 Developer writes tests for labels and filter: three labels in detail, history, Meus pedidos, and customer orders; justification and refusal reason in the detail; filter asks for each status
 - [x] 3.7 Developer writes the Playwright + axe test of the whole flow at 390 px by keyboard and the axe check at 1280 px
 - [x] 3.8 Run the tests and confirm they fail for the expected reasons; typecheck clean
-- [ ] 3.9 Checkpoint with the PM on the Red tests
+- [x] 3.9 Checkpoint with the PM on the Red tests
 
 ## 4. Green
 
@@ -55,6 +55,6 @@
 - [x] 6.1 Run the gates with `citi-verify-scope` (`format:check`, `verify`, `test:coverage`, `build`, `test:e2e`)
 - [x] 6.2 Check in a real browser against the local API at 390 and 1280 px and by keyboard only; capture screenshots
 - [x] 6.3 Write `docs/changes/f08-finance-approval.md` with `citi-close-change`, evaluate the ADR, update the index
-- [ ] 6.4 Review with `citi-review-change`
+- [x] 6.4 Review with `citi-review-change`
 - [ ] 6.5 Prepare the pull request into `develop` with `citi-prepare-pr`; the developer opens it
 - [ ] 6.6 After the merge and an explicit confirmation: `openspec archive`, mark `docs/changes` as shipped, update the indexes

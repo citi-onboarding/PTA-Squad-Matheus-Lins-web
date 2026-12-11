@@ -155,22 +155,19 @@ passed`; both files `Tests 69 passed (69)`; `order-builder`,
   `6 passed`.
 - Review fixes, Refactor: the eight affected test files
   `Test Files 8 passed (8)`, `Tests 245 passed (245)`.
+- Second review: the "one approval at a time" test now waits for the outcome
+  and checks that the other order's actions are enabled again; with the lock
+  held on purpose (a temporary change, then restored) it failed with
+  `expect(element).toBeEnabled()` / "Received element is not enabled";
+  restored, `src/app/finance-approval.test.tsx` ran `Tests 58 passed (58)`.
 - `pnpm format:check`: "All matched files use Prettier code style!".
 - `pnpm verify` as its steps (the machine runs out of memory with several
   workers): `pnpm typecheck` clean, `pnpm lint` clean, `pnpm spec:validate`
   `Totals: 25 passed, 0 failed (25 items)`, `pnpm skills:check` passed; the
-  test step is the coverage runs below.
-- `pnpm test:coverage --maxWorkers=1`, first run: `Test Files 1 failed | 74
-passed (75)`, `Tests 1 failed | 1147 passed (1148)`; the failure was
-  `commercial-dashboard.test.tsx` "offers a retry when the overdue list
-  fails", a wait timeout under load (the run took 1063 s) in a file this
-  change does not touch; alone it ran `Tests 28 passed (28)`.
-- `pnpm test:coverage --maxWorkers=1`, second run: no failing test, but five
-  files could not start (`spawn ENOMEM`): `Test Files 69 passed (70)`,
-  `Tests 1014 passed (1035)`; all files 95.03% statements, 91.71% branches,
-  96.92% functions, 96.28% lines. The three files named in the log
-  (`triage-view`, `session-token`, `generate-feature`) ran alone
-  `Test Files 3 passed (3)`, `Tests 40 passed (40)`.
+  test step is the coverage run below.
+- `pnpm test:coverage --maxWorkers=1`: `Test Files 75 passed (75)`,
+  `Tests 1148 passed (1148)`; all files 95.73% statements, 93.23% branches,
+  97.01% functions, 96.71% lines.
 - `pnpm build`: `built in 9.91s`.
 - `pnpm test:e2e --workers=1`: `135 passed`, `2 skipped` (the
   `admin-backend` tests, which need a real backend).
