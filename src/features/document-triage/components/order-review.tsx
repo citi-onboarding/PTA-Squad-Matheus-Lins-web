@@ -7,10 +7,13 @@ import {
   Input,
   StatusBadge,
 } from "@/shared/components/workspace-controls";
+import { DataTable } from "@/shared/components/workspace-records";
+import type { DataColumn } from "@/shared/components/workspace-records";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 import { reais } from "@/shared/lib/brl";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatRecifeDateTime } from "@/shared/lib/format-recife";
+import { useMediaQuery } from "@/shared/lib/use-media-query";
 
 import { useOrderReview } from "../hooks/use-order-review";
 import { confirmationOf, itemAlertsOf } from "../lib/order-review";
@@ -85,11 +88,6 @@ function ProposedItem({
       </legend>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <span>{item.unit}</span>
-        {item.printedPriceCents !== null && (
-          <span className="text-text-secondary">
-            Preço impresso {reais(item.printedPriceCents)}
-          </span>
-        )}
         {item.needsReview && <StatusBadge label="Revisar" tone="warning" />}
       </div>
       {item.needsReview && item.reviewReason && (
@@ -168,6 +166,96 @@ function ProposedItem({
   );
 }
 
+// The same-denomination labels recognized by the document proposal contract.
+const unitAliases: Readonly<Record<string, string>> = {
+  m: "M",
+  mt: "M",
+  mts: "M",
+  metro: "M",
+  metros: "M",
+  rl: "RL",
+  rolo: "RL",
+  rolos: "RL",
+  un: "UN",
+  und: "UN",
+  unid: "UN",
+  unidade: "UN",
+  unidades: "UN",
+  pc: "UN",
+  pca: "UN",
+  peca: "UN",
+  pecas: "UN",
+  cx: "CX",
+  caixa: "CX",
+  caixas: "CX",
+};
+
+function knownUnit(unit: string | null | undefined) {
+  const label = unit
+    ?.trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+  return label && Object.hasOwn(unitAliases, label) ? unitAliases[label] : null;
+}
+
+function ListedPrice({
+  origin,
+  cents,
+  unit,
+}: {
+  origin: "PDF" | "ERP";
+  cents: number;
+  unit?: string | null;
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-2 text-sm 2xl:justify-end">
+      <span className={term}>{origin}</span>
+      <span className="whitespace-nowrap">{reais(cents)}</span>
+      {unit && <span className="wrap-anywhere">{unit}</span>}
+    </div>
+  );
+}
+
+function PriceComparison({ item }: { item: ProposalItem }) {
+  const {
+    printedPriceCents,
+    printedUnit,
+    erpPriceCents,
+    unit,
+    priceDifferenceCents,
+  } = item;
+  const pdfUnit = knownUnit(printedUnit);
+  const showDifference =
+    printedPriceCents != null &&
+    erpPriceCents != null &&
+    priceDifferenceCents != null &&
+    priceDifferenceCents !== 0 &&
+    pdfUnit !== null &&
+    pdfUnit === knownUnit(unit);
+
+  return (
+    <div className="grid gap-1">
+      {printedPriceCents !== null && (
+        <ListedPrice
+          origin="PDF"
+          cents={printedPriceCents}
+          unit={printedUnit}
+        />
+      )}
+      {erpPriceCents != null && (
+        <ListedPrice origin="ERP" cents={erpPriceCents} unit={unit} />
+      )}
+      {showDifference && (
+        <strong className="text-warning text-sm whitespace-nowrap">
+          {priceDifferenceCents > 0 ? "+" : "−"}
+          {reais(Math.abs(priceDifferenceCents))}
+        </strong>
+      )}
+    </div>
+  );
+}
+
 /**
  * The seller reviews the proposed items, corrects codes and quantities,
  * removes lines, and confirms (F19, US-019). Corrections stay on the screen
@@ -193,7 +281,12 @@ export function OrderReview({
   const titleId = useId();
   const alertsTitleId = useId();
   const noticeId = useId();
+  const wideReview = useMediaQuery("(min-width: 96rem)");
   const editable = mode === "edit" || mode === "no-customer";
+  const showPrices =
+    mode !== "confirmed" &&
+    !confirm.isSuccess &&
+    proposal.items.some((item) => item.printedPriceCents !== null);
 
   const confirmation = confirmationOf(items);
   const shown = attempted && !confirmation.ok ? confirmation : undefined;
@@ -201,6 +294,34 @@ export function OrderReview({
     shown?.reason === "items"
       ? shown.problems.find((problem) => problem.index === index)
       : undefined;
+
+  const rows = proposal.items.map((item, index) => ({ item, index }));
+  const columns: DataColumn<(typeof rows)[number]>[] = [
+    {
+      key: "review",
+      header: "Revisão do item",
+      fullWidthOnCards: true,
+      cell: ({ item, index }) => (
+        <ProposedItem
+          item={item}
+          index={index}
+          review={items[index]}
+          problem={problemOf(index)}
+          alerts={itemAlertsOf(proposal, item.productCode)}
+          editable={editable}
+          dispatch={dispatch}
+        />
+      ),
+    },
+  ];
+  if (showPrices) {
+    columns.push({
+      key: "prices",
+      header: "Preço PDF / ERP",
+      numeric: true,
+      cell: ({ item }) => <PriceComparison item={item} />,
+    });
+  }
 
   function submit() {
     setAttempted(true);
@@ -213,7 +334,7 @@ export function OrderReview({
   return (
     <section aria-labelledby={titleId} className="grid gap-4">
       <h3 id={titleId} className={sectionTitle}>
-        Itens propostos
+        Itens lidos
       </h3>
       {proposal.alerts.length > 0 && (
         <section aria-labelledby={alertsTitleId} className="grid gap-2">
@@ -229,24 +350,20 @@ export function OrderReview({
           </ul>
         </section>
       )}
-      <div className="grid gap-3">
-        {proposal.items.map((item, index) => (
-          <ProposedItem
-            key={index}
-            item={item}
-            index={index}
-            review={items[index]}
-            problem={problemOf(index)}
-            alerts={itemAlertsOf(proposal, item.productCode)}
-            editable={editable}
-            dispatch={dispatch}
-          />
-        ))}
-      </div>
+      <DataTable
+        caption="Itens lidos"
+        columns={columns}
+        rows={rows}
+        rowKey={({ index }) => index}
+        layout={wideReview ? "table" : "cards"}
+      />
       <p className="flex flex-wrap items-baseline gap-x-3">
-        <span className={term}>Total proposto</span>
+        <span className={term}>Total pelo preço do ERP</span>
         <span className="font-semibold">{reais(proposal.totalCents)}</span>
       </p>
+      {showPrices && (
+        <p className={term}>Preços impressos no PDF não valem para o pedido</p>
+      )}
       {shown?.reason === "items" && (
         <Alert>Confira os itens antes de abrir o pedido.</Alert>
       )}

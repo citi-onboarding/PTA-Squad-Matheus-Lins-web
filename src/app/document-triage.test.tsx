@@ -27,6 +27,8 @@ import {
   finishedRun,
   orderDetail,
   orderSummary,
+  pricedItem,
+  pricedOrderDetail,
 } from "@/features/document-triage/__tests__/document-fixtures";
 import type {
   AgentStep,
@@ -1677,3 +1679,195 @@ describe("F18–F20 errors in Portuguese only", { timeout: 15_000 }, () => {
     expect(screen.queryByText(/still for review/)).toBeNull();
   });
 });
+
+describe(
+  "F25 / US-025 comparing PDF and ERP prices (RN-05, RN-13)",
+  { timeout: 15_000 },
+  () => {
+    const heading = "Preço PDF / ERP";
+    const notice = "Preços impressos no PDF não valem para o pedido";
+
+    async function comparisonRow(description: string) {
+      const item = await proposedItem(description);
+      return item.closest<HTMLElement>("tr, li") ?? item;
+    }
+
+    it.each([
+      { printed: 124_456, erp: 1_000, signed: /\+\s*R\$\s*1\.234,56/ },
+      { printed: 1_000, erp: 2_500, signed: /[-−]\s*R\$\s*15,00/ },
+      { printed: 2_500, erp: 2_500, signed: null },
+    ])(
+      "compares $printed and $erp in the same known unit",
+      async ({ printed, erp, signed }) => {
+        answerDetail(
+          42,
+          pricedOrderDetail([
+            pricedItem({ printedPriceCents: printed, erpPriceCents: erp }),
+          ]),
+        );
+        renderPortal("/triagem/42");
+
+        const row = within(await comparisonRow("Cabo flexível 2,5 mm 100 m"));
+        expect((await row.findAllByText(money(printed)))[0]).toBeVisible();
+        expect(row.getAllByText(money(erp))).toHaveLength(
+          printed === erp ? 2 : 1,
+        );
+        if (signed) {
+          expect(row.getByText(signed)).toBeVisible();
+        } else {
+          expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+        }
+      },
+    );
+
+    it("omits the comparison and notice when all printed prices are null", async () => {
+      answerDetail(
+        42,
+        pricedOrderDetail([pricedItem({ printedPriceCents: null })]),
+      );
+      renderPortal("/triagem/42");
+
+      await proposedItem("Cabo flexível 2,5 mm 100 m");
+      expect(screen.queryAllByText(heading)).toHaveLength(0);
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+      expect(screen.getByText(money(189_900))).toBeVisible();
+    });
+
+    it("opens the comparison for a sole printed price of zero", async () => {
+      answerDetail(
+        42,
+        pricedOrderDetail([
+          pricedItem({ printedPriceCents: 0, erpPriceCents: 0 }),
+        ]),
+      );
+      renderPortal("/triagem/42");
+
+      const row = within(await comparisonRow("Cabo flexível 2,5 mm 100 m"));
+      expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
+      expect(row.getAllByText("R$ 0,00")).toHaveLength(2);
+      expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+    });
+
+    it("shows only the available prices on each row of a partially priced PDF", async () => {
+      answerDetail(
+        42,
+        pricedOrderDetail([
+          pricedItem({ printedPriceCents: 3_200, erpPriceCents: 3_000 }),
+          pricedItem({
+            productCode: "P-200",
+            description: "Tomada",
+            printedPriceCents: null,
+            erpPriceCents: 4_000,
+          }),
+          pricedItem({
+            productCode: null,
+            description: "Frete",
+            printedPriceCents: 5_100,
+            erpPriceCents: null,
+          }),
+          pricedItem({
+            productCode: null,
+            description: "Embalagem",
+            printedPriceCents: null,
+            erpPriceCents: null,
+          }),
+        ]),
+      );
+      renderPortal("/triagem/42");
+
+      await proposedItem("Cabo flexível 2,5 mm 100 m");
+      for (const [description, expected] of [
+        ["Tomada", ["R$ 40,00"]],
+        ["Frete", ["R$ 51,00"]],
+        ["Embalagem", []],
+      ] as const) {
+        const row = within(await comparisonRow(description));
+        for (const price of expected)
+          expect(row.getByText(price)).toBeVisible();
+        expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+      }
+    });
+
+    it("shows advisory PDF-only values for a legacy response", async () => {
+      answerDetail(42, orderDetail());
+      renderPortal("/triagem/42");
+
+      const row = within(await comparisonRow("Cabo flexível 2,5 mm 100 m"));
+      expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
+      expect(row.getByText("R$ 199,90")).toBeVisible();
+      expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      { printedUnit: "metros", unit: "RL", alert: false },
+      { printedUnit: "metros", unit: "RL", alert: true },
+      { printedUnit: null, unit: "RL", alert: false },
+      { printedUnit: "metros", unit: "", alert: false },
+      { printedUnit: "xyz", unit: "xyz", alert: false },
+    ])(
+      "keeps both prices without a raw delta for $printedUnit / $unit (alert: $alert)",
+      async ({ printedUnit, unit, alert }) => {
+        const item = pricedItem({
+          printedUnit,
+          unit,
+          printedPriceCents: 149,
+          erpPriceCents: alert ? 7_500 : 7_450,
+        });
+        const alerts = alert ? orderDetail().proposal!.alerts : [];
+        answerDetail(42, pricedOrderDetail([item], alerts));
+        renderPortal("/triagem/42");
+
+        const rowElement = await comparisonRow(item.description);
+        const row = within(rowElement);
+        if (alert) {
+          expect(row.getByText(PRICE)).toBeVisible();
+          expect(
+            within(screen.getByRole("region", { name: "Alertas" })).getByText(
+              PRICE,
+            ),
+          ).toBeVisible();
+        } else {
+          expect(
+            screen.queryByRole("region", { name: "Alertas" }),
+          ).not.toBeInTheDocument();
+        }
+        expect(await row.findByText(/R\$\s*1,49/)).toBeVisible();
+        expect(
+          row.getByText(alert ? /R\$\s*75,00/ : /R\$\s*74,50/),
+        ).toBeVisible();
+        if (printedUnit) expect(rowElement).toHaveTextContent(printedUnit);
+        if (unit) expect(rowElement).toHaveTextContent(unit);
+        expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+        expect(row.queryByText(/preços equivalentes/i)).not.toBeInTheDocument();
+      },
+    );
+
+    it("shows the ERP total and the exact printed-price notice", async () => {
+      const detail = pricedOrderDetail();
+      answerDetail(42, detail);
+      renderPortal("/triagem/42");
+
+      await proposedItem("Cabo flexível 2,5 mm 100 m");
+      expect(screen.getByText("R$ 1.899,00")).toBeVisible();
+      expect(screen.queryByText("R$ 2.049,00")).not.toBeInTheDocument();
+      expect(screen.getByText(notice, { exact: true })).toBeVisible();
+    });
+
+    it("keeps the comparison off a confirmed document with retained proposal prices", async () => {
+      const detail = pricedOrderDetail();
+      answerDetail(42, {
+        ...confirmedBy("Carla Menezes", 310),
+        proposal: detail.proposal,
+      });
+      renderPortal("/triagem/42");
+
+      await screen.findByText("Este documento já foi confirmado.");
+      expect(screen.queryByText(heading)).not.toBeInTheDocument();
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+      expect(
+        screen.queryAllByText(/^Preço impresso|^R\$\s*199,90$/),
+      ).toHaveLength(0);
+      expect(screen.getByRole("link", { name: "Abrir pedido" })).toBeVisible();
+    });
+  },
+);

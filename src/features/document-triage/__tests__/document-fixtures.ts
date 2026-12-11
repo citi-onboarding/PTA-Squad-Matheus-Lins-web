@@ -212,3 +212,61 @@ export function failedRun(error: string): AgentRun {
     steps: [],
   };
 }
+
+type PriceComparisonFields = {
+  printedUnit: string | null;
+  erpPriceCents: number | null;
+  priceDifferenceCents: number | null;
+};
+
+type PriceComparisonItem = OrderProposal["items"][number] &
+  PriceComparisonFields;
+
+export function pricedItem(
+  overrides: Partial<Omit<PriceComparisonItem, "priceDifferenceCents">> = {},
+): PriceComparisonItem {
+  const item = {
+    ...orderProposal.items[0],
+    printedUnit: "RL",
+    erpPriceCents: 18_990,
+    ...overrides,
+  };
+  return {
+    ...item,
+    priceDifferenceCents:
+      item.printedPriceCents === null || item.erpPriceCents === null
+        ? null
+        : item.printedPriceCents - item.erpPriceCents,
+  };
+}
+
+export function pricedOrderDetail(
+  items: PriceComparisonItem[] = [
+    pricedItem(),
+    pricedItem({
+      ...orderProposal.items[1],
+      printedUnit: null,
+      erpPriceCents: null,
+    }),
+  ],
+  alerts: OrderProposal["alerts"] = [],
+) {
+  const proposal = {
+    ...orderProposal,
+    items,
+    alerts,
+    totalCents: items.reduce(
+      (total, item) => total + (item.erpPriceCents ?? 0) * (item.quantity ?? 0),
+      0,
+    ),
+    printedTotalCents: items.every(
+      (item) => item.printedPriceCents !== null && (item.quantity ?? 0) > 0,
+    )
+      ? items.reduce(
+          (total, item) => total + item.printedPriceCents! * item.quantity!,
+          0,
+        )
+      : null,
+  };
+  return { ...orderDetail(), proposal };
+}
