@@ -113,7 +113,9 @@ reaches `CREDIT_BLOCKED` from the screen. The PM chose to offer the forward in
 the over-limit block. `OrderLimitBlock` gains a `forwardAction` slot that
 `src/app` fills with the `finance-approval` forward button, through
 `OrderPage` and `OrderEditor`. `order-draft` passes the slot a
-`prepare()` function: it waits for pending item changes, then, for a `DRAFT`,
+`prepare()` function: it waits for pending item changes and resolves false
+without a send when the saved order is then within the limit (the dialog
+closes and the builder offers "Enviar"); otherwise, for a `DRAFT`, it
 sends the order through the F07 submission and resolves whether the answer was
 the credit block (422 `CREDIT_LIMIT_EXCEEDED`); for a `CREDIT_BLOCKED` order it
 resolves at once without a send. The button forwards only when `prepare()`
@@ -132,8 +134,11 @@ and its RN-07 handling).
 
 - [Moving F07 code can change the seller's send] → move first with no behavior
   change and run the `order-draft` tests before any new code.
-- [The approval waits for the ERP] → that order's actions are disabled and show
-  that it is sending; other orders stay usable.
+- [The approval waits for the ERP] → that order shows that it is sending and
+  every order's "Aprovar" and "Recusar" are disabled until the outcome is
+  shown, so one outcome is on screen at a time and no order is approved twice.
+  Rejected: parallel approvals with a message per order (more state, no gain
+  for one finance user).
 - [The description read for the price dialog fails] → the dialog falls back to
   the product code, which the API always sends.
 - [Two finance users decide the same order] → the API answers 409; the screen

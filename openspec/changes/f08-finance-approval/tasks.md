@@ -42,6 +42,14 @@
 - [x] 7.4 Green: `forwardAction` slot and `prepare()` in `order-draft`, `prepare` in the forward button, builder slot in `src/app`
 - [x] 7.5 Refactor; rerun the tests and the gates of 6.1
 
+## 8. Review fixes (6.4 review, 2026-12-11)
+
+- [x] 8.1 Update the spec, design, and tasks with `openspec-update-change`: one approval at a time in the queue, and no send or forward when a pending change brings the builder order within the limit; run `openspec validate f08-finance-approval --strict`
+- [x] 8.2 Developer writes the Red tests: every order's "Aprovar" and "Recusar" disabled while an approval runs; nothing sent or forwarded when a pending change brings a draft or a credit-blocked order within the limit
+- [x] 8.3 Run the tests and confirm they fail for the expected reasons
+- [x] 8.4 Green: disable every queue order's actions while an approval runs; `prepare()` checks the saved order's excess after the wait
+- [x] 8.5 Refactor; rerun the tests and the gates of 6.1; update `docs/changes/f08-finance-approval.md`
+
 ## 6. Consolidation
 
 - [x] 6.1 Run the gates with `citi-verify-scope` (`format:check`, `verify`, `test:coverage`, `build`, `test:e2e`)

@@ -65,7 +65,9 @@ When the order builder shows that the order total is above the available limit
 financeiro", with the same dialog, limits, and messages as the order detail, and
 SHALL NOT offer it while the total is within the limit. "Enviar" SHALL stay
 disabled above the limit. Confirming a valid justification SHALL first wait for
-pending item changes. For a `DRAFT` order it SHALL then send the order (US-007),
+pending item changes. When the saved order is then within the limit, it SHALL
+NOT send or forward: the dialog closes and the builder offers "Enviar ao ERP".
+Otherwise, for a `DRAFT` order it SHALL then send the order (US-007),
 and when the API answers the send with the credit block (422
 `CREDIT_LIMIT_EXCEEDED`, the order now `CREDIT_BLOCKED`) it SHALL forward the
 order with the trimmed justification and open the order detail showing
@@ -111,6 +113,11 @@ order stays `CREDIT_BLOCKED`.
 - **WHEN** the order total is within the available limit
 - **THEN** the builder offers no "Encaminhar ao financeiro"
 
+#### Scenario: A pending change brings the order within the limit
+
+- **WHEN** the seller lowers a quantity so the total is within the limit and confirms the forward before the change is saved
+- **THEN** once the change is saved nothing is sent or forwarded, the dialog closes, and "Enviar ao ERP" is enabled
+
 ### Requirement: Finance reads the queue of orders awaiting a decision
 
 The portal SHALL offer the page `/financeiro/fila`, titled "Fila do financeiro",
@@ -151,7 +158,9 @@ SHALL see "Você não tem acesso a esta página" and no menu entry.
 ### Requirement: Finance approves an order and sees the send outcome
 
 Each queue order SHALL offer "Aprovar". Approving SHALL send the approval and,
-while it runs, disable that order's actions and show that it is sending. Every
+while it runs, show on that order that it is sending and disable "Aprovar" and
+"Recusar" on every queue order, so no second decision starts before the outcome
+is shown. Every
 outcome SHALL be shown in Portuguese next to that order or as a page message,
 and the queue SHALL be read again after every outcome except the price review:
 
@@ -178,6 +187,11 @@ and the queue SHALL be read again after every outcome except the price review:
 
 - **WHEN** finance chooses "Aprovar" on a queue order and the API sends it to the ERP
 - **THEN** the page shows the ERP number and the order leaves the queue
+
+#### Scenario: One approval at a time
+
+- **WHEN** finance approves an order and the API has not answered yet
+- **THEN** that order shows that it is sending, and "Aprovar" and "Recusar" are disabled on every queue order until the outcome is shown
 
 #### Scenario: Seller sees the approval
 
