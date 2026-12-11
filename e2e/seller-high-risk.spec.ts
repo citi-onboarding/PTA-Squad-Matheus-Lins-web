@@ -77,7 +77,7 @@ async function answer(route: Route, status: number, body?: unknown) {
   });
 }
 
-async function simulateApi(page: Page) {
+async function simulateApi(page: Page, risks = highRisk) {
   await page.addInitScript((token) => {
     sessionStorage.setItem("distrilux.session-token", token);
   }, TOKEN);
@@ -98,7 +98,7 @@ async function simulateApi(page: Page) {
         });
       if (url.pathname === "/churn-risks")
         return answer(route, 200, {
-          items: url.searchParams.get("band") === "HIGH" ? highRisk : [],
+          items: url.searchParams.get("band") === "HIGH" ? risks : [],
         });
       if (url.pathname === "/customers")
         return answer(route, 200, { items: portfolio });
@@ -147,6 +147,32 @@ async function expectNoHorizontalScroll(page: Page) {
 }
 
 test.describe("F28 / US-028 seller's high-risk block across widths", () => {
+  test("wraps a 40-character customer code at 390 px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    const code = "X".repeat(40);
+    await simulateApi(
+      page,
+      highRisk.map((item, index) =>
+        index === 0 ? { ...item, customerCode: code } : item,
+      ),
+    );
+    await page.goto("/clientes");
+
+    const block = page.getByRole("region", {
+      name: "Seus clientes em risco alto",
+    });
+    const link = block.getByRole("link").first();
+    const customerCode = link.getByText(code, { exact: true });
+    await expect(customerCode).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    const codeBox = await customerCode.boundingBox();
+    const linkBox = await link.boundingBox();
+    if (!codeBox || !linkBox) throw new Error("Customer code was not laid out");
+    expect(codeBox.x + codeBox.width).toBeLessThanOrEqual(
+      linkBox.x + linkBox.width,
+    );
+  });
+
   for (const width of [390, 768, 1280]) {
     test(`fits at ${width} px and works with the keyboard`, async ({
       page,
@@ -171,7 +197,13 @@ test.describe("F28 / US-028 seller's high-risk block across widths", () => {
       await expectBadgesAligned(links);
 
       // Each customer, then Ver todos, in order.
-      await links.first().focus();
+      const firstLink = links.first();
+      for (let step = 0; step < 20; step += 1) {
+        await page.keyboard.press("Tab");
+        if (await firstLink.evaluate((link) => link === document.activeElement))
+          break;
+      }
+      await expect(firstLink).toBeFocused();
       for (let index = 1; index < 5; index += 1) {
         await page.keyboard.press("Tab");
         await expect(links.nth(index)).toBeFocused();
@@ -185,13 +217,12 @@ test.describe("F28 / US-028 seller's high-risk block across widths", () => {
       await page.keyboard.press("Enter");
       await expect(links).toHaveCount(7);
       await expectBadgesAligned(links);
-      await expect(
-        block.getByRole("button", { name: "Mostrar menos" }),
-      ).toBeFocused();
+      await expect(links.nth(5)).toBeFocused();
       await expectNoHorizontalScroll(page);
       await expectAccessible(page);
 
-      await links.nth(6).focus();
+      await page.keyboard.press("Tab");
+      await expect(links.nth(6)).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/clientes\/C0107$/);
     });

@@ -45,6 +45,9 @@ the seller only saw a customer's risk by opening its record (F27).
   (`grid-cols-[minmax(0,1fr)_auto]`). Added after the manual check, where a
   single wrapping row put the badge beside the code, below it, or alone on a
   line depending on the name's length.
+- PR #23 follow-up: long customer codes wrap within the card. Expansion
+  moves focus to the first newly revealed link so Tab reaches the remaining
+  customers in order.
 - Refactor: the record path `/clientes/:code` was built in four places
   (`churn-risks`, `customer-lookup` results, the `dashboard` overdue list, and
   `order-draft`'s own `customerRecordPath`). It is now one
@@ -165,6 +168,33 @@ em risco alto"`, `expected 'hidden' to be 'list'`). The 6 passing were the
   checking confirmed the block works. During the check the local Postgres
   container stopped with Docker Desktop and sign-in answered 500; restarting
   Docker fixed it, with no relation to this change.
+
+### PR #23 follow-up on `review/f28-seller-high-risk`
+
+- Red: `pnpm test:e2e e2e/seller-high-risk.spec.ts --retries=0` returned
+  `4 failed`. The 40-character code caused 58 px of horizontal overflow at
+  390 px. At 390, 768, and 1280 px the sixth link was inactive after Enter
+  expanded the list.
+- Green: the same command returned `4 passed (27.3s)`. The code stayed
+  within the card, Enter focused the sixth link, Tab reached the seventh,
+  and Enter opened its record. The keyboard test used only key presses.
+- Refactor: reviewed the focus and layout changes and retained the Green
+  implementation. The routing helper stays in place. ADR not applicable
+  because the fixes are confined to this component and its keyboard flow.
+- Consolidation:
+  - Focused Vitest files (`seller-high-risk.test.tsx`,
+    `seller-high-risk-view.test.ts`, and `customer-record-path.test.ts`):
+    `Test Files 3 passed (3)`, `Tests 37 passed (37)`.
+  - `pnpm format:check`: `All matched files use Prettier code style!`
+  - `pnpm verify` with two Vitest workers: `Tests 740 passed (740)`,
+    `Totals: 17 passed, 0 failed (17 items)`, and the skills check passed.
+  - `pnpm exec openspec validate f28-seller-high-risk --strict`:
+    `Change 'f28-seller-high-risk' is valid`.
+  - `pnpm build`: `built in 1.38s`, with the existing chunk-size warning.
+  - `pnpm test:coverage --maxWorkers=2`: `Tests 740 passed (740)`,
+    95.72% lines and 92.60% branches.
+  - `pnpm test:e2e --retries=0`: `115 passed (5.3m)`, including all four
+    F28 cases, and `2 skipped` for the admin tests that require a real backend.
 
 ## Related artifacts
 

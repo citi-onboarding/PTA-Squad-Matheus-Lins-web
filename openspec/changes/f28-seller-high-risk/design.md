@@ -75,16 +75,18 @@ behavior. The portal today (after F27, #26):
 5. **Five, then all, in place.** The first 5 items are shown; with more, a
    button reads "Ver todos (N)" or "Mostrar menos" and carries
    `aria-expanded`. Its state is local to the block and resets when the page
-   is opened again. Alternative: opening `/clientes-em-risco` to the seller
-   (rejected on 2026-12-09: changes F27's access rule).
+   is opened again. On expansion, focus moves to the first newly revealed
+   link so Tab continues through the remaining customers. Opening
+   `/clientes-em-risco` to the seller would change F27's access rule.
 
 6. **A list of links, not a table.** Each customer is a list item whose link
    (name and code) opens `/clientes/{code}`, followed by the "Alto"
    `StatusBadge`, the main reason, and "Calculado em". A `ul` inside a `Card`
    with a titled `section` (`aria-labelledby`) wraps on narrow screens without
-   a table-to-card switch, which five short rows do not need. The first line
-   of each item is two columns: name and code, which wrap, and the badge in
-   its own column at the end, aligned to the top, so the badge never moves
+   a table-to-card switch, which five short rows do not need. The code can
+   break within a continuous string to keep the list inside the viewport.
+   The first line of each item has two columns: one for the name and code,
+   and one for the badge, aligned to the top. The badge never moves
    with the name's length (manual check of 2026-12-09: a wrapping row put it
    beside the code, below it, or alone on a line).
 

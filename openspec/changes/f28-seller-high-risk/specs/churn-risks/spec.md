@@ -121,16 +121,23 @@ the result. The block MUST NOT show the API's own error text.
 ### Requirement: The block fits narrow screens and the keyboard
 
 The block SHALL fit a 390 px wide screen without horizontal scrolling, with
-long names and reasons wrapping. The band badge of every customer SHALL keep
+long names, codes, and reasons wrapping. The band badge of every customer SHALL keep
 the same place, at the end of the first line of its item, whatever the length
 of the name and code. Each customer and the "Ver todos" and
 "Tentar de novo" controls SHALL be reachable and usable with the keyboard,
-and the block SHALL be announced by its title.
+and the block SHALL be announced by its title. Expanding with the keyboard
+SHALL focus the first newly revealed customer. Forward Tab navigation SHALL
+reach the remaining newly revealed customers in order.
 
 #### Scenario: Narrow screen without horizontal scrolling
 
 - **WHEN** a seller opens `/clientes` at 390 px wide with a high-risk customer whose name and reason are long
 - **THEN** the page has no horizontal scrolling and the block passes the automated accessibility check
+
+#### Scenario: A long customer code wraps
+
+- **WHEN** a seller opens `/clientes` at 390 px wide with a high-risk customer whose code has 40 consecutive characters
+- **THEN** the complete code is visible inside the item and the page has no horizontal scrolling
 
 #### Scenario: Badge in the same place for short and long names
 
@@ -141,3 +148,8 @@ and the block SHALL be announced by its title.
 
 - **WHEN** the seller moves through the block with the keyboard
 - **THEN** each customer link and "Ver todos (N)" receive focus in order and open or expand with Enter
+
+#### Scenario: Keyboard navigation continues through newly revealed customers
+
+- **WHEN** the seller presses Enter on "Ver todos (7)" after tabbing through the first five links
+- **THEN** focus moves to the sixth customer, Tab reaches the seventh, and Enter opens the seventh customer's record

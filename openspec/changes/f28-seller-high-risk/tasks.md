@@ -37,3 +37,10 @@
 - [x] 6.1 Update the narrow-screen requirement and the design: the band badge keeps the same place, at the end of the first line, whatever the name length; run `pnpm exec openspec validate f28-seller-high-risk --strict`
 - [x] 6.2 Red: the e2e test mixes short and long names and expects, at 390, 768, and 1280 px, every badge with the same right edge and its top on the first line of the name; run it and confirm it fails on that assertion
 - [x] 6.3 Green: lay out the first line of each item as name and code in a wrapping column and the badge in a column of its own at the end; run the e2e and the route tests
+
+## 7. PR #23 review fixes (F28 / US-028)
+
+- [x] 7.1 Specify long-code wrapping and keyboard navigation through newly revealed customers.
+- [x] 7.2 Prove the overflow and keyboard regressions in Playwright Red.
+- [x] 7.3 Fix both regressions and rerun the same scenarios in Green.
+- [x] 7.4 Check for necessary refactoring, run the verification gates, and record the results in the change summary.

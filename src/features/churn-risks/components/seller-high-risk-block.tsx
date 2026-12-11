@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import type { Ref } from "react";
 import { Link } from "react-router-dom";
 
 import { buttonClassName } from "@/shared/components/button-styles";
@@ -19,6 +20,7 @@ import {
   calculatedText,
   expandLabel,
   highRiskBlockState,
+  HIGH_RISK_PREVIEW_SIZE,
   previewItems,
 } from "../lib/churn-risk-view";
 import type { BandAnswer } from "../lib/churn-risk-view";
@@ -43,6 +45,11 @@ export function SellerHighRiskBlock({
   const client = useApiClient();
   const titleId = useId();
   const [expanded, setExpanded] = useState(false);
+  const firstRevealedLink = useRef<HTMLAnchorElement>(null);
+
+  useLayoutEffect(() => {
+    if (expanded) firstRevealedLink.current?.focus();
+  }, [expanded]);
 
   const high = useQuery(
     churnRiskListQueryOptions(client, sessionKey, { band: "HIGH" }),
@@ -91,9 +98,16 @@ export function SellerHighRiskBlock({
           ) : (
             <>
               <ul className="grid min-w-0 gap-2">
-                {previewItems(items, expanded).map((item) => (
+                {previewItems(items, expanded).map((item, index) => (
                   <li key={item.customerCode} className="min-w-0">
-                    <HighRiskCustomerLink item={item} />
+                    <HighRiskCustomerLink
+                      item={item}
+                      linkRef={
+                        index === HIGH_RISK_PREVIEW_SIZE
+                          ? firstRevealedLink
+                          : undefined
+                      }
+                    />
                   </li>
                 ))}
               </ul>
@@ -116,9 +130,16 @@ export function SellerHighRiskBlock({
 }
 
 /** One customer at high risk, opening its record. */
-function HighRiskCustomerLink({ item }: { item: ChurnRiskItem }) {
+function HighRiskCustomerLink({
+  item,
+  linkRef,
+}: {
+  item: ChurnRiskItem;
+  linkRef?: Ref<HTMLAnchorElement>;
+}) {
   return (
     <Link
+      ref={linkRef}
       to={customerRecordPath(item.customerCode)}
       className={`rounded-card-compact border-control-border hover:border-primary/35 duration-hover ease-standard grid min-h-11 min-w-0 gap-1 border p-3 transition-colors ${glass}`}
     >
@@ -129,7 +150,7 @@ function HighRiskCustomerLink({ item }: { item: ChurnRiskItem }) {
           <span className="font-heading font-semibold wrap-anywhere">
             {item.customerName}
           </span>
-          <span className="text-text-secondary text-sm">
+          <span className="text-text-secondary text-sm wrap-anywhere">
             {item.customerCode}
           </span>
         </span>
