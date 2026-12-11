@@ -76,10 +76,9 @@ type DetailProps = {
   renderOther?: (document: DocumentDetail, refresh: () => void) => ReactNode;
 };
 
-/** What the result needs besides the page props. */
+/** The result's props: the page props, the document, and how to read it again. */
 type ResultProps = DetailProps & {
   document: DocumentDetail;
-  /** Reads the document again. */
   refresh: () => void;
 };
 
