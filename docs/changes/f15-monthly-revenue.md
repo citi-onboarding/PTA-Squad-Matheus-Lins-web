@@ -168,6 +168,8 @@ Rerun on 2026-12-10, after a second merge of `origin/develop` (`642f38f`: F12 ra
 | Gates  | `pnpm test:e2e`                                                            | exit 0: `128 passed`, `2 skipped`                                                                                                                                                                                                                                                    |
 | Manual | Chromium against the F15 API on a local copy of the history, keyboard only | 390 px: 24 lying bars from `janeiro de 2025` to `dezembro de 2026`, each focused with Tab (2 px focus ring) and chosen with Enter (`?mes=2025-03`); the month shows sellers and categories adding up to R$ 1.209.676,80; no horizontal scrolling at 390 or 1280 px; no console error |
 
+After a third merge of `origin/develop` on 2026-12-10 (`8ee9da5`, F08 order cancellation; only the `docs/changes/README.md` index conflicted): `NODE_OPTIONS=--no-experimental-webstorage pnpm verify` exit 0, `Tests 1076 passed (1076)`, `Totals: 24 passed, 0 failed (24 items)`; `pnpm build` exit 0; `pnpm test:e2e` exit 0, `129 passed`, `2 skipped`.
+
 The gates ran on Node 24.21.0, not the Node 22 of `AGENTS.md`; the CI of the pull request runs `format:check`, `verify`, and `build` on Node 22. `test:coverage` is not a CI step.
 
 Not run: `pnpm test:datetime-timezones` (no date module changed; months are
