@@ -156,6 +156,8 @@ export type DocumentDetail = DocumentSummary & {
   proposal: OrderProposal | null;
   contractProposal: ContractProposal | null;
   runs: AgentRun[];
+  /** Backend F24's block of an OTHER document; its shape is F24's (design D12). */
+  other?: unknown;
 };
 
 export type DocumentCreated = { id: number; status: "RECEIVED" };
@@ -351,6 +353,7 @@ export const documentDetailSchema: z.ZodType<DocumentDetail> =
     proposal: orderProposalSchema.nullable(),
     contractProposal: contractProposalSchema.nullable(),
     runs: z.array(agentRunSchema),
+    other: z.unknown().optional(),
   });
 
 /** Normalize omitted comparison fields on GET. PATCH retains its response shape. */

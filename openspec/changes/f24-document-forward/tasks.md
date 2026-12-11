@@ -28,4 +28,4 @@
 - [x] 5.2 Run the gates with `citi-verify-scope`
 - [x] 5.3 Run `citi-close-change` and `citi-review-change`
 - [ ] 5.4 Run `citi-prepare-pr`; commit, push and open the PR only with explicit confirmation
-- [ ] 5.5 Follow-up after web PR #21 merges: fit the block into the triage detail with `key={documentId}` (so a new document resets the chosen destination), and add the block to the Playwright + axe test at 390 px with the keyboard only; until then that part of the 390 px scenario is covered only by the Vitest keyboard test (review M1, 2026-12-09)
+- [x] 5.5 Follow-up after web PR #21 merges (delivered inside web PR #21 as tasks section 10 of `f18-document-triage`, 2026-12-10): fit the block into the triage detail with `key={documentId}` (so a new document resets the chosen destination), and add the block to the Playwright + axe test at 390 px with the keyboard only; until then that part of the 390 px scenario is covered only by the Vitest keyboard test (review M1, 2026-12-09)

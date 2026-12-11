@@ -63,9 +63,15 @@ export function ForwardBlock({
       </h2>
       <p className="wrap-anywhere">{other.summary}</p>
       {forwarded ? (
-        <p role="status" className="font-semibold wrap-anywhere">
-          {forwardedText(forwarded)}
-        </p>
+        <>
+          {/* After a 409 the reread document hides the form; say why (2026-12-10). */}
+          {forward.isError && isConflict(forward.error) && (
+            <Alert>{forwardErrorMessage(forward.error)}</Alert>
+          )}
+          <p role="status" className="font-semibold wrap-anywhere">
+            {forwardedText(forwarded)}
+          </p>
+        </>
       ) : (
         <form
           className="grid min-w-0 gap-4"

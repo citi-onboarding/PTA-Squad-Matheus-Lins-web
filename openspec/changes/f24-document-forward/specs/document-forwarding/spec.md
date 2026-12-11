@@ -23,7 +23,8 @@ and an "Encaminhar" button.
 Activating "Encaminhar" SHALL send the chosen destination and the note. On
 success the block SHALL show "Encaminhado para [Financeiro|Gerente] por
 [nome] em [data e hora]" and no form. A 409 SHALL show "Este documento já foi
-encaminhado" and refresh the document; other failures SHALL show an error and
+encaminhado" and refresh the document; the message SHALL stay once the
+refreshed document shows who forwarded it (2026-12-10); other failures SHALL show an error and
 keep the form.
 
 #### Scenario: Switch to Gerente and forward
@@ -41,6 +42,7 @@ keep the form.
 
 - **WHEN** the forward answers 409
 - **THEN** the block shows "Este documento já foi encaminhado"
+- **AND** the message stays when the refreshed document arrives with `other.forwarded`, next to "Encaminhado para"
 
 ### Requirement: Finance and the manager see the received documents
 

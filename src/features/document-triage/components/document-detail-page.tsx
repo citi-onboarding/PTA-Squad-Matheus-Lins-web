@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -71,6 +72,14 @@ type DetailProps = {
   canSaveContract: boolean;
   /** Opens the Draft order on the new-order screen (design D8). */
   onOrderOpened: (orderId: number) => void;
+  /** Extra block of an OTHER document (F24), filled by `src/app` (design D12). */
+  renderOther?: (document: DocumentDetail, refresh: () => void) => ReactNode;
+};
+
+/** The result's props: the page props, the document, and how to read it again. */
+type ResultProps = DetailProps & {
+  document: DocumentDetail;
+  refresh: () => void;
 };
 
 /** The message of a triage that has no result to review (F18). */
@@ -117,7 +126,9 @@ function TriageFindings({
   sessionKey,
   canSaveContract,
   onOrderOpened,
-}: DetailProps & { document: DocumentDetail }) {
+  renderOther,
+  refresh,
+}: ResultProps) {
   const client = useApiClient();
   // Here, not in CustomerChoice: a 409 message outlives the options.
   const choose = useChooseCustomer(client, sessionKey, document.id);
@@ -130,6 +141,7 @@ function TriageFindings({
         type={typeLabel(document.type)}
         reason={document.typeReason}
       />
+      {isOther && renderOther?.(document, refresh)}
       {!isOther && <CustomerBlock customer={document.customer} />}
       {!isOther && hasOptions && (
         <CustomerChoice
@@ -174,7 +186,7 @@ function TriageFindings({
 }
 
 /** What the triage found, below or beside the PDF (F18–F20). */
-function TriageResult(props: DetailProps & { document: DocumentDetail }) {
+function TriageResult(props: ResultProps) {
   const { kind } = triageState(props.document);
   return (
     <section aria-label="Resultado da triagem" className={surface}>
@@ -233,7 +245,11 @@ export function DocumentDetailPage({
           id={document.id}
           fileName={document.fileName}
         />
-        <TriageResult document={document} {...props} />
+        <TriageResult
+          document={document}
+          refresh={() => void detail.refetch()}
+          {...props}
+        />
       </div>
     </section>
   );
