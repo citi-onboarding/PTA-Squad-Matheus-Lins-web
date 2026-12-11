@@ -232,6 +232,8 @@ export type DataColumn<T> = {
   cell: (row: T) => ReactNode;
   /** Right-aligned with tabular numbers (amounts, counts). */
   numeric?: boolean;
+  /** Let interactive or dense content fill the card, keeping its label accessible. */
+  fullWidthOnCards?: boolean;
 };
 
 /** Where a `DataTable` turns from cards into a table: 768 to 1536 px. */
@@ -271,6 +273,7 @@ export function DataTable<T>({
   rowKey,
   rowAction,
   tableFrom = "md",
+  layout,
 }: {
   caption: string;
   columns: DataColumn<T>[];
@@ -279,80 +282,101 @@ export function DataTable<T>({
   rowAction?: (row: T) => ReactNode;
   /** The width from which the table replaces the cards. */
   tableFrom?: keyof typeof tableBreakpoints;
+  /** Render one layout when rows contain editable controls. */
+  layout?: "table" | "cards";
 }) {
   const breakpoint = tableBreakpoints[tableFrom];
   const align = (numeric?: boolean) =>
     numeric ? "text-right tabular-nums" : "text-left";
   return (
     <>
-      <div className={`${recordStyles.frame} ${breakpoint.frame}`}>
-        <table className={breakpoint.table}>
-          <caption className="sr-only">{caption}</caption>
-          <thead>
-            <tr>
-              {columns.map((column) => (
-                <th
-                  key={column.key}
-                  scope="col"
-                  className={`${recordStyles.headerCell} ${align(column.numeric)}`}
-                >
-                  {column.header}
-                </th>
-              ))}
-              {rowAction && (
-                // A real cell, so the header band and its rule reach the edge.
-                <th scope="col" className={recordStyles.headerCell}>
-                  <span className="sr-only">Ações</span>
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              // A row action that is a link may cover the row (after:inset-0)
-              // so the whole row opens the record (DESIGN.md).
-              <tr key={rowKey(row)} className={recordStyles.row}>
+      {layout !== "cards" && (
+        <div
+          className={`${recordStyles.frame} ${layout ? "" : breakpoint.frame}`}
+        >
+          <table className={layout ? "w-full" : breakpoint.table}>
+            <caption className="sr-only">{caption}</caption>
+            <thead>
+              <tr>
                 {columns.map((column) => (
-                  <td
+                  <th
                     key={column.key}
-                    className={`px-3 py-3 align-top break-words ${align(column.numeric)}`}
+                    scope="col"
+                    className={`${recordStyles.headerCell} ${align(column.numeric)}`}
                   >
-                    <span className={align(column.numeric)}>
-                      {column.cell(row)}
-                    </span>
-                  </td>
+                    {column.header}
+                  </th>
                 ))}
                 {rowAction && (
-                  <td className="px-2 py-1.5 text-right align-top">
-                    {rowAction(row)}
-                  </td>
+                  // A real cell, so the header band and its rule reach the edge.
+                  <th scope="col" className={recordStyles.headerCell}>
+                    <span className="sr-only">Ações</span>
+                  </th>
                 )}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <ul aria-label={caption} className={breakpoint.cards}>
-        {rows.map((row) => (
-          <li key={rowKey(row)} className={recordStyles.card}>
-            <dl className="grid grid-cols-[40%_minmax(0,1fr)] gap-x-3 gap-y-1">
-              {columns.map((column) => (
-                <div key={column.key} className="contents">
-                  <dt className="text-text-secondary text-sm">
-                    {column.header}
-                  </dt>
-                  <dd
-                    className={`min-w-0 break-words ${column.numeric ? "tabular-nums" : ""}`}
-                  >
-                    {column.cell(row)}
-                  </dd>
-                </div>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                // A row action that is a link may cover the row (after:inset-0)
+                // so the whole row opens the record (DESIGN.md).
+                <tr key={rowKey(row)} className={recordStyles.row}>
+                  {columns.map((column) => (
+                    <td
+                      key={column.key}
+                      className={`px-3 py-3 align-top break-words ${align(column.numeric)}`}
+                    >
+                      {layout ? (
+                        column.cell(row)
+                      ) : (
+                        <span className={align(column.numeric)}>
+                          {column.cell(row)}
+                        </span>
+                      )}
+                    </td>
+                  ))}
+                  {rowAction && (
+                    <td className="px-2 py-1.5 text-right align-top">
+                      {rowAction(row)}
+                    </td>
+                  )}
+                </tr>
               ))}
-            </dl>
-            {rowAction?.(row)}
-          </li>
-        ))}
-      </ul>
+            </tbody>
+          </table>
+        </div>
+      )}
+      {layout !== "table" && (
+        <ul
+          aria-label={caption}
+          className={layout ? "grid gap-3" : breakpoint.cards}
+        >
+          {rows.map((row) => (
+            <li key={rowKey(row)} className={recordStyles.card}>
+              <dl className="grid grid-cols-[40%_minmax(0,1fr)] gap-x-3 gap-y-1">
+                {columns.map((column) => (
+                  <div key={column.key} className="contents">
+                    <dt
+                      className={
+                        column.fullWidthOnCards
+                          ? "sr-only"
+                          : "text-text-secondary text-sm"
+                      }
+                    >
+                      {column.header}
+                    </dt>
+                    <dd
+                      className={`min-w-0 break-words ${column.numeric ? "tabular-nums" : ""} ${column.fullWidthOnCards ? "col-span-full" : ""}`}
+                    >
+                      {column.cell(row)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {rowAction?.(row)}
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

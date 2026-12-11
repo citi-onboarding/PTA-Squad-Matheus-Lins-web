@@ -31,6 +31,7 @@ to date as the change evolves.
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                  |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------- |
 | [f01-admin-landing](f01-admin-landing.md)                       | F01 administrator landing correction                               | in-progress | —                                                             |
+| [f25-price-comparison](f25-price-comparison.md)                 | Compare PDF and ERP prices during order triage                     | in-progress | [0003](../adr/0003-midnight-radiance-2.md)                    |
 | [f28-seller-high-risk](f28-seller-high-risk.md)                 | High-risk customers on the seller's home screen                    | in-progress | —                                                             |
 | [f10-team-orders](f10-team-orders.md)                           | Pedidos da equipe for the manager and finance                      | in-progress | —                                                             |
 | [f15-monthly-revenue](f15-monthly-revenue.md)                   | Monthly revenue evolution on the dashboard                         | in-progress | —                                                             |

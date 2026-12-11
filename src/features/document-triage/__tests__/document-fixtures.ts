@@ -212,3 +212,68 @@ export function failedRun(error: string): AgentRun {
     steps: [],
   };
 }
+
+type PriceComparisonFields = {
+  printedUnit: string | null;
+  printedPriceInErpUnitCents: number | null;
+  metresPerRoll: number | null;
+  erpPriceCents: number | null;
+  priceDifferenceCents: number | null;
+};
+
+type PriceComparisonItem = OrderProposal["items"][number] &
+  PriceComparisonFields;
+
+/** An item priced like the API: the difference is taken in the ERP unit. */
+export function pricedItem(
+  overrides: Partial<Omit<PriceComparisonItem, "priceDifferenceCents">> = {},
+): PriceComparisonItem {
+  const base = { ...orderProposal.items[0], ...overrides };
+  const item = {
+    ...base,
+    printedUnit: "RL",
+    erpPriceCents: 18_990,
+    metresPerRoll: null,
+    printedPriceInErpUnitCents: base.printedPriceCents,
+    ...overrides,
+  };
+  return {
+    ...item,
+    priceDifferenceCents:
+      item.printedPriceInErpUnitCents === null || item.erpPriceCents === null
+        ? null
+        : item.printedPriceInErpUnitCents - item.erpPriceCents,
+  };
+}
+
+export function pricedOrderDetail(
+  items: PriceComparisonItem[] = [
+    pricedItem(),
+    pricedItem({
+      ...orderProposal.items[1],
+      printedUnit: null,
+      printedPriceInErpUnitCents: null,
+      erpPriceCents: null,
+    }),
+  ],
+  alerts: OrderProposal["alerts"] = [],
+) {
+  const proposal = {
+    ...orderProposal,
+    items,
+    alerts,
+    totalCents: items.reduce(
+      (total, item) => total + (item.erpPriceCents ?? 0) * (item.quantity ?? 0),
+      0,
+    ),
+    printedTotalCents: items.every(
+      (item) => item.printedPriceCents !== null && (item.quantity ?? 0) > 0,
+    )
+      ? items.reduce(
+          (total, item) => total + item.printedPriceCents! * item.quantity!,
+          0,
+        )
+      : null,
+  };
+  return { ...orderDetail(), proposal };
+}

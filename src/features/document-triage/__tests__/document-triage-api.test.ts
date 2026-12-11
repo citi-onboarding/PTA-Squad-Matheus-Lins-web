@@ -18,6 +18,8 @@ import {
   contractSummary,
   orderDetail,
   orderSummary,
+  pricedItem,
+  pricedOrderDetail,
 } from "./document-fixtures";
 
 const API = "http://localhost:3001";
@@ -122,7 +124,7 @@ describe("F18–F20 / US-018–US-020 reading a document", () => {
       http.get(`${API}/documents/42`, () => HttpResponse.json(detail)),
     );
 
-    await expect(getDocument(client(), 42)).resolves.toEqual(detail);
+    await expect(getDocument(client(), 42)).resolves.toMatchObject(detail);
   });
 
   it("returns a contract document with its contract proposal", async () => {
@@ -144,7 +146,7 @@ describe("F18–F20 / US-018–US-020 reading a document", () => {
       http.get(`${API}/documents/42`, () => HttpResponse.json(detail)),
     );
 
-    await expect(getDocument(client(), 42)).resolves.toEqual(detail);
+    await expect(getDocument(client(), 42)).resolves.toMatchObject(detail);
   });
 
   it.each([
@@ -389,5 +391,86 @@ describe("F20 / US-020 saving the contract", () => {
     await expect(saveContract(client(), body)).rejects.toMatchObject({
       status,
     });
+  });
+});
+
+describe("F25 / US-025 decoding advisory PDF and ERP prices (RN-05, RN-13)", () => {
+  function respond(detail: object) {
+    server.use(
+      http.get(`${API}/documents/42`, () => HttpResponse.json(detail)),
+    );
+  }
+
+  it("retains all the additive fields including zero and explicit nulls", async () => {
+    const detail = pricedOrderDetail([
+      pricedItem({ printedPriceCents: 0, erpPriceCents: 0 }),
+      pricedItem({
+        printedUnit: "m",
+        unit: "RL",
+        printedPriceCents: 320,
+        printedPriceInErpUnitCents: 32_000,
+        metresPerRoll: 100,
+        erpPriceCents: 29_900,
+      }),
+      pricedItem({
+        productCode: null,
+        printedUnit: null,
+        printedPriceCents: 0,
+        erpPriceCents: null,
+      }),
+    ]);
+    respond(detail);
+
+    await expect(getDocument(client(), 42)).resolves.toEqual(detail);
+  });
+
+  it("retains an explicit null printed total when a line price is missing", async () => {
+    const detail = pricedOrderDetail([pricedItem({ printedPriceCents: null })]);
+    respond(detail);
+
+    await expect(getDocument(client(), 42)).resolves.toEqual(detail);
+  });
+
+  it("supports legacy omissions while retaining the original prices and total", async () => {
+    const legacy = orderDetail();
+    respond(legacy);
+
+    const detail = await getDocument(client(), 42);
+    expect(detail).toMatchObject(legacy);
+    expect(detail.proposal).toHaveProperty("printedTotalCents", null);
+    for (const item of detail.proposal!.items) {
+      expect(item).toMatchObject({
+        printedUnit: null,
+        printedPriceInErpUnitCents: null,
+        metresPerRoll: null,
+        erpPriceCents: null,
+        priceDifferenceCents: null,
+      });
+    }
+  });
+
+  it.each([
+    ["printedUnit", 10],
+    ["printedPriceInErpUnitCents", 1.5],
+    ["metresPerRoll", "100"],
+    ["erpPriceCents", 1.5],
+    ["priceDifferenceCents", "-5"],
+    ["printedTotalCents", 0.5],
+  ])("refuses an invalid %s", async (field, value) => {
+    const detail = pricedOrderDetail();
+    respond({
+      ...detail,
+      proposal:
+        field === "printedTotalCents"
+          ? { ...detail.proposal, printedTotalCents: value }
+          : {
+              ...detail.proposal,
+              items: [{ ...detail.proposal.items[0], [field]: value }],
+            },
+    });
+
+    await expect(getDocument(client(), 42)).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
   });
 });
