@@ -19,6 +19,10 @@ export const orderStatusSchema = z.enum([
 export const TRACKED_ORDER_STATUSES = [
   "DRAFT",
   "CREDIT_BLOCKED",
+  // Task #36: the finance statuses (#34), in the order of the flow.
+  "AWAITING_FINANCE",
+  "APPROVED",
+  "REJECTED",
   "SUBMITTING",
   "SENT_TO_ERP",
   "SUBMIT_ERROR",
@@ -89,4 +93,12 @@ export type OrderListFilters = {
   q?: string;
   status?: TrackedOrderStatus;
   customerCode?: string;
+  /** Who created the order; the manager and finance only (task #36). */
+  sellerUserId?: number;
 };
+
+/** `GET /orders/sellers`: the users who created orders (task #36). */
+export const orderSellersSchema = z.object({
+  items: z.array(orderPersonSchema),
+});
+export type OrderSeller = z.infer<typeof orderPersonSchema>;

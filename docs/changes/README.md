@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                  |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------- |
+| [f10-team-orders](f10-team-orders.md)                           | Pedidos da equipe for the manager and finance                      | in-progress | —                                                             |
 | [f24-finance-document-pdf](f24-finance-document-pdf.md)         | Documentos recebidos opens the PDF of each item                    | in-progress | —                                                             |
 | [f18-document-triage](f18-document-triage.md)                   | Triage screen with human review for order and contract PDFs        | in-progress | [0005](../adr/0005-files-through-the-shared-api-transport.md) |
 | [f12-history-load-raw-row](f12-history-load-raw-row.md)         | Carga do histórico shows the original row of each issue            | in-progress | —                                                             |

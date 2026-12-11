@@ -16,7 +16,7 @@ export type ProtectedPage =
 const allowedRoles: Record<ProtectedPage, readonly Role[]> = {
   customers: ["SELLER", "MANAGER", "FINANCE"],
   "new-order": ["SELLER", "MANAGER"],
-  orders: ["SELLER", "MANAGER"],
+  orders: ["SELLER", "MANAGER", "FINANCE"],
   // F18 / US-018: Triagem de documentos.
   triage: ["SELLER", "MANAGER"],
   // F27 / US-027: Clientes em risco.
