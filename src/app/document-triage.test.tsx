@@ -1833,6 +1833,10 @@ describe(
           "Encaminhado para Gerente por Marina Costa em 06/12/2026 às 14:30",
         ),
       ).toBeVisible();
+      expect(
+        screen.getByText("Este documento já foi encaminhado."),
+      ).toBeVisible();
+      expect(screen.queryByRole("radio")).toBeNull();
     });
 
     it("starts another document from its own suggestion", async () => {

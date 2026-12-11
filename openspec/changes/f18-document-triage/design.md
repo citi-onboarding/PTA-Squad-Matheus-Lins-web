@@ -210,6 +210,12 @@ other, so the triage cannot render it.
   triage's query key (D4).
 - `key={document.id}` starts every document from its own suggestion, since the
   block keeps the chosen destination in local state.
+- After a 409 the reread document is already forwarded, so the block hides its
+  form; the conflict message used to live in the form and vanished. The block
+  now keeps "Este documento já foi encaminhado." above "Encaminhado para…"
+  (F24 component change, 2026-12-10). Rejected: show only who forwarded; the
+  person would not learn why their forward did not count.
+
 - Rejected: import `ForwardBlock` in the triage. It breaks the feature boundary
   rule and the boundaries lint.
 - Rejected: move `ForwardBlock` to `src/shared`. It is feature behavior with its

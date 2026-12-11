@@ -429,7 +429,8 @@ the reason and before the steps: the summary, "Financeiro" and "Gerente" with
 the suggested destination selected and its reason, an optional note, and
 "Encaminhar" (US-024). After a forward, or a 409, the document SHALL be read
 again, so the block shows "Encaminhado para [Financeiro|Gerente] por [nome] em
-[data e hora]" without the form. Opening another document SHALL start from that
+[data e hora]" without the form; after a 409, "Este documento já foi
+encaminhado." SHALL stay next to that text (2026-12-10). Opening another document SHALL start from that
 document's own suggestion. ORDER and CONTRACT documents SHALL NOT show the
 block; an OTHER document without a result (unreadable, failed, or processing)
 SHALL show only its state message; a detail without a valid `other` SHALL show
@@ -453,8 +454,8 @@ no block.
 
 #### Scenario: Forward conflict
 
-- **WHEN** the forward answers 409
-- **THEN** the result shows "Este documento já foi encaminhado." and the document is read again
+- **WHEN** the forward answers 409 because someone else forwarded it first
+- **THEN** the document is read again and the result shows "Este documento já foi encaminhado." next to "Encaminhado para" with the name and the date, without the form
 
 #### Scenario: Another document starts from its own suggestion
 
