@@ -30,6 +30,13 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                  |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------- |
+| [f01-admin-landing](f01-admin-landing.md)                       | F01 administrator landing correction                               | in-progress | —                                                             |
+| [f25-price-comparison](f25-price-comparison.md)                 | Compare PDF and ERP prices during order triage                     | in-progress | [0003](../adr/0003-midnight-radiance-2.md)                    |
+| [f28-seller-high-risk](f28-seller-high-risk.md)                 | High-risk customers on the seller's home screen                    | in-progress | —                                                             |
+| [f10-team-orders](f10-team-orders.md)                           | Pedidos da equipe for the manager and finance                      | in-progress | —                                                             |
+| [f15-monthly-revenue](f15-monthly-revenue.md)                   | Monthly revenue evolution on the dashboard                         | in-progress | —                                                             |
+| [order-cancellation](order-cancellation.md)                     | Seller cancels a draft or credit-blocked order - portal screens    | in-progress | —                                                             |
+| [f24-finance-document-pdf](f24-finance-document-pdf.md)         | Documentos recebidos opens the PDF of each item                    | in-progress | —                                                             |
 | [f18-document-triage](f18-document-triage.md)                   | Triage screen with human review for order and contract PDFs        | in-progress | [0005](../adr/0005-files-through-the-shared-api-transport.md) |
 | [f12-history-load-raw-row](f12-history-load-raw-row.md)         | Carga do histórico shows the original row of each issue            | in-progress | —                                                             |
 | [dashboard-brazilian-date](dashboard-brazilian-date.md)         | Brazilian date entry on the commercial dashboard                   | in-progress | —                                                             |

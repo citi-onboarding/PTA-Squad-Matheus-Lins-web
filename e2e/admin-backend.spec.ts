@@ -92,8 +92,7 @@ test.describe("F01 / US-001 with the isolated Backend PR #24 (RN-08)", () => {
     const me = new URL("/auth/me", settings.api).href;
     await page.getByRole("button", { name: "Sair" }).click();
     await signIn(page, settings.adminEmail!, settings.adminPassword!);
-    await expect(page).toHaveURL(/\/admin$/);
-    await page.goto("/admin/usuarios");
+    await expect(page).toHaveURL(/\/admin\/usuarios$/);
     const row = page
       .getByRole("table", { name: "Usuários" })
       .getByRole("row")

@@ -134,6 +134,62 @@ const PDF = Buffer.from(
   "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
 );
 
+const draft = {
+  id: 310,
+  customerCode: "C0016",
+  status: "DRAFT",
+  source: "DOCUMENT",
+  items: [
+    {
+      productCode: "P-100",
+      description: "Cabo flexível 2,5 mm 100 m",
+      unit: "RL",
+      quantity: 10,
+      unitPriceCents: 18_990,
+      subtotalCents: 189_900,
+    },
+    {
+      productCode: "FR-01",
+      description: "Frete",
+      unit: "UN",
+      quantity: 1,
+      unitPriceCents: 10_000,
+      subtotalCents: 10_000,
+    },
+  ],
+  totalCents: 199_900,
+  availableLimitCents: 250_000,
+  excessCents: 0,
+  updatedAt: "2026-12-08T14:00:00.000Z",
+  canEdit: true,
+};
+
+const pricedDetail = {
+  ...detail,
+  proposal: {
+    ...detail.proposal,
+    printedTotalCents: 204_900,
+    items: [
+      {
+        ...detail.proposal.items[0],
+        printedUnit: "RL",
+        printedPriceInErpUnitCents: 19_990,
+        metresPerRoll: null,
+        erpPriceCents: 18_990,
+        priceDifferenceCents: 1_000,
+      },
+      {
+        ...detail.proposal.items[1],
+        printedUnit: null,
+        printedPriceInErpUnitCents: null,
+        metresPerRoll: null,
+        erpPriceCents: null,
+        priceDifferenceCents: null,
+      },
+    ],
+  },
+};
+
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, content-type, accept",
@@ -149,7 +205,7 @@ async function answer(route: Route, status: number, body?: unknown) {
 }
 
 /** Answers the API; returns the order confirmations and forwards it received. */
-async function simulateApi(page: Page) {
+async function simulateApi(page: Page, documentDetail = detail) {
   const confirmations: unknown[] = [];
   const forwards: unknown[] = [];
   let other = structuredClone(otherDetail);
@@ -178,7 +234,16 @@ async function simulateApi(page: Page) {
       }
       if (path === "/documents")
         return answer(route, 200, { items: uploaded ? [summary] : [] });
-      if (path === "/documents/44") return answer(route, 200, detail);
+      if (path === "/documents/44") {
+        return answer(route, 200, {
+          ...documentDetail,
+          ...(confirmations.length > 0 && {
+            orderId: 310,
+            orderConfirmedBy: { id: seller.id, name: seller.name },
+            orderConfirmedAt: "2026-12-08T14:00:00.000Z",
+          }),
+        });
+      }
       if (path === "/documents/45") return answer(route, 200, other);
       if (path === "/documents/45/file")
         return route.fulfill({
@@ -213,11 +278,15 @@ async function simulateApi(page: Page) {
             status: "DRAFT",
             source: "DOCUMENT",
             customerCode: "C0016",
-            totalCents: 199_900,
-            items: [],
+            totalCents: draft.totalCents,
+            items: draft.items,
           },
         });
       }
+      if (path === "/orders/310" && confirmations.length > 0)
+        return answer(route, 200, draft);
+      if (path === "/customers/C0016")
+        return answer(route, 200, { ...detail.customer, status: "ACTIVE" });
       return answer(route, 404, { status: 404 });
     },
   );
@@ -360,4 +429,81 @@ test.describe("F24 / US-024 forwarding an Outro document from the triage", () =>
     await expectNoHorizontalScroll(page);
     await expectAccessible(page);
   });
+});
+
+test.describe("F25 / US-025 price comparison (RN-05, RN-13)", () => {
+  for (const width of [390, 1920]) {
+    test(`reviews and confirms priced items with the keyboard at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const { confirmations } = await simulateApi(page, pricedDetail);
+      await page.goto("/triagem/44");
+
+      const result = page.getByRole("region", { name: "Resultado da triagem" });
+      const notice = page.getByText(
+        "Preços impressos no PDF não valem para o pedido",
+        { exact: true },
+      );
+      const freight = result.getByRole("group", { name: "Frete" });
+      const code = freight.getByRole("textbox", { name: "Código do produto" });
+      await expect(code).toBeVisible();
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+
+      await tabTo(page, code);
+      await expect(code).toBeFocused();
+      await expect(code).toHaveJSProperty("value", "");
+      expect(
+        await code.evaluate((input) => input.matches(":focus-visible")),
+      ).toBe(true);
+
+      await expect(code).toHaveCSS("outline-style", "solid");
+      await expect(code).toHaveCSS("outline-width", "2px");
+
+      // Continue through confirmation even when the new comparison is absent in Red.
+      const priceLabel =
+        width === 390
+          ? result
+              .getByText("Preço PDF / ERP", { exact: true })
+              .filter({ visible: true })
+              .first()
+          : result.getByRole("columnheader", { name: "Preço PDF / ERP" });
+      await expect.soft(priceLabel).toBeVisible({ timeout: 2_000 });
+      await expect.soft(notice).toBeVisible({ timeout: 2_000 });
+      await expect
+        .soft(result.getByText(/\+\s*R\$\s*10,00/).filter({ visible: true }))
+        .toBeVisible({ timeout: 2_000 });
+
+      await page.keyboard.type("FR-01");
+      await tabTo(
+        page,
+        page.getByRole("button", { name: "Confirmar e abrir o pedido" }),
+      );
+      await page.keyboard.press("Enter");
+
+      await expect(page).toHaveURL(/\/pedidos\/310$/);
+      expect(confirmations).toEqual([
+        {
+          items: [
+            { productCode: "P-100", quantity: 10 },
+            { productCode: "FR-01", quantity: 1 },
+          ],
+        },
+      ]);
+      await expect(
+        page.getByText("R$ 1.999,00", { exact: true }).first(),
+      ).toBeVisible();
+      await expect(notice).toHaveCount(0);
+
+      await page.goBack();
+      await expect(
+        result.getByText("Este documento já foi confirmado."),
+      ).toBeVisible();
+      await expect(notice).toHaveCount(0);
+      await expect(
+        result.getByText("Preço PDF / ERP", { exact: true }),
+      ).toHaveCount(0);
+    });
+  }
 });

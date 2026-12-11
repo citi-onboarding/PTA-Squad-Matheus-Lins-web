@@ -9,11 +9,15 @@ import { useApiClient } from "@/shared/lib/api/api-client-context";
 import { ApiError } from "@/shared/lib/api/errors";
 
 import { todayInRecife } from "../lib/dashboard-view";
+import { chosenMonth } from "../lib/month-view";
 import {
+  monthlyRevenueQueryOptions,
+  monthRevenueQueryOptions,
   overdueCustomersQueryOptions,
   weeklyRevenueQueryOptions,
 } from "../queries/dashboard-queries";
 import type { DashboardFilters } from "../types/dashboard";
+import { MonthlyEvolution } from "./monthly-evolution";
 import { OverdueCustomers } from "./overdue-customers";
 import { RetryAlert } from "./retry-alert";
 import { WeekNavigation } from "./week-navigation";
@@ -27,7 +31,7 @@ type DashboardPageProps = {
   onFiltersChange: (filters: DashboardFilters) => void;
 };
 
-/** "Painel": the commercial dashboard of the manager and finance (F13, F14). */
+/** "Painel": the commercial dashboard of the manager and finance (F13–F15). */
 export function DashboardPage({
   sessionKey,
   filters,
@@ -42,9 +46,18 @@ export function DashboardPage({
   const overdue = useQuery(
     overdueCustomersQueryOptions(client, sessionKey, filters.sellerCode),
   );
+  const monthly = useQuery(monthlyRevenueQueryOptions(client, sessionKey));
+  const month = monthly.isSuccess
+    ? chosenMonth(monthly.data.months, filters.month)
+    : undefined;
+  const detail = useQuery(monthRevenueQueryOptions(client, sessionKey, month));
   const today = todayInRecife();
 
-  if (isForbidden(revenue.error) || isForbidden(overdue.error))
+  if (
+    [revenue, overdue, monthly, detail].some((query) =>
+      isForbidden(query.error),
+    )
+  )
     return (
       <PageFrame>
         <Alert>Você não tem acesso a esta página</Alert>
@@ -75,6 +88,12 @@ export function DashboardPage({
           <WeekRevenue revenue={revenue.data} />
         )}
       </section>
+      <MonthlyEvolution
+        monthly={monthly}
+        detail={detail}
+        chosen={month}
+        onChoose={(next) => onFiltersChange({ ...filters, month: next })}
+      />
       <OverdueCustomers
         sessionKey={sessionKey}
         sellerCode={filters.sellerCode}

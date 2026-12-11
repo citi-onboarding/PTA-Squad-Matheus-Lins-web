@@ -23,6 +23,10 @@ export const handlers: HttpHandler[] = [
     }),
   ),
   http.get(`${API}/customers`, () => HttpResponse.json({ items: [] })),
+  // The administrator's user list (F01 / US-001).
+  http.get(`${API}/users`, () => HttpResponse.json({ items: [] })),
+  // The seller's high-risk block on /clientes (F28): no calculation.
+  http.get(`${API}/churn-risks`, () => HttpResponse.json({ items: [] })),
   // The customer record lists the customer's portal orders (F09).
   http.get(`${API}/orders`, () => HttpResponse.json({ items: [] })),
   // The manager's contracts page (F21).
@@ -45,4 +49,8 @@ export const handlers: HttpHandler[] = [
     }),
   ),
   http.get(`${API}/dashboard/overdue-customers`, () => HttpResponse.json([])),
+  // The revenue evolution (F15): no month listed, so none is chosen.
+  http.get(`${API}/dashboard/monthly-revenue`, () =>
+    HttpResponse.json({ months: [], lastSyncAt: synced.lastSuccessAt }),
+  ),
 ];

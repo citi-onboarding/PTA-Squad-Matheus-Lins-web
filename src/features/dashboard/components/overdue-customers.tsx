@@ -10,6 +10,7 @@ import {
 import type { SelectOption } from "@/shared/components/workspace-controls";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 import { reais } from "@/shared/lib/brl";
+import { customerRecordPath } from "@/shared/lib/customer-record-path";
 
 import { daysLate } from "../lib/dashboard-view";
 import { overdueCustomersQueryOptions } from "../queries/dashboard-queries";
@@ -68,7 +69,7 @@ export function OverdueCustomers({
               header: "Cliente",
               cell: (customer: OverdueCustomer) => (
                 <Link
-                  to={`/clientes/${encodeURIComponent(customer.code)}`}
+                  to={customerRecordPath(customer.code)}
                   className="text-text-accent hover:text-primary underline underline-offset-3"
                 >
                   {customer.legalName}

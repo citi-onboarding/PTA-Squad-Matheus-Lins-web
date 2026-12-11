@@ -70,6 +70,12 @@ async function simulateApi(page: Page) {
         receivables: synced,
       });
     if (path === "/documents/inbox") return answer(route, 200, { items });
+    if (path === "/documents/12/file")
+      return route.fulfill({
+        status: 200,
+        headers: { ...cors, "content-type": "application/pdf" },
+        body: "%PDF-1.7\n%%EOF\n",
+      });
     return answer(route, 404, { status: 404 });
   });
 }
@@ -133,4 +139,41 @@ test.describe("F24 / US-024 Documentos recebidos", () => {
       await expectAccessible(page);
     });
   }
+});
+
+test.describe("Task #44 opening the PDF of a received document", () => {
+  test("opens the PDF at 390 px by keyboard, without horizontal scroll or axe violations", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await simulateApi(page);
+    await page.goto("/documentos/recebidos");
+
+    const first = page
+      .getByRole("list", { name: "Documentos recebidos" })
+      .getByRole("listitem")
+      .first();
+    const open = first.getByRole("button", { name: "Abrir PDF" });
+    await expect(open).toBeVisible();
+    for (
+      let i = 0;
+      i < 40 &&
+      !(await open.evaluate((element) => element === document.activeElement));
+      i++
+    )
+      await page.keyboard.press("Tab");
+    await expect(open).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    const pdf = first.getByRole("region", { name: "PDF do documento" });
+    await expect(pdf.locator('object[type="application/pdf"]')).toHaveAttribute(
+      "data",
+      /^blob:/,
+    );
+    await expect(
+      first.getByRole("button", { name: "Fechar PDF" }),
+    ).toBeFocused();
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+  });
 });

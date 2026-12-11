@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { useSession } from "@/features/auth/hooks/use-session";
 import { canAccess } from "@/features/auth/lib/role-access";
 import { CustomerRiskBlock } from "@/features/churn-risks/components/customer-risk-block";
+import { SellerHighRiskBlock } from "@/features/churn-risks/components/seller-high-risk-block";
 import { CustomerRecordPage } from "@/features/customer-lookup/components/customer-record-page";
 import { CustomerSearchPage } from "@/features/customer-lookup/components/customer-search-page";
 import { CustomerOrdersBlock } from "@/features/order-tracking/components/customer-orders-block";
@@ -12,7 +13,11 @@ import { CustomerOrdersBlock } from "@/features/order-tracking/components/custom
 // even for the same user with another role (RN-08). The token lives in memory
 // and in sessionStorage (F01, backend ADR 0005); it is never logged.
 
-/** `/clientes?q=`: the term lives in the URL; the seller is shown to managers and finance. */
+/**
+ * `/clientes?q=`: the term lives in the URL; the seller is shown to managers
+ * and finance; the seller's high-risk customers on top, for the seller only
+ * (F28, US-028).
+ */
 export function CustomerSearchRoute() {
   const [params, setParams] = useSearchParams();
   const { data: user, token } = useSession();
@@ -27,6 +32,9 @@ export function CustomerSearchRoute() {
       // would fill the browser history.
       onSearch={(next) => setParams(next ? { q: next } : {}, { replace: true })}
       showSeller={user.role === "MANAGER" || user.role === "FINANCE"}
+      highlights={
+        user.role === "SELLER" && <SellerHighRiskBlock sessionKey={token} />
+      }
     />
   );
 }

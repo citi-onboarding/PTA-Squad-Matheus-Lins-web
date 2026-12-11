@@ -13,15 +13,19 @@ const statusViews: Partial<
 > = {
   DRAFT: { label: "Rascunho", tone: "neutral" },
   CREDIT_BLOCKED: { label: "Bloqueado por crédito", tone: "warning" },
+  AWAITING_FINANCE: { label: "Aguardando financeiro", tone: "warning" },
+  APPROVED: { label: "Aprovado", tone: "info" },
+  REJECTED: { label: "Recusado", tone: "error" },
   SUBMITTING: { label: "Enviando", tone: "info" },
   SENT_TO_ERP: { label: "Enviado ao ERP", tone: "success" },
   SUBMIT_ERROR: { label: "Erro de envio", tone: "error" },
+  CANCELLED: { label: "Cancelado", tone: "neutral" },
 };
 
 /**
- * The pt-BR label and DESIGN.md variant of an order status. Finance statuses
- * (AWAITING_FINANCE, APPROVED, REJECTED) are valid in the contract but have no
- * portal label yet: they show their raw value instead of failing.
+ * The pt-BR label and DESIGN.md variant of an order status (the finance
+ * statuses since task #36). A status without a label shows its raw value
+ * instead of failing.
  */
 export function orderStatusView(status: OrderStatus): {
   label: string;
@@ -54,7 +58,7 @@ export const STATUS_FILTER_OPTIONS = [
   })),
 ];
 
-/** A status from the address, or undefined ("Todos") when it is not one of the five. */
+/** A status from the address, or undefined ("Todos") when it is not a tracked one. */
 export function trackedStatusFrom(
   value: string | null,
 ): TrackedOrderStatus | undefined {

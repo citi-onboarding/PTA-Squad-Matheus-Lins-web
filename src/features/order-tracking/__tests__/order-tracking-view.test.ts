@@ -17,10 +17,19 @@ describe("F09 / US-009 order status labels (DESIGN.md domain status mapping)", (
     expect(orderStatusView(status)).toEqual({ label, tone });
   });
 
-  it("falls back to a neutral label with the raw value for statuses without a portal label", () => {
+  // Task #36: the finance statuses have portal labels (DESIGN.md).
+  it("labels the finance statuses", () => {
     expect(orderStatusView("AWAITING_FINANCE")).toEqual({
-      label: "AWAITING_FINANCE",
-      tone: "neutral",
+      label: "Aguardando financeiro",
+      tone: "warning",
+    });
+    expect(orderStatusView("APPROVED")).toEqual({
+      label: "Aprovado",
+      tone: "info",
+    });
+    expect(orderStatusView("REJECTED")).toEqual({
+      label: "Recusado",
+      tone: "error",
     });
   });
 });

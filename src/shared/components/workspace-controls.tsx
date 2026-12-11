@@ -1,6 +1,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { CircleAlert, CircleCheck, Info, Search, X } from "lucide-react";
+import {
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Info,
+  Search,
+  X,
+} from "lucide-react";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -18,6 +25,7 @@ export function Button({
   busy = false,
   disabled = false,
   describedBy,
+  ariaExpanded,
   ariaLabel,
   variant = "primary",
   type = "button",
@@ -29,6 +37,8 @@ export function Button({
   describedBy?: string;
   /** Replaces the visible text as the name, e.g. "Remover P0101" for a "Remover" button in a list. */
   ariaLabel?: string;
+  /** For a button that shows or hides content, e.g. "Abrir PDF" (task #44). */
+  ariaExpanded?: boolean;
   variant?: ButtonVariant;
   type?: "button" | "submit";
 }) {
@@ -39,6 +49,7 @@ export function Button({
       disabled={busy || disabled}
       aria-describedby={describedBy}
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
       aria-busy={busy}
       onClick={onClick}
     >
@@ -234,18 +245,26 @@ export function Select({
       <label htmlFor={id} className="text-text-secondary text-sm font-semibold">
         {label}
       </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="rounded-control-v2 border-control-border bg-canvas/65 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border px-3 py-2 transition-[border-color,box-shadow] focus:ring-4"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <div className="relative min-w-0">
+        {/* Native select without the browser's light arrow: the portal draws
+            its own, and the open list uses the dark surface. */}
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="rounded-control-v2 border-control-border bg-canvas/65 duration-feedback focus:border-primary focus:ring-primary-ring [&>option]:bg-surface [&>option]:text-text min-h-11 w-full min-w-0 appearance-none border py-2 ps-3 pe-10 [color-scheme:dark] transition-[border-color,box-shadow] focus:ring-4"
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="text-text-accent pointer-events-none absolute inset-e-3 top-1/2 size-4 -translate-y-1/2"
+        />
+      </div>
     </div>
   );
 }
