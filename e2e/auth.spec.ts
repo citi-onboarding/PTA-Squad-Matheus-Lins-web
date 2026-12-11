@@ -35,17 +35,20 @@ async function simulateAuthApi(page: Page) {
     lastAttemptAt: "2026-11-30T17:00:00.000Z",
     lastResult: "SUCCESS",
   };
-  await page.route(/localhost:3001\/(sync|customers)/, async (route) => {
-    if (route.request().method() === "OPTIONS") return answer(route, 204);
-    const path = new URL(route.request().url()).pathname;
-    return path === "/sync/status"
-      ? answer(route, 200, {
-          customers: synced,
-          products: synced,
-          receivables: synced,
-        })
-      : answer(route, 200, { items: [] });
-  });
+  await page.route(
+    /localhost:3001\/(sync|customers|contract-notices)/,
+    async (route) => {
+      if (route.request().method() === "OPTIONS") return answer(route, 204);
+      const path = new URL(route.request().url()).pathname;
+      return path === "/sync/status"
+        ? answer(route, 200, {
+            customers: synced,
+            products: synced,
+            receivables: synced,
+          })
+        : answer(route, 200, { items: [] });
+    },
+  );
   await page.route("**/auth/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;

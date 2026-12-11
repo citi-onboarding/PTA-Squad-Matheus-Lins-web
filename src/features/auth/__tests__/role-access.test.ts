@@ -9,7 +9,7 @@ describe("F01 / US-001 / RN-08 role access (PRD 4.2)", () => {
     ["SELLER", "/clientes"],
     ["MANAGER", "/painel"],
     ["FINANCE", "/painel"],
-    ["ADMIN", "/admin"],
+    ["ADMIN", "/admin/usuarios"],
   ] as const)("sends %s to %s", (role, path) => {
     expect(homePathFor(role)).toBe(path);
   });
@@ -18,11 +18,17 @@ describe("F01 / US-001 / RN-08 role access (PRD 4.2)", () => {
     customers: ["SELLER", "MANAGER", "FINANCE"],
     "new-order": ["SELLER", "MANAGER"],
     // F09 / US-009: Meus pedidos.
-    orders: ["SELLER", "MANAGER"],
+    orders: ["SELLER", "MANAGER", "FINANCE"],
+    // F18 / US-018: Triagem.
+    triage: ["SELLER", "MANAGER"],
     // F27 / US-027: Clientes em risco.
     "churn-risks": ["MANAGER", "FINANCE"],
+    // F08 / US-008: Fila do financeiro.
+    "finance-queue": ["FINANCE"],
     dashboard: ["MANAGER", "FINANCE"],
     contracts: ["MANAGER"],
+    // F24 / US-024: Documentos recebidos.
+    "received-documents": ["FINANCE", "MANAGER"],
     // F12 / US-012: Carga do histórico.
     "history-load": ["ADMIN"],
     admin: ["ADMIN"],

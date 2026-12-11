@@ -23,10 +23,17 @@ export const handlers: HttpHandler[] = [
     }),
   ),
   http.get(`${API}/customers`, () => HttpResponse.json({ items: [] })),
+  // The administrator's user list (F01 / US-001).
+  http.get(`${API}/users`, () => HttpResponse.json({ items: [] })),
+  // The seller's high-risk block on /clientes (F28): no calculation.
+  http.get(`${API}/churn-risks`, () => HttpResponse.json({ items: [] })),
   // The customer record lists the customer's portal orders (F09).
   http.get(`${API}/orders`, () => HttpResponse.json({ items: [] })),
   // The manager's contracts page (F21).
   http.get(`${API}/contracts`, () => HttpResponse.json({ items: [] })),
+  http.get(`${API}/contract-notices`, () => HttpResponse.json({ items: [] })),
+  // Documentos recebidos of finance and the manager (F24): an empty inbox.
+  http.get(`${API}/documents/inbox`, () => HttpResponse.json({ items: [] })),
   // The dashboard, home of the manager and finance (F13, F14): a quiet week.
   http.get(`${API}/dashboard/weekly-revenue`, () =>
     HttpResponse.json({
@@ -42,4 +49,8 @@ export const handlers: HttpHandler[] = [
     }),
   ),
   http.get(`${API}/dashboard/overdue-customers`, () => HttpResponse.json([])),
+  // The revenue evolution (F15): no month listed, so none is chosen.
+  http.get(`${API}/dashboard/monthly-revenue`, () =>
+    HttpResponse.json({ months: [], lastSyncAt: synced.lastSuccessAt }),
+  ),
 ];

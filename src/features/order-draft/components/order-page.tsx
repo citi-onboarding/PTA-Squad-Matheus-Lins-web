@@ -12,16 +12,20 @@ import { useOrderSubmission } from "../hooks/use-order-submission";
 import { isEditable, openOrderError } from "../lib/order-view";
 import { orderQueryOptions } from "../queries/order-queries";
 import { OrderEditor } from "./order-editor";
+import type { OrderForwardAction } from "./order-editor";
 import { OrderSubmissionPending } from "./order-submission-pending";
 
 /** `/pedidos/:id`: the order draft screen (US-005, US-006). */
 export function OrderPage({
   sessionKey,
   id,
+  forwardAction,
 }: {
   /** The current session; orders are cached per session (RN-08). */
   sessionKey: string;
   id: number;
+  /** The forward to finance in the limit block, filled by `src/app` (F08). */
+  forwardAction?: OrderForwardAction;
 }) {
   const client = useApiClient();
   const navigate = useNavigate();
@@ -78,6 +82,7 @@ export function OrderPage({
       sessionKey={sessionKey}
       order={order.data}
       submission={submission}
+      forwardAction={forwardAction}
     />
   );
 }

@@ -14,6 +14,22 @@ export function formatCivilDate(day: string): string {
   return `${date}/${month}/${year}`;
 }
 
+/** What is typed, as `dd`, `dd/mm`, or `dd/mm/yyyy`: digits only, at most 8. */
+export function maskBrazilianDate(typed: string): string {
+  const digits = typed.replace(/\D/g, "").slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
+    .filter(Boolean)
+    .join("/");
+}
+
+/** `2026-12-02` from `02/12/2026`, or `null` when it is not a real date. */
+export function parseBrazilianDate(typed: string): string | null {
+  const match = typed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return null;
+  const day = `${match[3]}-${match[2]}-${match[1]}`;
+  return isCivilDate(day) ? day : null;
+}
+
 /** A civil date moved by whole days (design D2). */
 export function addDays(day: string, days: number): string {
   const date = new Date(`${day}T00:00:00.000Z`);

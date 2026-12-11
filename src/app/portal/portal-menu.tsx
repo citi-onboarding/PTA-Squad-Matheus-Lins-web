@@ -1,10 +1,12 @@
 import {
   ClipboardList,
+  FileSearch,
   FileSpreadsheet,
   FileText,
+  Inbox,
   LayoutDashboard,
+  ListChecks,
   RefreshCw,
-  Settings,
   TriangleAlert,
   UserCog,
   Users,
@@ -25,6 +27,8 @@ import { roleLabels } from "./role-label";
 const items: {
   path: string;
   label: string;
+  /** A label for some roles, e.g. "Pedidos da equipe" (task #36). */
+  labelFor?: Partial<Record<AuthUser["role"], string>>;
   page: ProtectedPage;
   icon: LucideIcon;
 }[] = [
@@ -38,17 +42,31 @@ const items: {
   {
     path: "/pedidos",
     label: "Meus pedidos",
+    // Task #36 (US-010, §4.2): the manager and finance see the whole team.
+    labelFor: { MANAGER: "Pedidos da equipe", FINANCE: "Pedidos da equipe" },
     page: "orders",
     icon: ClipboardList,
   },
+  { path: "/triagem", label: "Triagem", page: "triage", icon: FileSearch },
   {
     path: "/clientes-em-risco",
     label: "Clientes em risco",
     page: "churn-risks",
     icon: TriangleAlert,
   },
+  {
+    path: "/financeiro/fila",
+    label: "Fila do financeiro",
+    page: "finance-queue",
+    icon: ListChecks,
+  },
   { path: "/contratos", label: "Contratos", page: "contracts", icon: FileText },
-  { path: "/admin", label: "Administração", page: "admin", icon: Settings },
+  {
+    path: "/documentos/recebidos",
+    label: "Documentos recebidos",
+    page: "received-documents",
+    icon: Inbox,
+  },
   {
     path: "/admin/carga",
     label: "Carga do histórico",
@@ -108,19 +126,17 @@ export function PortalMenu({
       <ul className="grid gap-1">
         {items
           .filter((item) => canAccess(user.role, item.page))
-          .map(({ path, label, icon: Icon }) => (
+          .map(({ path, label, labelFor, icon: Icon }) => (
             <li key={path}>
               <NavLink
                 to={path}
-                // "/admin" must not stay current on "/admin/carga" (F12).
-                end={items.some((other) => other.path.startsWith(`${path}/`))}
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   `rounded-control-v2 duration-hover ease-standard flex min-h-11 items-center gap-3 px-3 text-sm transition-[color,background-color,box-shadow,translate] ${isActive ? "bg-primary-tint text-primary shadow-glow-nav-active font-semibold" : "text-text-secondary hover:text-text hover:translate-x-1"}`
                 }
               >
                 <Icon aria-hidden="true" className="text-text-accent size-4" />
-                {label}
+                {labelFor?.[user.role] ?? label}
               </NavLink>
             </li>
           ))}

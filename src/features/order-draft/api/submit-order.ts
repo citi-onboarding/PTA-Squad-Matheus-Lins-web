@@ -1,7 +1,7 @@
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
-import { submittedOrderSchema } from "../types/order-submission";
-import type { SubmittedOrder } from "../types/order-submission";
+import { submittedOrderSchema } from "@/shared/lib/order-submission/order-submission";
+import type { SubmittedOrder } from "@/shared/lib/order-submission/order-submission";
 
 /**
  * Sends the order to the ERP (US-007). With `priceReviewId`, it confirms

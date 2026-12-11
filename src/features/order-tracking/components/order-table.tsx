@@ -56,6 +56,12 @@ const orderColumns = {
     header: "Criado por",
     cell: (order) => order.createdBy.name,
   },
+  // Task #36: the same creator, named for the team view.
+  seller: {
+    key: "seller",
+    header: "Vendedor",
+    cell: (order) => order.createdBy.name,
+  },
 } satisfies Record<string, DataColumn<OrderSummary>>;
 
 export type OrderColumn = keyof typeof orderColumns;

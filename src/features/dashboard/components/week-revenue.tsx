@@ -1,12 +1,11 @@
-import { DataTable } from "@/shared/components/workspace-records";
 import { Alert } from "@/shared/components/workspace-controls";
-import { reais } from "@/shared/lib/brl";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatRecifeDateTime } from "@/shared/lib/format-recife";
 
 import { weekLabel } from "../lib/dashboard-view";
 import type { WeeklyRevenue } from "../types/dashboard";
 import { KpiTiles } from "./kpi-tiles";
+import { RevenueTable } from "./revenue-table";
 
 /** The chosen week's dates and the last synchronization (US-013, US-002). */
 export function WeekHeading({ revenue }: { revenue: WeeklyRevenue }) {
@@ -33,7 +32,7 @@ export function WeekRevenue({ revenue }: { revenue: WeeklyRevenue }) {
         <Alert tone="neutral">Nenhum faturamento nesta semana.</Alert>
       ) : (
         <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-          <RevenueTable
+          <TitledRevenueTable
             title="Por vendedor"
             caption="Faturamento por vendedor"
             header="Vendedor"
@@ -43,7 +42,7 @@ export function WeekRevenue({ revenue }: { revenue: WeeklyRevenue }) {
               totalCents: row.totalCents,
             }))}
           />
-          <RevenueTable
+          <TitledRevenueTable
             title="Por estado"
             caption="Faturamento por estado"
             header="Estado"
@@ -59,38 +58,15 @@ export function WeekRevenue({ revenue }: { revenue: WeeklyRevenue }) {
   );
 }
 
-type RevenueRow = { key: string; name: string; totalCents: number };
-
-/** One revenue breakdown, in the API order: the largest first. */
-function RevenueTable({
+/** A breakdown of the week under its own title. */
+function TitledRevenueTable({
   title,
-  caption,
-  header,
-  rows,
-}: {
-  title: string;
-  caption: string;
-  header: string;
-  rows: RevenueRow[];
-}) {
+  ...table
+}: { title: string } & Parameters<typeof RevenueTable>[0]) {
   return (
     <div className="grid min-w-0 content-start gap-2">
       <h3 className="font-heading font-semibold">{title}</h3>
-      <DataTable
-        caption={caption}
-        rows={rows}
-        rowKey={(row) => row.key}
-        tableFrom="lg"
-        columns={[
-          { key: "name", header, cell: (row) => row.name },
-          {
-            key: "total",
-            header: "Faturamento",
-            numeric: true,
-            cell: (row) => reais(row.totalCents),
-          },
-        ]}
-      />
+      <RevenueTable {...table} />
     </div>
   );
 }

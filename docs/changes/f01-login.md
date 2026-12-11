@@ -29,7 +29,7 @@ Complete US-001 in the browser: users sign in, land on their role's home page, a
   - `createBrowserApiClient` now sends `Authorization: Bearer <token>` and clears the token on any 401 by default.
 - **App:**
   - `src/app/router.tsx`: `/entrar` is public. A protected layout wraps `/`, `/clientes`, `/painel`, `/contratos`, and `/admin`, and each page is role-gated.
-  - `src/app/routes/under-construction-page.tsx`: the provisional pages.
+  - `/admin` redirects to `/admin/usuarios` after the session and role checks.
   - `src/app/providers.tsx`: provides one browser API client.
 - **Removed:** the boilerplate example home page (`src/app/routes/home-page.tsx`). Its three example tests (`router.test.tsx`, `providers.test.tsx`, and `e2e/application.spec.ts`) were updated for the new `/`.
 - **Spec additions during Green:**
@@ -38,7 +38,7 @@ Complete US-001 in the browser: users sign in, land on their role's home page, a
 
 ## Resulting behavior
 
-- Valid sign-in on `/entrar` opens `/clientes` (seller), `/painel` (manager, finance), or `/admin` (admin).
+- Valid sign-in on `/entrar` opens `/clientes` (seller), `/painel` (manager, finance), or `/admin/usuarios` (admin).
 - Sign-in errors:
   - a wrong email or password shows `"E-mail ou senha incorretos"` in a `role="alert"`, keeping the typed email;
   - a backend outage shows a different message;
@@ -55,13 +55,12 @@ Complete US-001 in the browser: users sign in, land on their role's home page, a
   - kept in memory and `sessionStorage`, never in `localStorage`, a `VITE_*` value, or a log;
   - a reload in the same tab keeps the session.
 - Accessibility and layout:
-  - labelled fields, keyboard sign-in and sign-out, no axe violations, and no horizontal scroll at 390 px and on desktop;
-  - provisional pages show `"Em construção"`.
+  - labelled fields, keyboard sign-in and sign-out, no axe violations, and no horizontal scroll at 390 px and on desktop.
 
 ## Impact
 
 - **API:** no backend change; consumes `POST /auth/login`, `POST /auth/logout`, and `GET /auth/me` from backend change `f01-auth-api`.
-- **Later features:** new pages are added inside the protected layout with `rolePage(path, page, title)` or `RequireRole`, and inherit the session and role checks. Feature hooks read the API client with `useApiClient()`.
+- **Later features:** new pages are added inside the protected layout with `RequireRole`, and inherit the session and role checks. Feature hooks read the API client with `useApiClient()`.
 - **Security:** browser role checks only reflect the API's authorization (RN-08). The token is readable by scripts in the page, a trade-off accepted in backend ADR 0005.
 - **Risks:** none beyond those in the design.
 - **Local environment notes (not part of the code):**
@@ -92,6 +91,7 @@ Twice during local runs, Vitest reported "Unhandled Error" and ran fewer test fi
 - Specification: `openspec/changes/f01-login/specs/auth/spec.md`
 - Design: `openspec/changes/f01-login/design.md`
 - Tasks: `openspec/changes/f01-login/tasks.md`
+- [Administrator landing correction](f01-admin-landing.md).
 - ADR: Not applicable. The cross-cutting decision, where the web keeps the session token, is already recorded in backend ADR 0005 (`PTA-Squad-Matheus-Lins-Backend/docs/adr/0005-session-authentication.md`), and this change follows it. Route protection and role gating are local to the portal router and reversible.
 
 ## Usage
@@ -99,7 +99,7 @@ Twice during local runs, Vitest reported "Unhandled Error" and ran fewer test fi
 1. Run the backend (`docker compose up -d --build` in the backend), then `pnpm sync:erp` and `pnpm db:seed` there.
 2. In this repository, run `pnpm dev` and open `http://localhost:5173`. You are sent to `/entrar`.
 3. Sign in with a seeded user, for example `fernanda.cavalcanti@distrilux.test` and the backend's `SEED_DEFAULT_PASSWORD`.
-4. To add a protected page, add `rolePage("path", "<page>", "Title")` in `src/app/router.tsx` after adding the page to the matrix in `src/features/auth/lib/role-access.ts`.
+4. To add a protected page, wrap its route element with `RequireRole` in `src/app/router.tsx` after adding the page to the matrix in `src/features/auth/lib/role-access.ts`.
 
 ## Implementation notes
 

@@ -13,15 +13,21 @@ export const orderStatusSchema = z.enum([
   "AWAITING_FINANCE",
   "APPROVED",
   "REJECTED",
+  "CANCELLED",
 ]);
 
 /** The statuses the listing filters by, in the order the filter offers them. */
 export const TRACKED_ORDER_STATUSES = [
   "DRAFT",
   "CREDIT_BLOCKED",
+  // Task #36: the finance statuses (#34), in the order of the flow.
+  "AWAITING_FINANCE",
+  "APPROVED",
+  "REJECTED",
   "SUBMITTING",
   "SENT_TO_ERP",
   "SUBMIT_ERROR",
+  "CANCELLED",
 ] as const;
 
 const orderSourceSchema = z.enum(["PORTAL", "PDF"]);
@@ -62,6 +68,9 @@ export const trackedOrderDetailSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   createdBy: orderPersonSchema,
   canEdit: z.boolean(),
+  // F08 (backend f08-finance-approval): null when absent.
+  forwardJustification: z.string().nullable().default(null),
+  refusalReason: z.string().nullable().default(null),
 });
 
 const orderHistoryEntrySchema = z.object({
@@ -89,4 +98,12 @@ export type OrderListFilters = {
   q?: string;
   status?: TrackedOrderStatus;
   customerCode?: string;
+  /** Who created the order; the manager and finance only (task #36). */
+  sellerUserId?: number;
 };
+
+/** `GET /orders/sellers`: the users who created orders (task #36). */
+export const orderSellersSchema = z.object({
+  items: z.array(orderPersonSchema),
+});
+export type OrderSeller = z.infer<typeof orderPersonSchema>;

@@ -41,7 +41,7 @@ export function FileBlock({ report, onChooseProblem }: FileBlockProps) {
   return (
     <section
       aria-labelledby={headingId}
-      className={`${recordStyles.card} gap-4 p-4`}
+      className={`${recordStyles.card} content-start gap-4 p-4`}
     >
       <div className="grid gap-1">
         <h2

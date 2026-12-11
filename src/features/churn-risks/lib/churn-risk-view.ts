@@ -157,3 +157,53 @@ export function contactErrorMessage(error: unknown): string {
     ? "Este cliente não está mais disponível para você."
     : "Não foi possível registrar o contato. Tente de novo.";
 }
+
+/** How many high-risk customers the seller's block shows before "Ver todos". */
+export const HIGH_RISK_PREVIEW_SIZE = 5;
+
+/** A band listing as the seller's block sees it: its items, or why there are none yet. */
+export type BandAnswer = readonly ChurnRiskItem[] | "pending" | "error";
+
+/** What the seller's high-risk block shows. */
+export type HighRiskBlockState =
+  "loading" | "list" | "empty" | "hidden" | "error";
+
+/** The customers the block shows: the first five, or all once expanded. */
+export function previewItems(
+  items: readonly ChurnRiskItem[],
+  expanded: boolean,
+): readonly ChurnRiskItem[] {
+  return expanded ? items : items.slice(0, HIGH_RISK_PREVIEW_SIZE);
+}
+
+/** "Ver todos (N)" or "Mostrar menos"; undefined when every customer fits. */
+export function expandLabel(
+  total: number,
+  expanded: boolean,
+): string | undefined {
+  if (total <= HIGH_RISK_PREVIEW_SIZE) return undefined;
+  return expanded ? "Mostrar menos" : `Ver todos (${String(total)})`;
+}
+
+/**
+ * The block state from the band answers, read high, medium, low: the first
+ * band that fails or is still loading decides; high customers are listed; a
+ * medium or low customer proves a calculation without high risk; three empty
+ * bands mean no calculation (F28 decision of 2026-12-09).
+ */
+export function highRiskBlockState({
+  high,
+  medium,
+  low,
+}: {
+  high: BandAnswer;
+  medium: BandAnswer;
+  low: BandAnswer;
+}): HighRiskBlockState {
+  for (const [index, answer] of [high, medium, low].entries()) {
+    if (answer === "error") return "error";
+    if (answer === "pending") return "loading";
+    if (answer.length > 0) return index === 0 ? "list" : "empty";
+  }
+  return "hidden";
+}

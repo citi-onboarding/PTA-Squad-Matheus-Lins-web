@@ -1,20 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { Alert, Button, Toast } from "@/shared/components/workspace-controls";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
+import { customerRecordPath } from "@/shared/lib/customer-record-path";
 
-import {
-  customerRecordPath,
-  customerStatusLabel,
-  MAX_ITEMS,
-  saveLine,
-} from "../lib/order-view";
+import { customerStatusLabel, MAX_ITEMS, saveLine } from "../lib/order-view";
 import { useOrderEditing } from "../hooks/use-order-editing";
 import type { OrderSubmission } from "../hooks/use-order-submission";
 import { orderCustomerQueryOptions } from "../queries/order-queries";
 import type { OrderDetail } from "../types/order";
+import { CancelOrderButton } from "./cancel-order-button";
 import { OrderItemLine } from "./order-item-line";
 import { OrderLimitBlock } from "./order-limit-block";
 import { OrderLimitBox } from "./order-limit-box";
@@ -23,15 +21,29 @@ import { OrderSubmitButton } from "./order-submit-button";
 import { OrderSummaryBar } from "./order-summary-bar";
 import { ProductSearch } from "./product-search";
 
+/**
+ * What the limit block offers above the limit (F08, design D8). `prepare`
+ * waits for the pending changes, recalculates the limit without a send and,
+ * for a draft still over it, sends the order (F07) so the API credit-blocks
+ * it; it resolves true only when the order is credit-blocked and may be
+ * forwarded.
+ */
+export type OrderForwardAction = (
+  orderId: number,
+  prepare: () => Promise<boolean>,
+) => ReactNode;
+
 /** Builds the order: search, items, limit box, and the limit block. */
 export function OrderEditor({
   sessionKey,
   order,
   submission,
+  forwardAction,
 }: {
   sessionKey: string;
   order: OrderDetail;
   submission: OrderSubmission;
+  forwardAction?: OrderForwardAction;
 }) {
   const client = useApiClient();
   const navigate = useNavigate();
@@ -90,6 +102,7 @@ export function OrderEditor({
           >
             Salvar rascunho e sair
           </Button>
+          <CancelOrderButton sessionKey={sessionKey} orderId={order.id} />
           <OrderSubmitButton
             submission={submission}
             waiting={changes.sendWaiting}
@@ -105,7 +118,15 @@ export function OrderEditor({
           customer.data ? customerStatusLabel(customer.data.status) : undefined
         }
       />
-      <OrderLimitBlock excessCents={order.excessCents} />
+      <OrderLimitBlock
+        excessCents={order.excessCents}
+        action={forwardAction?.(order.id, () =>
+          changes.prepareForward(submission.sendAndRead),
+        )}
+      />
+      {changes.limitNotice && (
+        <Alert tone="neutral">{changes.limitNotice}</Alert>
+      )}
       {changes.error && <Alert>{changes.error}</Alert>}
       {changes.refusal && <Alert tone="warning">{changes.refusal}</Alert>}
       <Toast onDismiss={changes.dismissNotice}>{changes.notice}</Toast>

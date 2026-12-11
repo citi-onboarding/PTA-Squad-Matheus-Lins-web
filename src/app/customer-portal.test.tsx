@@ -1069,29 +1069,43 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
   });
 
   it.each([
-    // F09 / US-009 adds Meus pedidos for sellers and managers.
-    ["seller", ["Clientes", "Meus pedidos"]],
+    // F09 / US-009 adds Meus pedidos and F18 / US-018 adds Triagem for
+    // sellers and managers.
+    ["seller", ["Clientes", "Meus pedidos", "Triagem"]],
+    // F24 / US-024 adds Documentos recebidos for the manager and finance.
     [
       "manager",
-      ["Painel", "Clientes", "Meus pedidos", "Clientes em risco", "Contratos"],
-    ],
-    ["finance", ["Painel", "Clientes", "Clientes em risco"]],
-    // F12 / US-012 adds Carga do histórico; task #28 adds Usuários and
-    // Sincronização com o ERP for the administrator.
-    [
-      "admin",
       [
-        "Administração",
-        "Carga do histórico",
-        "Usuários",
-        "Sincronização com o ERP",
+        "Painel",
+        "Clientes",
+        "Pedidos da equipe",
+        "Triagem",
+        "Clientes em risco",
+        "Contratos",
+        "Documentos recebidos",
       ],
     ],
+    // Task #36 (US-010, §4.2): "Pedidos da equipe" for the manager and finance.
+    // F08 / US-008 adds Fila do financeiro for finance only.
+    [
+      "finance",
+      [
+        "Painel",
+        "Clientes",
+        "Pedidos da equipe",
+        "Clientes em risco",
+        "Fila do financeiro",
+        "Documentos recebidos",
+      ],
+    ],
+    // F12 / US-012 adds Carga do histórico; task #28 adds Usuários and
+    // Sincronização com o ERP for the administrator.
+    ["admin", ["Carga do histórico", "Usuários", "Sincronização com o ERP"]],
   ] as const)(
-    "shows only the %s's menu items and Sair",
+    "F01 / US-001 shows only the %s's menu items and Sair",
     async (actor, items) => {
-      // Admin cannot open /clientes, so it opens its own home page.
-      renderPortal(actor === "admin" ? "/admin" : "/clientes", actor);
+      // Admin cannot open /clientes, so it opens its home page, Usuários.
+      renderPortal(actor === "admin" ? "/admin/usuarios" : "/clientes", actor);
 
       const menu = await screen.findByRole("navigation", {
         name: "Menu principal",

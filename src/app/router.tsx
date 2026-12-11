@@ -1,14 +1,13 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
 import { ProtectedLayout } from "@/features/auth/components/protected-layout";
 import { RequireRole } from "@/features/auth/components/require-role";
 import { RoleHomeRedirect } from "@/features/auth/components/role-home-redirect";
-import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
 import { ErpSyncHistoryRoute, UserAccountsRoute } from "./routes/admin-routes";
-import { ContractsRoute } from "./routes/contract-routes";
+import { ContractNoticesRoute, ContractsRoute } from "./routes/contract-routes";
 import { DashboardRoute } from "./routes/dashboard-routes";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
 import {
@@ -16,6 +15,8 @@ import {
   CustomerSearchRoute,
 } from "./routes/customer-routes";
 import { ChurnRisksRoute } from "./routes/churn-risk-routes";
+import { FinanceQueueRoute } from "./routes/finance-routes";
+import { ReceivedDocumentsRoute } from "./routes/received-documents-routes";
 import { DesignSystemPage } from "./routes/design-system-page";
 import { NewOrderRoute, OrderRoute } from "./routes/order-routes";
 import {
@@ -26,23 +27,7 @@ import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { HistoryLoadRoute } from "./routes/history-load-routes";
 import { SignInRoute } from "./routes/sign-in-route";
-import { UnderConstructionPage } from "./routes/under-construction-page";
-
-/** A provisional internal page, shown only to the roles allowed on it. */
-function rolePage(
-  path: string,
-  page: ProtectedPage,
-  title: string,
-): RouteObject {
-  return {
-    path,
-    element: (
-      <RequireRole page={page}>
-        <UnderConstructionPage title={title} />
-      </RequireRole>
-    ),
-  };
-}
+import { DocumentRoute, TriageRoute } from "./routes/triage-routes";
 
 export const routes: RouteObject[] = [
   {
@@ -120,6 +105,30 @@ export const routes: RouteObject[] = [
         ),
       },
       {
+        path: "triagem",
+        element: (
+          <RequireRole page="triage">
+            <TriageRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "triagem/:id",
+        element: (
+          <RequireRole page="triage">
+            <DocumentRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "financeiro/fila",
+        element: (
+          <RequireRole page="finance-queue">
+            <FinanceQueueRoute />
+          </RequireRole>
+        ),
+      },
+      {
         path: "clientes-em-risco",
         element: (
           <RequireRole page="churn-risks">
@@ -143,7 +152,30 @@ export const routes: RouteObject[] = [
           </RequireRole>
         ),
       },
-      rolePage("admin", "admin", "Administração"),
+      {
+        path: "contratos/avisos",
+        element: (
+          <RequireRole page="contracts">
+            <ContractNoticesRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "documentos/recebidos",
+        element: (
+          <RequireRole page="received-documents">
+            <ReceivedDocumentsRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "admin",
+        element: (
+          <RequireRole page="admin">
+            <Navigate to="/admin/usuarios" replace />
+          </RequireRole>
+        ),
+      },
       {
         path: "admin/usuarios",
         element: (

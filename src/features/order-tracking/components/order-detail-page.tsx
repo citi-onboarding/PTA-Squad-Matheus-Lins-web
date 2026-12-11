@@ -91,10 +91,22 @@ function historyTitle(entry: OrderHistoryEntry): string {
 export function OrderDetailPage({
   sessionKey,
   id,
+  cancelAction,
+  forwardAction,
 }: {
   /** The current session; orders are cached per session (RN-08). */
   sessionKey: string;
   id: number;
+  /**
+   * "Cancelar pedido", composed by `src/app` from `order-draft` (task #38); shown
+   * only for a DRAFT or CREDIT_BLOCKED order this user may edit.
+   */
+  cancelAction?: (orderId: number) => ReactNode;
+  /**
+   * "Encaminhar ao financeiro", composed by `src/app` from `finance-approval`
+   * (F08); shown only for a CREDIT_BLOCKED order this user may edit.
+   */
+  forwardAction?: (orderId: number) => ReactNode;
 }) {
   const client = useApiClient();
   const detail = useQuery(orderDetailQueryOptions(client, sessionKey, id));
@@ -109,7 +121,12 @@ export function OrderDetailPage({
           onRetry={() => void detail.refetch()}
         />
       ) : (
-        <OrderDetailContent order={detail.data} sessionKey={sessionKey} />
+        <OrderDetailContent
+          order={detail.data}
+          sessionKey={sessionKey}
+          cancelAction={cancelAction}
+          forwardAction={forwardAction}
+        />
       )}
     </OrderDetailFrame>
   );
@@ -144,25 +161,37 @@ function OrderDetailFrame({ children }: { children: ReactNode }) {
 function OrderDetailContent({
   order,
   sessionKey,
+  cancelAction,
+  forwardAction,
 }: {
   order: TrackedOrderDetail;
   sessionKey: string;
+  cancelAction?: (orderId: number) => ReactNode;
+  forwardAction?: (orderId: number) => ReactNode;
 }) {
   const shortcut = orderShortcut(order);
+  const cancellable =
+    order.canEdit &&
+    (order.status === "DRAFT" || order.status === "CREDIT_BLOCKED");
+  const forwardable = order.canEdit && order.status === "CREDIT_BLOCKED";
   return (
     <>
       <header className="border-divider flex min-w-0 flex-wrap items-center justify-between gap-3 border-b pb-4">
         <h1 className="font-heading text-2xl leading-tight font-bold tracking-tight">
           Pedido #{order.id}
         </h1>
-        {shortcut && (
-          <Link
-            to={`/pedidos/${String(order.id)}`}
-            className={buttonClassName("primary")}
-          >
-            {shortcut}
-          </Link>
-        )}
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          {forwardable && forwardAction?.(order.id)}
+          {cancellable && cancelAction?.(order.id)}
+          {shortcut && (
+            <Link
+              to={`/pedidos/${String(order.id)}`}
+              className={buttonClassName("primary")}
+            >
+              {shortcut}
+            </Link>
+          )}
+        </div>
       </header>
       <section aria-label="Resumo do pedido">
         <Card>
@@ -191,6 +220,18 @@ function OrderDetailContent({
                 {recifeDateTime(order.createdAt)}
               </span>
             </Field>
+            {order.forwardJustification !== null && (
+              <Field label="Justificativa do encaminhamento" wide>
+                <span className="wrap-anywhere">
+                  {order.forwardJustification}
+                </span>
+              </Field>
+            )}
+            {order.refusalReason !== null && (
+              <Field label="Motivo da recusa" wide>
+                <span className="wrap-anywhere">{order.refusalReason}</span>
+              </Field>
+            )}
           </dl>
         </Card>
       </section>
@@ -237,9 +278,20 @@ function OrderHistory({ sessionKey, id }: { sessionKey: string; id: number }) {
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({
+  label,
+  wide = false,
+  children,
+}: {
+  label: string;
+  /** A free text that spans the whole summary row. */
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="grid min-w-0 gap-1">
+    <div
+      className={`grid min-w-0 gap-1 ${wide ? "sm:col-span-2 lg:col-span-4" : ""}`}
+    >
       <dt className="text-text-secondary text-sm">{label}</dt>
       <dd className="min-w-0">{children}</dd>
     </div>
