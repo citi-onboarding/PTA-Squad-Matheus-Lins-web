@@ -51,6 +51,7 @@ const synced = {
 
 /** The stored order #42 for C0016: 3 × P0101 at R$ 189,90 = R$ 569,70. */
 let status: string;
+let quantity: number;
 let available: number;
 let justification: string | null;
 let submitBodies: unknown[];
@@ -60,9 +61,11 @@ let answers: Array<() => Response>;
 /** The answer of the next forward; the default forwards the order. */
 let forwardFails: boolean;
 
-const TOTAL = 56_970;
+const PRICE = 18_990;
+const TOTAL = 3 * PRICE;
 
 function order() {
+  const total = quantity * PRICE;
   return {
     id: 42,
     customerCode: "C0016",
@@ -72,14 +75,14 @@ function order() {
         productCode: "P0101",
         description: "Cabo flexível 2,5 mm",
         unit: "RL",
-        quantity: 3,
-        unitPriceCents: 18_990,
-        subtotalCents: TOTAL,
+        quantity,
+        unitPriceCents: PRICE,
+        subtotalCents: total,
       },
     ],
-    totalCents: TOTAL,
+    totalCents: total,
     availableLimitCents: available,
-    excessCents: Math.max(0, TOTAL - available),
+    excessCents: Math.max(0, total - available),
     updatedAt: "2026-12-02T15:08:00.000Z",
     customerName: "Instaladora Garanhuns Ltda",
     source: "PORTAL",
@@ -128,6 +131,7 @@ afterAll(() => configure({ asyncUtilTimeout: 1_000 }));
 
 beforeEach(() => {
   status = "DRAFT";
+  quantity = 3;
   // Below the total: the builder shows "Passou R$ 69,70 do limite disponível".
   available = 50_000;
   justification = null;
@@ -368,6 +372,58 @@ describe("F08 / US-008 forwarding an over-limit order from the order builder", (
     expect(events).toEqual(["change", "saved 10", "submit"]);
     expect(forwardBodies).toEqual([{ justification: JUSTIFICATION }]);
   });
+
+  it.each(["DRAFT", "CREDIT_BLOCKED"])(
+    "sends and forwards nothing when a pending change brings a %s order within the limit",
+    async (initial) => {
+      status = initial;
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      server.use(
+        http.patch(`${API}/orders/42/items/:code`, async ({ request }) => {
+          await held;
+          ({ quantity } = (await request.json()) as { quantity: number });
+          return HttpResponse.json(order());
+        }),
+      );
+      const { router, user } = await openOrder();
+
+      // 2 × R$ 189,90 = R$ 379,80, within the R$ 500,00 limit once saved.
+      const field = screen.getByRole("textbox", {
+        name: "Quantidade de P0101",
+      });
+      await user.clear(field);
+      await user.type(field, "2");
+      await user.click(
+        screen.getByRole("button", { name: "Encaminhar ao financeiro" }),
+      );
+      const dialog = await screen.findByRole("dialog", {
+        name: "Encaminhar ao financeiro",
+      });
+      await user.type(
+        within(dialog).getByLabelText("Justificativa"),
+        JUSTIFICATION,
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Encaminhar" }),
+      );
+      release();
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("dialog", { name: "Encaminhar ao financeiro" }),
+        ).not.toBeInTheDocument();
+      });
+      // Lets a send or forward that the confirm started reach the API.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(submitBodies).toEqual([]);
+      expect(forwardBodies).toEqual([]);
+      expect(router.state.location.pathname).toBe("/pedidos/42");
+      expect(
+        screen.getByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeEnabled();
+    },
+  );
 
   it("keeps the dialog with the forward message when the forward fails after the block", async () => {
     answers = [creditBlock];

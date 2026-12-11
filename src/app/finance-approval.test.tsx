@@ -827,7 +827,7 @@ describe("F08 / US-008 finance approves an order", () => {
     expect(approvalCalls.map((call) => call.id)).toEqual([21]);
   });
 
-  it("disables the order's actions while the approval runs", async () => {
+  it("disables every order's actions while one approval runs", async () => {
     const { promise, release } = deferred();
     holdApproval = promise;
     const { user } = renderPortal("/financeiro/fila", "finance");
@@ -840,11 +840,13 @@ describe("F08 / US-008 finance approves an order", () => {
       }))
         expect(action).toBeDisabled();
     });
-    for (const action of screen.getAllByRole("button", {
-      name: "Recusar pedido #21",
-    }))
-      expect(action).toBeDisabled();
-    expect(await button("Aprovar pedido #22")).toBeEnabled();
+    for (const name of [
+      "Recusar pedido #21",
+      "Aprovar pedido #22",
+      "Recusar pedido #22",
+    ])
+      for (const action of screen.getAllByRole("button", { name }))
+        expect(action).toBeDisabled();
     release();
   });
 
