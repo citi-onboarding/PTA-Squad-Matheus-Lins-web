@@ -1102,8 +1102,8 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
   ] as const)(
     "F01 / US-001 shows only the %s's menu items and Sair",
     async (actor, items) => {
-      // Admin cannot open /clientes, so it opens its own home page.
-      renderPortal(actor === "admin" ? "/admin" : "/clientes", actor);
+      // Admin cannot open /clientes, so it opens its home page, Usuários.
+      renderPortal(actor === "admin" ? "/admin/usuarios" : "/clientes", actor);
 
       const menu = await screen.findByRole("navigation", {
         name: "Menu principal",

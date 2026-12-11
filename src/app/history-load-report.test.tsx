@@ -264,7 +264,7 @@ describe(
   { timeout: 15_000 },
   () => {
     it("offers Carga do histórico in the administrator's menu", async () => {
-      const { user } = renderPortal("/admin");
+      const { user } = renderPortal("/admin/usuarios");
 
       const menu = await screen.findByRole("navigation", {
         name: "Menu principal",

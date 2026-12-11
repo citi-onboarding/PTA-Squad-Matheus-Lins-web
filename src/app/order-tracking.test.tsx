@@ -340,7 +340,7 @@ describe("F09 / US-009 Meus pedidos in the menu", () => {
     ["seller", "/clientes", "Meus pedidos"],
     ["manager", "/clientes", "Pedidos da equipe"],
     ["finance", "/clientes", "Pedidos da equipe"],
-    ["admin", "/admin", null],
+    ["admin", "/admin/usuarios", null],
   ] as const)(
     "offers the orders entry to %s: %s",
     async (actor, path, label) => {
