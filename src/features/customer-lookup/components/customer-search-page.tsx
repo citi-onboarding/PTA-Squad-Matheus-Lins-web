@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 
 import {
   Alert,
@@ -24,6 +24,8 @@ type CustomerSearchPageProps = {
   onSearch: (term: string) => void;
   /** Manager and finance see every portfolio, so they see the seller. */
   showSeller: boolean;
+  /** Shown above the search (the seller's high-risk customers, F28). */
+  highlights?: ReactNode;
 };
 
 /** Customer search by name, code, or CNPJ (US-004). */
@@ -32,6 +34,7 @@ export function CustomerSearchPage({
   term,
   onSearch,
   showSeller,
+  highlights,
 }: CustomerSearchPageProps) {
   const client = useApiClient();
   const search = useQuery(customerSearchQueryOptions(client, sessionKey, term));
@@ -64,6 +67,7 @@ export function CustomerSearchPage({
       <h1 className="font-heading text-2xl font-bold tracking-tight">
         Clientes
       </h1>
+      {highlights}
       <form
         role="search"
         onSubmit={submit}

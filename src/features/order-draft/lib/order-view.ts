@@ -122,8 +122,3 @@ export function customerStatusLabel(
 ): string {
   return customerStatusLabels[status];
 }
-
-/** The customer record, where the seller returns from an order. */
-export function customerRecordPath(customerCode: string): string {
-  return `/clientes/${encodeURIComponent(customerCode)}`;
-}

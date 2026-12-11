@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                  |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------- |
+| [f28-seller-high-risk](f28-seller-high-risk.md)                 | High-risk customers on the seller's home screen                    | in-progress | —                                                             |
 | [f10-team-orders](f10-team-orders.md)                           | Pedidos da equipe for the manager and finance                      | in-progress | —                                                             |
 | [f15-monthly-revenue](f15-monthly-revenue.md)                   | Monthly revenue evolution on the dashboard                         | in-progress | —                                                             |
 | [order-cancellation](order-cancellation.md)                     | Seller cancels a draft or credit-blocked order - portal screens    | in-progress | —                                                             |

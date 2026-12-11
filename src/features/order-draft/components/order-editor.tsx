@@ -4,13 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { Alert, Button, Toast } from "@/shared/components/workspace-controls";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
+import { customerRecordPath } from "@/shared/lib/customer-record-path";
 
-import {
-  customerRecordPath,
-  customerStatusLabel,
-  MAX_ITEMS,
-  saveLine,
-} from "../lib/order-view";
+import { customerStatusLabel, MAX_ITEMS, saveLine } from "../lib/order-view";
 import { useOrderEditing } from "../hooks/use-order-editing";
 import type { OrderSubmission } from "../hooks/use-order-submission";
 import { orderCustomerQueryOptions } from "../queries/order-queries";
