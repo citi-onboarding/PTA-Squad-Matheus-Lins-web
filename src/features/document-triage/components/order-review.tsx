@@ -195,7 +195,9 @@ function knownUnit(unit: string | null | undefined) {
     ?.trim()
     .toLowerCase()
     .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+    .replace(/\p{M}/gu, "")
+    // Like the backend proposal, ignore punctuation such as "Un." or "Pç.".
+    .replace(/[^a-z]/g, "");
   return label && Object.hasOwn(unitAliases, label) ? unitAliases[label] : null;
 }
 

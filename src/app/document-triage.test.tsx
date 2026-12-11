@@ -1798,6 +1798,27 @@ describe(
       expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
     });
 
+    it.each(["Un.", "pç", " UND "])(
+      "highlights the difference for the printed unit %j that the API reads as UN",
+      async (printedUnit) => {
+        answerDetail(
+          42,
+          pricedOrderDetail([
+            pricedItem({
+              printedUnit,
+              unit: "UN",
+              printedPriceCents: 3_200,
+              erpPriceCents: 3_000,
+            }),
+          ]),
+        );
+        renderPortal("/triagem/42");
+
+        const row = within(await comparisonRow("Cabo flexível 2,5 mm 100 m"));
+        expect(await row.findByText(/\+\s*R\$\s*2,00/)).toBeVisible();
+      },
+    );
+
     it.each([
       { printedUnit: "metros", unit: "RL", alert: false },
       { printedUnit: "metros", unit: "RL", alert: true },

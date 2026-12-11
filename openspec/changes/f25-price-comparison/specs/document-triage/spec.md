@@ -39,6 +39,11 @@ The review SHALL highlight a nonzero signed PDF-minus-ERP difference only when b
 - **WHEN** both prices match in known compatible units
 - **THEN** both prices appear without a highlighted difference
 
+#### Scenario: Printed unit with punctuation or spacing
+
+- **WHEN** the PDF prints a known unit with punctuation, spacing, accents or casing, such as "Un.", "pç" or " UND ", and the ERP unit is UN
+- **THEN** the review reads the same unit as the backend proposal does and highlights a nonzero difference
+
 #### Scenario: Different units
 
 - **WHEN** the PDF shows R$ 1,49 per metre and the ERP shows R$ 74,50 per 50 m roll, with a raw difference of -7301 cents and no PRICE_DIFFERS alert

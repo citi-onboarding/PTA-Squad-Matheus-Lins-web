@@ -21,7 +21,7 @@ The existing order review uses the responsive v2 DataTable with a conditional �
 ## Resulting behavior
 
 - Proposals with any printed price show the available amounts in BRL, including zero, alongside their respective units. Proposals with no printed prices omit the column and the notice.
-- A nonzero difference receives a signed highlight only for recognized compatible units. For a PDF priced per metre and an ERP product priced per roll, both amounts remain visible without highlighting the raw arithmetic difference. Backend alerts remain visible as received.
+- A nonzero difference receives a signed highlight only for recognized compatible units. Units are read like the Backend proposal reads them, ignoring casing, accents, spacing and punctuation, so a PDF unit of "Un." matches the ERP unit UN. For a PDF priced per metre and an ERP product priced per roll, both amounts remain visible without highlighting the raw arithmetic difference. Backend alerts remain visible as received.
 - The official proposal total comes from `totalCents`. “Preços impressos no PDF não valem para o pedido” appears with the comparison. After confirmation, the draft and the confirmed triage detail omit the comparison.
 
 ## Impact
