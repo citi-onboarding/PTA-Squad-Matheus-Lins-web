@@ -18,13 +18,14 @@
 - [x] 3.1 Decode additive response fields at the existing endpoint boundary.
 - [x] 3.2 Add the conditional price comparison to the existing responsive review with the ERP total, notice and unit rules.
 - [x] 3.3 Rerun the Red and regression checks. See [Green results](evidence/green-results.md).
-- [ ] 3.4 Obtain explicit confirmation to start Refactor.
+- [x] 3.4 Obtain explicit confirmation to start Refactor.
 
 ## 4. Refactor
 
-- [ ] 4.1 Simplify the changed code where supported by the tests and record the passing regression checks.
+- [x] 4.1 Simplify the changed code where supported by the tests and record the passing regression checks.
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run format, verification (including typecheck, lint, unit tests and strict OpenSpec validation), coverage, build and E2E gates. Record the results.
-- [ ] 5.2 Record the completed change and ADR evaluation. Verify Task #20 integration into main before release.
+- [x] 5.1 Run format, verification (including typecheck, lint, unit tests and strict OpenSpec validation), coverage, build and E2E gates. Record the results.
+- [x] 5.2 Record the completed change and ADR evaluation.
+- [ ] 5.3 Verify Task #20 integration into main before release.
