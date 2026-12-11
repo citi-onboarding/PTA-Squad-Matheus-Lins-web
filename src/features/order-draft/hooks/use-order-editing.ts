@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -10,7 +11,7 @@ import {
   sumNotice,
 } from "../lib/order-view";
 import type { QueuedAdds } from "../lib/order-view";
-import { useOrderChanges } from "../queries/order-queries";
+import { orderQueryOptions, useOrderChanges } from "../queries/order-queries";
 import type { OrderChange } from "../queries/order-queries";
 import type { OrderDetail } from "../types/order";
 
@@ -43,6 +44,8 @@ export function useOrderEditing(
   onLeave: () => void,
   onSend: () => void,
 ) {
+  const queryClient = useQueryClient();
+  const { queryKey } = orderQueryOptions(client, sessionKey, order.id);
   const [messages, setMessages] = useState<ChangeMessages>(noMessages);
   const [failures, setFailures] = useState<Record<string, number>>({});
   const [leaving, setLeaving] = useState(false);
@@ -151,13 +154,17 @@ export function useOrderEditing(
      * Readies the order for the forward to finance (F08, design D8): waits
      * for every change, so finance decides on the order the seller sees, then
      * sends a draft (F07). Resolves true only when the order is credit-blocked;
-     * a failed change or any other send outcome resolves false.
+     * a failed change, a saved order within the limit, or any other send
+     * outcome resolves false.
      */
     async prepareForward(
       sendAndRead: () => Promise<SubmissionOutcome | null>,
     ): Promise<boolean> {
       if (!(await whenSaved())) return false;
-      if (order.status === "CREDIT_BLOCKED") return true;
+      // The saved order, not the one on screen when the seller confirmed.
+      const saved = queryClient.getQueryData(queryKey) ?? order;
+      if (saved.excessCents <= 0) return false;
+      if (saved.status === "CREDIT_BLOCKED") return true;
       return (await sendAndRead())?.kind === "credit";
     },
     failures,

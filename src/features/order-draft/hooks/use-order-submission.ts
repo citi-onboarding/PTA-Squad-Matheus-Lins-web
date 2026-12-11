@@ -2,10 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
-
-import { submitOrder } from "../api/submit-order";
 import { submissionOutcome } from "@/shared/lib/order-submission/submission-outcome";
 import type { SubmissionOutcome } from "@/shared/lib/order-submission/submission-outcome";
+
+import { submitOrder } from "../api/submit-order";
 import { orderQueryOptions } from "../queries/order-queries";
 
 type Attempt = { priceReviewId?: string; retry?: boolean };

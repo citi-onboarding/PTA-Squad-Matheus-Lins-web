@@ -96,6 +96,7 @@ export function FinanceQueuePage({ sessionKey }: { sessionKey: string }) {
             <QueueActions
               orderId={item.id}
               approving={approval.approvingId === item.id}
+              locked={approval.sending}
               onApprove={() => approval.approve(item.id)}
               onRefuse={() => setRefusingId(item.id)}
             />
@@ -130,11 +131,15 @@ export function FinanceQueuePage({ sessionKey }: { sessionKey: string }) {
 function QueueActions({
   orderId,
   approving,
+  locked,
   onApprove,
   onRefuse,
 }: {
   orderId: number;
+  /** This order's approval is running: "Aprovar" shows that it is sending. */
   approving: boolean;
+  /** Any approval is running: one at a time, so every order waits for it. */
+  locked: boolean;
   onApprove: () => void;
   onRefuse: () => void;
 }) {
@@ -143,6 +148,7 @@ function QueueActions({
       <Button
         ariaLabel={`Aprovar pedido #${String(orderId)}`}
         busy={approving}
+        disabled={locked}
         onClick={onApprove}
       >
         Aprovar
@@ -150,7 +156,7 @@ function QueueActions({
       <Button
         variant="secondary"
         ariaLabel={`Recusar pedido #${String(orderId)}`}
-        disabled={approving}
+        disabled={locked}
         onClick={onRefuse}
       >
         Recusar

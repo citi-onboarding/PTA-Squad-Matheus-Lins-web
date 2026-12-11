@@ -34,7 +34,8 @@ the seller the decision on the order, on top of the backend change
     (table on desktop, cards below the breakpoint), `RefuseOrderDialog`,
     `FinancePriceReview`, and `NoteDialog`, used by both dialogs, which checks 1 to 500
     characters after trimming before any request.
-  - `hooks/use-queue-approval.ts` runs the approval and its outcomes;
+  - `hooks/use-queue-approval.ts` runs the approval and its outcomes, one at
+    a time: while it runs, every queue order's actions are disabled;
     `hooks/use-forward-order.ts` runs the forward, with the optional builder
     preparation (below).
   - `lib/finance-messages.ts` maps the shared submission outcome and the
@@ -52,7 +53,8 @@ the seller the decision on the order, on top of the backend change
 - `order-draft` (design D8): `OrderLimitBlock` takes an `action`;
   `OrderPage` and `OrderEditor` pass a `forwardAction(orderId, prepare)` slot
   to it. `useOrderEditing.prepareForward` waits for the pending item changes,
-  then, for a `DRAFT`, sends the order through the F07 submission
+  reads the saved order from the query cache and resolves false when it is
+  within the limit, then, for a `DRAFT`, sends the order through the F07 submission
   (`useOrderSubmission.sendAndRead`) and resolves true only on the credit
   block; a `CREDIT_BLOCKED` order resolves true without a send.
 - `src/app`: route `/financeiro/fila`, "Fila do financeiro" menu entry and
@@ -71,7 +73,9 @@ the seller the decision on the order, on top of the backend change
   status (400, 403, 404, 409 with a new read, other).
 - **Forward from the builder:** above the limit, "Enviar ao ERP" stays
   disabled and the limit block offers "Encaminhar ao financeiro" with the same
-  dialog. Confirming waits for pending item changes; a draft is sent, and when
+  dialog. Confirming waits for pending item changes; when the saved order is
+  then within the limit, nothing is sent or forwarded, the dialog closes, and
+  "Enviar ao ERP" is enabled. Otherwise a draft is sent, and when
   the API credit-blocks it the order is forwarded and its detail opens; a
   credit-blocked order is forwarded without a send. When the send ends any
   other way (sent to the ERP, price change, other failure), nothing is
@@ -84,7 +88,9 @@ the seller the decision on the order, on top of the backend change
   ("Nenhum pedido aguardando"), and error ("Não foi possível carregar a
   fila." with "Tentar de novo") states. Other roles see "Você não tem acesso a
   esta página" and no menu entry.
-- **Approval:** the order's actions are disabled while it sends. Success
+- **Approval:** one at a time: the order shows that it is sending, and
+  "Aprovar" and "Recusar" are disabled on every queue order until the outcome
+  is shown. Success
   shows the ERP number and the order leaves the queue; a changed price opens
   the price dialog and "Confirmar" approves again with the review; 502 says
   the approval stood but the send was not confirmed; 422 keeps the order in
@@ -133,15 +139,39 @@ the seller the decision on the order, on top of the backend change
   and the wait was restored. The builder file then ran `Tests 9 passed (9)`.
 - Refactor: the eight affected test files `Test Files 8 passed (8)`,
   `Tests 243 passed (243)`.
+- Review fixes (tasks section 8), Red:
+  `pnpm exec vitest run src/app/finance-approval.test.tsx -t "disables every order"`
+  failed with `expect(element).toBeDisabled()` / "Received element is not
+  disabled" (the other order's actions stayed enabled), and
+  `pnpm exec vitest run src/app/finance-approval-builder.test.tsx -t "pending change brings"`
+  failed twice: `expected [ {} ] to deeply equal []` (the draft was sent) and
+  `expected [ Array(1) ] to deeply equal []` with the justification (the
+  credit-blocked order was forwarded). Both files: `Tests 3 failed | 66 passed (69)`.
+- Review fixes, Green: the same commands `Tests 1 passed` and `Tests 2
+passed`; both files `Tests 69 passed (69)`; `order-builder`,
+  `order-submission`, `order-tracking`, and `src/features/order-draft`
+  `Test Files 6 passed (6)`, `Tests 176 passed (176)`;
+  `pnpm exec playwright test e2e/finance-approval.spec.ts --workers=1`
+  `6 passed`.
+- Review fixes, Refactor: the eight affected test files
+  `Test Files 8 passed (8)`, `Tests 245 passed (245)`.
 - `pnpm format:check`: "All matched files use Prettier code style!".
 - `pnpm verify` as its steps (the machine runs out of memory with several
   workers): `pnpm typecheck` clean, `pnpm lint` clean, `pnpm spec:validate`
   `Totals: 25 passed, 0 failed (25 items)`, `pnpm skills:check` passed; the
-  test step is the coverage run below.
-- `pnpm test:coverage --maxWorkers=1`: `Test Files 75 passed (75)`,
-  `Tests 1146 passed (1146)`; all files 95.79% statements, 93.02% branches,
-  97.1% functions, 96.81% lines.
-- `pnpm build`: `built in 3.06s`.
+  test step is the coverage runs below.
+- `pnpm test:coverage --maxWorkers=1`, first run: `Test Files 1 failed | 74
+passed (75)`, `Tests 1 failed | 1147 passed (1148)`; the failure was
+  `commercial-dashboard.test.tsx` "offers a retry when the overdue list
+  fails", a wait timeout under load (the run took 1063 s) in a file this
+  change does not touch; alone it ran `Tests 28 passed (28)`.
+- `pnpm test:coverage --maxWorkers=1`, second run: no failing test, but five
+  files could not start (`spawn ENOMEM`): `Test Files 69 passed (70)`,
+  `Tests 1014 passed (1035)`; all files 95.03% statements, 91.71% branches,
+  96.92% functions, 96.28% lines. The three files named in the log
+  (`triage-view`, `session-token`, `generate-feature`) ran alone
+  `Test Files 3 passed (3)`, `Tests 40 passed (40)`.
+- `pnpm build`: `built in 9.91s`.
 - `pnpm test:e2e --workers=1`: `135 passed`, `2 skipped` (the
   `admin-backend` tests, which need a real backend).
 - `openspec validate f08-finance-approval --strict`: "Change

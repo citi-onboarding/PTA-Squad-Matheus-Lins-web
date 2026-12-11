@@ -56,6 +56,7 @@ export function useQueueApproval(client: ApiClient, sessionKey: string) {
     notice,
     /** The order whose approval is running, if any. */
     approvingId: approval.isPending ? approval.variables.orderId : null,
+    /** An approval is running; the queue allows one at a time. */
     sending: approval.isPending,
     priceReview,
     approve: (orderId: number) => approve({ orderId }),
