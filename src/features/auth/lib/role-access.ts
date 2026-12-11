@@ -34,7 +34,7 @@ const homePaths: Record<Role, string> = {
   SELLER: "/clientes",
   MANAGER: "/painel",
   FINANCE: "/painel",
-  ADMIN: "/admin",
+  ADMIN: "/admin/usuarios",
 };
 
 export function homePathFor(role: Role): string {

@@ -23,6 +23,8 @@ export const handlers: HttpHandler[] = [
     }),
   ),
   http.get(`${API}/customers`, () => HttpResponse.json({ items: [] })),
+  // The administrator's user list (F01 / US-001).
+  http.get(`${API}/users`, () => HttpResponse.json({ items: [] })),
   // The seller's high-risk block on /clientes (F28): no calculation.
   http.get(`${API}/churn-risks`, () => HttpResponse.json({ items: [] })),
   // The customer record lists the customer's portal orders (F09).

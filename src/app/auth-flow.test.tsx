@@ -151,7 +151,7 @@ describe("F01 / US-001 sign-in", () => {
     ["SELLER", "/clientes", "Clientes"],
     ["MANAGER", "/painel", "Painel"],
     ["FINANCE", "/painel", "Painel"],
-    ["ADMIN", "/admin", "Administração"],
+    ["ADMIN", "/admin/usuarios", "Usuários"],
   ] as const)(
     "sends a %s to %s after a valid sign-in",
     async (role, path, heading) => {
@@ -264,11 +264,24 @@ describe("F01 / US-001 internal pages require a session", () => {
     ).toBeInTheDocument();
   });
 
-  it("sends a signed-in user from / to their role's home page", async () => {
-    setSessionToken(tokenFor("SELLER"));
+  it("opens user administration after an admin signs in from the legacy entry", async () => {
+    const { router, user } = renderApp("/admin");
+    await expectPath(router, "/entrar");
+    expect(router.state.location.state).toEqual({ from: "/admin" });
+
+    await signIn(user, users.ADMIN.email);
+
+    await expectPath(router, "/admin/usuarios");
+  });
+
+  it.each([
+    ["SELLER", "/clientes"],
+    ["ADMIN", "/admin/usuarios"],
+  ] as const)("sends a signed-in %s from / to %s", async (role, path) => {
+    setSessionToken(tokenFor(role));
     const { router } = renderApp("/");
 
-    await expectPath(router, "/clientes");
+    await expectPath(router, path);
   });
 
   it("keeps the session after a reload in the same tab", async () => {
@@ -397,6 +410,6 @@ describe("F01 / US-001 session end", () => {
 
     await signIn(user, users.ADMIN.email);
 
-    await expectPath(router, "/admin");
+    await expectPath(router, "/admin/usuarios");
   });
 });
