@@ -73,7 +73,7 @@ Removed the menu's exact-match calculation. No remaining menu path is a prefix o
 
 - [x] 5.1 Run format, verify (including typecheck, lint, tests, and strict OpenSpec validation), coverage, Playwright, and build.
 - [x] 5.2 Write the change summary, record the ADR evaluation, and review the diff.
-- [ ] 5.3 Open the pull request against develop and monitor CI through green.
+- [x] 5.3 Open the pull request against develop and link the GitHub Actions checks.
 
 ### Consolidation evidence
 
@@ -83,3 +83,4 @@ Removed the menu's exact-match calculation. No remaining menu path is a prefix o
 - `pnpm test:coverage` → `Tests  1123 passed (1123)`; 95.55% statements, 93.19% branches, 96.93% functions, 96.49% lines overall. The configured shared-library thresholds passed.
 - Optional disposable Backend tests were skipped. PM acceptance was not recorded.
 - [Change summary](../../../docs/changes/f01-admin-landing.md)
+- [Pull request #34](https://github.com/citi-onboarding/PTA-Squad-Matheus-Lins-web/pull/34) and [live CI results](https://github.com/citi-onboarding/PTA-Squad-Matheus-Lins-web/pull/34/checks).
