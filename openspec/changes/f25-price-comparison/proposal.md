@@ -6,7 +6,7 @@ Task #37 (F25, US-025) lets sellers explain price changes found during PDF triag
 
 - Add a conditional PDF / ERP price column to the existing order review, with the respective units, signed comparable differences and a printed-price notice.
 - Consume the additive Backend #44 fields from the existing detail response and keep the comparison limited to the pre-confirmation review.
-- Scope excludes a visible PDF total, new routes, backend work, frontend unit conversion and changes to draft pricing or submission.
+- Scope excludes a visible PDF total, new routes, backend work, unit conversion or comparability in the portal (the API computes both and the review only displays the conversion), and changes to draft pricing or submission.
 
 ## Capabilities
 

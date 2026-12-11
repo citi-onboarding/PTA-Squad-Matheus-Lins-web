@@ -20,40 +20,39 @@ For F25 (US-025), the unconfirmed order review SHALL add “Preço PDF / ERP” 
 - **THEN** the column appears and the row shows the printed price as R$ 0,00
 - **AND** a zero ERP price is also displayed as R$ 0,00 when present
 
-### Requirement: A signed difference requires comparable units
+### Requirement: The review shows the difference and conversion the API computed
 
-The review SHALL highlight a nonzero signed PDF-minus-ERP difference only when both prices and known compatible units are available. It SHALL retain the backend alerts and SHALL NOT convert units.
+The review SHALL highlight a nonzero `priceDifferenceCents` with its sign in BRL and SHALL show no difference when it is zero or null. Unit conversion and comparability belong to the backend (RN-19, PM decision of 2026-12-11): the review SHALL NOT read unit labels to decide what to show. When the API reports `metresPerRoll`, the review SHALL show the printed price as printed and its conversion `printedPriceInErpUnitCents` per ERP unit of that length. It SHALL retain the backend alerts.
 
 #### Scenario: Printed price exceeds ERP price
 
-- **WHEN** the units are known and compatible and the printed price exceeds the ERP price by 123456 cents
+- **WHEN** the API reports a difference of 123456 cents
 - **THEN** the review highlights the positive difference with a plus sign and the BRL amount R$ 1.234,56
 
 #### Scenario: Printed price is below ERP price
 
-- **WHEN** the units are known and compatible and the printed price is below the ERP price
+- **WHEN** the API reports a negative difference
 - **THEN** the review highlights the negative difference with a minus sign and a BRL amount
 
 #### Scenario: Equal prices
 
-- **WHEN** both prices match in known compatible units
+- **WHEN** the API reports a difference of zero
 - **THEN** both prices appear without a highlighted difference
 
-#### Scenario: Printed unit with punctuation or spacing
+#### Scenario: Price per metre against a price per roll
 
-- **WHEN** the PDF prints a known unit with punctuation, spacing, accents or casing, such as "Un.", "pç" or " UND ", and the ERP unit is UN
-- **THEN** the review reads the same unit as the backend proposal does and highlights a nonzero difference
+- **WHEN** the PDF prints R$ 3,20 per `metros`, the API converts it to R$ 320,00 per RL of 100 m, and the ERP sells the roll for R$ 299,00
+- **THEN** the row shows "R$ 3,20 metros", "= R$ 320,00 por RL de 100 m", "R$ 299,00 RL" and the highlighted difference +R$ 21,00, next to the backend alert
 
-#### Scenario: Different units
+#### Scenario: Units the API cannot compare
 
-- **WHEN** the PDF shows R$ 1,49 per metre and the ERP shows R$ 74,50 per 50 m roll, with a raw difference of -7301 cents and no PRICE_DIFFERS alert
-- **THEN** the review shows both original price and unit pairs without highlighting the raw difference or adding a warning
-- **AND** any existing backend alert on a different-unit row remains visible when present
+- **WHEN** the API returns a null difference because the printed unit `cx` cannot be compared with the ERP unit `UN`
+- **THEN** the review shows both prices with their units and no difference or conversion
 
-#### Scenario: Missing or unknown unit
+#### Scenario: Unit labels are not read by the portal
 
-- **WHEN** either price unit is missing or unknown, including when both unknown labels match
-- **THEN** the review shows both available prices and usable unit labels with no highlighted difference or assertion of equivalence
+- **WHEN** the API reports a difference for unit labels the portal does not know
+- **THEN** the review highlights that difference
 
 ### Requirement: The comparison is advisory and ends with draft confirmation
 

@@ -79,6 +79,10 @@ export type ProposalItem = {
   unit: string;
   printedPriceCents: number | null;
   printedUnit?: string | null;
+  /** The printed price in the ERP unit, converted by the API. */
+  printedPriceInErpUnitCents?: number | null;
+  /** The roll length the API used to convert a price per metre. */
+  metresPerRoll?: number | null;
   erpPriceCents?: number | null;
   priceDifferenceCents?: number | null;
   source: ProposalSource;
@@ -262,6 +266,8 @@ const orderProposalSchema = z.object({
       unit: z.string(),
       printedPriceCents: z.number().nullable(),
       printedUnit: z.string().nullable().optional(),
+      printedPriceInErpUnitCents: z.number().int().nullable().optional(),
+      metresPerRoll: z.number().int().positive().nullable().optional(),
       erpPriceCents: z.number().int().nullable().optional(),
       priceDifferenceCents: z.number().int().nullable().optional(),
       source,
@@ -357,6 +363,8 @@ export const documentReadSchema = documentDetailSchema.transform(
       items: document.proposal.items.map((item) => ({
         ...item,
         printedUnit: item.printedUnit ?? null,
+        printedPriceInErpUnitCents: item.printedPriceInErpUnitCents ?? null,
+        metresPerRoll: item.metresPerRoll ?? null,
         erpPriceCents: item.erpPriceCents ?? null,
         priceDifferenceCents: item.priceDifferenceCents ?? null,
       })),

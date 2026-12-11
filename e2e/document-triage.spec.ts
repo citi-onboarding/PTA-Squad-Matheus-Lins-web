@@ -152,12 +152,16 @@ const pricedDetail = {
       {
         ...detail.proposal.items[0],
         printedUnit: "RL",
+        printedPriceInErpUnitCents: 19_990,
+        metresPerRoll: null,
         erpPriceCents: 18_990,
         priceDifferenceCents: 1_000,
       },
       {
         ...detail.proposal.items[1],
         printedUnit: null,
+        printedPriceInErpUnitCents: null,
+        metresPerRoll: null,
         erpPriceCents: null,
         priceDifferenceCents: null,
       },

@@ -6,7 +6,7 @@
 
 ## 2. Red
 
-- [x] 2.1 Add document endpoint tests for the four additive keys, explicit nulls, legacy omissions, zero, and invalid values.
+- [x] 2.1 Add document endpoint tests for the additive keys, explicit nulls, legacy omissions, zero, and invalid values.
 - [x] 2.2 Extend the routed triage tests with HTTP fixtures for positive, negative and equal differences, zero versus null, mixed and unpriced documents, unlinked items, different and unknown units, preserved alerts, BRL, the official total and the exact notice.
 - [x] 2.3 Extend confirmation coverage to verify unchanged correction and draft submission, ERP draft pricing and no comparison after navigation or on revisit.
 - [x] 2.4 Extend Playwright and axe coverage for the 390 px keyboard flow, visible focus, labels, responsive layout and absence of horizontal overflow.

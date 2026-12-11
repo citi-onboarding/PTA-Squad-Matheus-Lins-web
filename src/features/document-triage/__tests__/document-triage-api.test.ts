@@ -401,9 +401,17 @@ describe("F25 / US-025 decoding advisory PDF and ERP prices (RN-05, RN-13)", () 
     );
   }
 
-  it("retains all four additive fields including zero and explicit nulls", async () => {
+  it("retains all the additive fields including zero and explicit nulls", async () => {
     const detail = pricedOrderDetail([
       pricedItem({ printedPriceCents: 0, erpPriceCents: 0 }),
+      pricedItem({
+        printedUnit: "m",
+        unit: "RL",
+        printedPriceCents: 320,
+        printedPriceInErpUnitCents: 32_000,
+        metresPerRoll: 100,
+        erpPriceCents: 29_900,
+      }),
       pricedItem({
         productCode: null,
         printedUnit: null,
@@ -433,6 +441,8 @@ describe("F25 / US-025 decoding advisory PDF and ERP prices (RN-05, RN-13)", () 
     for (const item of detail.proposal!.items) {
       expect(item).toMatchObject({
         printedUnit: null,
+        printedPriceInErpUnitCents: null,
+        metresPerRoll: null,
         erpPriceCents: null,
         priceDifferenceCents: null,
       });
@@ -441,6 +451,8 @@ describe("F25 / US-025 decoding advisory PDF and ERP prices (RN-05, RN-13)", () 
 
   it.each([
     ["printedUnit", 10],
+    ["printedPriceInErpUnitCents", 1.5],
+    ["metresPerRoll", "100"],
     ["erpPriceCents", 1.5],
     ["priceDifferenceCents", "-5"],
     ["printedTotalCents", 0.5],

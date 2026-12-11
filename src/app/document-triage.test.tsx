@@ -1819,49 +1819,64 @@ describe(
       },
     );
 
-    it.each([
-      { printedUnit: "metros", unit: "RL", alert: false },
-      { printedUnit: "metros", unit: "RL", alert: true },
-      { printedUnit: null, unit: "RL", alert: false },
-      { printedUnit: "metros", unit: "", alert: false },
-      { printedUnit: "xyz", unit: "xyz", alert: false },
-    ])(
-      "keeps both prices without a raw delta for $printedUnit / $unit (alert: $alert)",
-      async ({ printedUnit, unit, alert }) => {
-        const item = pricedItem({
-          printedUnit,
-          unit,
-          printedPriceCents: 149,
-          erpPriceCents: alert ? 7_500 : 7_450,
-        });
-        const alerts = alert ? orderDetail().proposal!.alerts : [];
-        answerDetail(42, pricedOrderDetail([item], alerts));
-        renderPortal("/triagem/42");
+    it("shows the printed price per metre, its price per roll and the difference per roll", async () => {
+      const item = pricedItem({
+        printedUnit: "metros",
+        unit: "RL",
+        printedPriceCents: 320,
+        printedPriceInErpUnitCents: 32_000,
+        metresPerRoll: 100,
+        erpPriceCents: 29_900,
+      });
+      answerDetail(
+        42,
+        pricedOrderDetail([item], orderDetail().proposal!.alerts),
+      );
+      renderPortal("/triagem/42");
 
-        const rowElement = await comparisonRow(item.description);
-        const row = within(rowElement);
-        if (alert) {
-          expect(row.getByText(PRICE)).toBeVisible();
-          expect(
-            within(screen.getByRole("region", { name: "Alertas" })).getByText(
-              PRICE,
-            ),
-          ).toBeVisible();
-        } else {
-          expect(
-            screen.queryByRole("region", { name: "Alertas" }),
-          ).not.toBeInTheDocument();
-        }
-        expect(await row.findByText(/R\$\s*1,49/)).toBeVisible();
-        expect(
-          row.getByText(alert ? /R\$\s*75,00/ : /R\$\s*74,50/),
-        ).toBeVisible();
-        if (printedUnit) expect(rowElement).toHaveTextContent(printedUnit);
-        if (unit) expect(rowElement).toHaveTextContent(unit);
-        expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
-        expect(row.queryByText(/preços equivalentes/i)).not.toBeInTheDocument();
-      },
-    );
+      const rowElement = await comparisonRow(item.description);
+      const row = within(rowElement);
+      expect(await row.findByText("R$ 3,20")).toBeVisible();
+      expect(rowElement).toHaveTextContent("metros");
+      expect(row.getByText(/=\s*R\$\s*320,00 por RL de 100 m/)).toBeVisible();
+      expect(row.getByText("R$ 299,00")).toBeVisible();
+      expect(row.getByText(/\+\s*R\$\s*21,00/)).toBeVisible();
+      expect(row.getByText(PRICE)).toBeVisible();
+    });
+
+    it("shows both prices without a difference when the API cannot compare the units", async () => {
+      const item = pricedItem({
+        printedUnit: "cx",
+        unit: "UN",
+        printedPriceCents: 100,
+        printedPriceInErpUnitCents: null,
+        erpPriceCents: 4_200,
+      });
+      answerDetail(42, pricedOrderDetail([item]));
+      renderPortal("/triagem/42");
+
+      const rowElement = await comparisonRow(item.description);
+      const row = within(rowElement);
+      expect(await row.findByText("R$ 1,00")).toBeVisible();
+      expect(row.getByText("R$ 42,00")).toBeVisible();
+      expect(rowElement).toHaveTextContent("cx");
+      expect(row.queryByText(/[+−-]\s*R\$/)).not.toBeInTheDocument();
+      expect(row.queryByText(/^=/)).not.toBeInTheDocument();
+    });
+
+    it("highlights the difference the API returns without reading the unit labels", async () => {
+      const item = pricedItem({
+        printedUnit: "pacote",
+        unit: "PCT",
+        printedPriceCents: 1_300,
+        erpPriceCents: 1_000,
+      });
+      answerDetail(42, pricedOrderDetail([item]));
+      renderPortal("/triagem/42");
+
+      const row = within(await comparisonRow(item.description));
+      expect(await row.findByText(/\+\s*R\$\s*3,00/)).toBeVisible();
+    });
 
     it("shows the ERP total and the exact printed-price notice", async () => {
       const detail = pricedOrderDetail();

@@ -166,41 +166,6 @@ function ProposedItem({
   );
 }
 
-// The same-denomination labels recognized by the document proposal contract.
-const unitAliases: Readonly<Record<string, string>> = {
-  m: "M",
-  mt: "M",
-  mts: "M",
-  metro: "M",
-  metros: "M",
-  rl: "RL",
-  rolo: "RL",
-  rolos: "RL",
-  un: "UN",
-  und: "UN",
-  unid: "UN",
-  unidade: "UN",
-  unidades: "UN",
-  pc: "UN",
-  pca: "UN",
-  peca: "UN",
-  pecas: "UN",
-  cx: "CX",
-  caixa: "CX",
-  caixas: "CX",
-};
-
-function knownUnit(unit: string | null | undefined) {
-  const label = unit
-    ?.trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    // Like the backend proposal, ignore punctuation such as "Un." or "Pç.".
-    .replace(/[^a-z]/g, "");
-  return label && Object.hasOwn(unitAliases, label) ? unitAliases[label] : null;
-}
-
 function ListedPrice({
   origin,
   cents,
@@ -223,19 +188,14 @@ function PriceComparison({ item }: { item: ProposalItem }) {
   const {
     printedPriceCents,
     printedUnit,
+    printedPriceInErpUnitCents,
+    metresPerRoll,
     erpPriceCents,
     unit,
     priceDifferenceCents,
   } = item;
-  const pdfUnit = knownUnit(printedUnit);
-  const showDifference =
-    printedPriceCents != null &&
-    erpPriceCents != null &&
-    priceDifferenceCents != null &&
-    priceDifferenceCents !== 0 &&
-    pdfUnit !== null &&
-    pdfUnit === knownUnit(unit);
 
+  // The API converts units and takes the difference (RN-19); this only shows them.
   return (
     <div className="grid gap-1">
       {printedPriceCents !== null && (
@@ -245,10 +205,15 @@ function PriceComparison({ item }: { item: ProposalItem }) {
           unit={printedUnit}
         />
       )}
+      {metresPerRoll != null && printedPriceInErpUnitCents != null && (
+        <span className="text-text-secondary text-sm 2xl:text-right">
+          = {reais(printedPriceInErpUnitCents)} por {unit} de {metresPerRoll} m
+        </span>
+      )}
       {erpPriceCents != null && (
         <ListedPrice origin="ERP" cents={erpPriceCents} unit={unit} />
       )}
-      {showDifference && (
+      {priceDifferenceCents != null && priceDifferenceCents !== 0 && (
         <strong className="text-warning text-sm whitespace-nowrap">
           {priceDifferenceCents > 0 ? "+" : "−"}
           {reais(Math.abs(priceDifferenceCents))}

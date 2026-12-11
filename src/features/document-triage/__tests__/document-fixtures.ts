@@ -215,6 +215,8 @@ export function failedRun(error: string): AgentRun {
 
 type PriceComparisonFields = {
   printedUnit: string | null;
+  printedPriceInErpUnitCents: number | null;
+  metresPerRoll: number | null;
   erpPriceCents: number | null;
   priceDifferenceCents: number | null;
 };
@@ -222,21 +224,25 @@ type PriceComparisonFields = {
 type PriceComparisonItem = OrderProposal["items"][number] &
   PriceComparisonFields;
 
+/** An item priced like the API: the difference is taken in the ERP unit. */
 export function pricedItem(
   overrides: Partial<Omit<PriceComparisonItem, "priceDifferenceCents">> = {},
 ): PriceComparisonItem {
+  const base = { ...orderProposal.items[0], ...overrides };
   const item = {
-    ...orderProposal.items[0],
+    ...base,
     printedUnit: "RL",
     erpPriceCents: 18_990,
+    metresPerRoll: null,
+    printedPriceInErpUnitCents: base.printedPriceCents,
     ...overrides,
   };
   return {
     ...item,
     priceDifferenceCents:
-      item.printedPriceCents === null || item.erpPriceCents === null
+      item.printedPriceInErpUnitCents === null || item.erpPriceCents === null
         ? null
-        : item.printedPriceCents - item.erpPriceCents,
+        : item.printedPriceInErpUnitCents - item.erpPriceCents,
   };
 }
 
@@ -246,6 +252,7 @@ export function pricedOrderDetail(
     pricedItem({
       ...orderProposal.items[1],
       printedUnit: null,
+      printedPriceInErpUnitCents: null,
       erpPriceCents: null,
     }),
   ],

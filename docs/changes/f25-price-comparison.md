@@ -21,7 +21,7 @@ The existing order review uses the responsive v2 DataTable with a conditional �
 ## Resulting behavior
 
 - Proposals with any printed price show the available amounts in BRL, including zero, alongside their respective units. Proposals with no printed prices omit the column and the notice.
-- A nonzero difference receives a signed highlight only for recognized compatible units. Units are read like the Backend proposal reads them, ignoring casing, accents, spacing and punctuation, so a PDF unit of "Un." matches the ERP unit UN. For a PDF priced per metre and an ERP product priced per roll, both amounts remain visible without highlighting the raw arithmetic difference. Backend alerts remain visible as received.
+- A nonzero difference from the API receives a signed highlight. The API converts units and decides comparability, so the review does not read unit labels. For a PDF priced per metre and an ERP product sold in rolls, the row shows the printed price, its conversion such as “= R$ 320,00 por RL de 100 m”, the ERP price and the difference per roll. Backend alerts remain visible as received.
 - The official proposal total comes from `totalCents`. “Preços impressos no PDF não valem para o pedido” appears with the comparison. After confirmation, the draft and the confirmed triage detail omit the comparison.
 
 ## Impact
@@ -54,4 +54,4 @@ Open a completed order PDF in Triagem and inspect the amounts under “Itens lid
 
 ## Implementation notes
 
-The portal uses recognized denomination aliases only to decide whether the Backend's signed difference is displayable. It does not convert quantities or infer equivalence for missing or unknown units. The advisory printed total is decoded without displaying it. The review uses cards below 96 rem so the editable controls fit alongside the PDF. Task #20 is already available on develop. Its promotion to main remains a release dependency.
+PM decision of 2026-12-11: unit conversion and comparability stay in the Backend (RN-19). An earlier version kept a copy of the Backend unit table in the review to hide a raw difference across units; it was removed, and the review only displays the API's conversion and difference. The advisory printed total is decoded without displaying it. The review uses cards below 96 rem so the editable controls fit alongside the PDF. Task #20 is already available on develop. Its promotion to main remains a release dependency.
