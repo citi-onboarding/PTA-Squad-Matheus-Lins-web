@@ -5,6 +5,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { getOrderDetail } from "../api/get-order-detail";
 import { getOrderHistory } from "../api/get-order-history";
 import { listOrders } from "../api/list-orders";
+import { listSellers } from "../api/list-sellers";
 import type { OrderListFilters } from "../types/order-tracking";
 
 // Keyed by the session: the API answers each session with its user's orders
@@ -49,5 +50,17 @@ export function orderHistoryQueryOptions(
     queryFn: () => getOrderHistory(client, id),
     retry: false,
     staleTime: 0,
+  });
+}
+
+/** The sellers for the filter of Pedidos da equipe (task #36). */
+export function orderSellersQueryOptions(
+  client: ApiClient,
+  sessionKey: string,
+) {
+  return queryOptions({
+    queryKey: ["order-tracking", sessionKey, "sellers"],
+    queryFn: () => listSellers(client),
+    retry: false,
   });
 }

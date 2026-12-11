@@ -1078,16 +1078,23 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
       [
         "Painel",
         "Clientes",
-        "Meus pedidos",
+        "Pedidos da equipe",
         "Triagem",
         "Clientes em risco",
         "Contratos",
         "Documentos recebidos",
       ],
     ],
+    // Task #36 (US-010, §4.2): "Pedidos da equipe" for the manager and finance.
     [
       "finance",
-      ["Painel", "Clientes", "Clientes em risco", "Documentos recebidos"],
+      [
+        "Painel",
+        "Clientes",
+        "Pedidos da equipe",
+        "Clientes em risco",
+        "Documentos recebidos",
+      ],
     ],
     // F12 / US-012 adds Carga do histórico; task #28 adds Usuários and
     // Sincronização com o ERP for the administrator.
