@@ -13,6 +13,7 @@ export const orderStatusSchema = z.enum([
   "AWAITING_FINANCE",
   "APPROVED",
   "REJECTED",
+  "CANCELLED",
 ]);
 
 const orderItemSchema = z.object({

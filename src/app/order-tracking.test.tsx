@@ -467,7 +467,7 @@ describe("F09 / US-009 the order list", () => {
     expect(router.state.location.search).toBe("?status=CREDIT_BLOCKED");
   });
 
-  it("offers Todos and the five statuses in the status filter", async () => {
+  it("offers Todos, the five statuses, and Cancelado in the status filter", async () => {
     renderPortal("/pedidos");
     await ordersTable();
 
@@ -482,6 +482,7 @@ describe("F09 / US-009 the order list", () => {
       "Enviando",
       "Enviado ao ERP",
       "Erro de envio",
+      "Cancelado",
     ]);
   });
 
@@ -887,5 +888,178 @@ describe("F09 / US-009 the customer's portal orders in the record", () => {
       screen.queryByRole("region", { name: "Pedidos deste cliente no portal" }),
     ).not.toBeInTheDocument();
     expect(listCalls).toEqual([]);
+  });
+});
+
+// Task #38 (F08, RN-12): the seller cancels a draft or credit-blocked order.
+describe("Task #38 cancelling an order from the detail", () => {
+  const REASON = "Cliente desistiu da compra.";
+  let cancelBodies: unknown[];
+  let cancelled: Map<number, string | null>;
+  let refuseCancel: boolean;
+
+  beforeEach(() => {
+    cancelBodies = [];
+    cancelled = new Map();
+    refuseCancel = false;
+    const stateOf = (id: number) => {
+      const order = allOrders.find((o) => o.id === id);
+      if (!order) return undefined;
+      return {
+        // The seller may edit every order of this block (the API's canEdit).
+        ...detailOf(order),
+        canEdit: true,
+        status: cancelled.has(id) ? "CANCELLED" : order.status,
+      };
+    };
+    server.use(
+      http.post(`${API}/orders/:id/cancel`, async ({ params, request }) => {
+        const id = Number(params.id);
+        const body = (await request.json()) as { reason?: string };
+        cancelBodies.push(body);
+        if (refuseCancel)
+          return HttpResponse.json({ status: 409 }, { status: 409 });
+        cancelled.set(id, body.reason ?? null);
+        return HttpResponse.json(stateOf(id));
+      }),
+      http.get(`${API}/orders/:id`, ({ params }) => {
+        const state = stateOf(Number(params.id));
+        return state
+          ? HttpResponse.json(state)
+          : HttpResponse.json({ status: 404 }, { status: 404 });
+      }),
+      http.get(`${API}/orders/:id/history`, ({ params }) => {
+        const id = Number(params.id);
+        const order = allOrders.find((o) => o.id === id);
+        if (!order) return HttpResponse.json({ status: 404 }, { status: 404 });
+        const items = cancelled.has(id)
+          ? [
+              ...historyOf(order),
+              {
+                from: order.status,
+                to: "CANCELLED",
+                at: "2026-12-10T13:00:00.000Z",
+                user: patricia,
+                note: cancelled.get(id) ?? null,
+              },
+            ]
+          : historyOf(order);
+        return HttpResponse.json({ items });
+      }),
+    );
+  });
+
+  it("cancels a credit-blocked order with a reason after the confirmation", async () => {
+    const { user } = renderPortal("/pedidos/8/detalhes");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Cancelar pedido" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(
+        "Cancelar este pedido? Ele não poderá ser enviado depois.",
+      ),
+    ).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Motivo (opcional)"), REASON);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Confirmar cancelamento" }),
+    );
+
+    await waitFor(() => {
+      expect(cancelBodies).toEqual([{ reason: REASON }]);
+    });
+    const summary = await screen.findByRole("region", {
+      name: "Resumo do pedido",
+    });
+    expect(await within(summary).findByText("Cancelado")).toBeInTheDocument();
+    const history = await screen.findByRole("list", {
+      name: "Histórico do pedido",
+    });
+    expect(
+      await within(history).findByText("Bloqueado por crédito → Cancelado"),
+    ).toBeInTheDocument();
+    expect(within(history).getByText(REASON)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancelar pedido" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no cancellation for an order sent to the ERP", async () => {
+    renderPortal("/pedidos/7/detalhes");
+    await screen.findByRole("region", { name: "Resumo do pedido" });
+    expect(
+      screen.queryByRole("button", { name: "Cancelar pedido" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no cancellation for an order awaiting finance", async () => {
+    // Order 5 as if forwarded to finance (task #34), still editable by its seller.
+    const awaiting = { ...allOrders[4], status: "AWAITING_FINANCE" };
+    server.use(
+      http.get(`${API}/orders/5`, () =>
+        HttpResponse.json({ ...detailOf(awaiting), canEdit: true }),
+      ),
+    );
+    renderPortal("/pedidos/5/detalhes");
+
+    await screen.findByRole("region", { name: "Resumo do pedido" });
+    expect(
+      screen.queryByRole("button", { name: "Cancelar pedido" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("refuses a reason over 500 characters without a request", async () => {
+    const { user } = renderPortal("/pedidos/5/detalhes");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Cancelar pedido" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByLabelText("Motivo (opcional)"));
+    await user.paste("x".repeat(501));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Confirmar cancelamento" }),
+    );
+
+    expect(
+      within(dialog).getByText("O motivo pode ter até 500 caracteres."),
+    ).toBeInTheDocument();
+    expect(cancelBodies).toEqual([]);
+  });
+
+  it("shows a message in the dialog when the cancellation fails", async () => {
+    refuseCancel = true;
+    const { user } = renderPortal("/pedidos/5/detalhes");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Cancelar pedido" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Confirmar cancelamento" }),
+    );
+
+    expect(
+      await within(dialog).findByText(
+        "Não foi possível cancelar o pedido. Tente novamente.",
+      ),
+    ).toBeInTheDocument();
+    expect(cancelBodies).toEqual([{}]);
+  });
+
+  it("filters Meus pedidos by Cancelado", async () => {
+    const { router, user } = renderPortal("/pedidos");
+    await ordersTable();
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Status" }),
+      "Cancelado",
+    );
+
+    await waitFor(() => {
+      expect(listCalls.at(-1)?.get("status")).toBe("CANCELLED");
+    });
+    expect(router.state.location.search).toBe("?status=CANCELLED");
   });
 });
