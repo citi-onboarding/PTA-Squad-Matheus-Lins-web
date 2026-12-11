@@ -56,20 +56,26 @@ export function useOrderSubmission(
     },
   });
 
-  function run(attempt: Attempt) {
-    if (inFlight.current) return;
+  /** Resolves the failed outcome, or null when the order was sent (or no send started). */
+  function run(attempt: Attempt): Promise<SubmissionOutcome | null> {
+    if (inFlight.current) return Promise.resolve(null);
     inFlight.current = true;
     setOutcome(null);
-    mutation.mutate(attempt);
+    return mutation.mutateAsync(attempt).then(
+      () => null,
+      (error: unknown) => submissionOutcome(error),
+    );
   }
 
   return {
     sending: mutation.isPending,
     outcome,
     stuck,
-    send: () => run({}),
-    confirmPrices: (priceReviewId: string) => run({ priceReviewId }),
-    retry: () => run({ retry: true }),
+    send: () => void run({}),
+    /** The same send, resolving its outcome for the forward to finance (F08). */
+    sendAndRead: () => run({}),
+    confirmPrices: (priceReviewId: string) => void run({ priceReviewId }),
+    retry: () => void run({ retry: true }),
     dismiss: () => setOutcome(null),
   };
 }

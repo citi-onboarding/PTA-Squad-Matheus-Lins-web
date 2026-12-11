@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -24,15 +25,27 @@ import { OrderSubmitButton } from "./order-submit-button";
 import { OrderSummaryBar } from "./order-summary-bar";
 import { ProductSearch } from "./product-search";
 
+/**
+ * What the limit block offers above the limit (F08, design D8). `prepare`
+ * waits for the pending changes and, for a draft, sends the order (F07); it
+ * resolves true only when the order is credit-blocked and may be forwarded.
+ */
+export type OrderForwardAction = (
+  orderId: number,
+  prepare: () => Promise<boolean>,
+) => ReactNode;
+
 /** Builds the order: search, items, limit box, and the limit block. */
 export function OrderEditor({
   sessionKey,
   order,
   submission,
+  forwardAction,
 }: {
   sessionKey: string;
   order: OrderDetail;
   submission: OrderSubmission;
+  forwardAction?: OrderForwardAction;
 }) {
   const client = useApiClient();
   const navigate = useNavigate();
@@ -107,7 +120,12 @@ export function OrderEditor({
           customer.data ? customerStatusLabel(customer.data.status) : undefined
         }
       />
-      <OrderLimitBlock excessCents={order.excessCents} />
+      <OrderLimitBlock
+        excessCents={order.excessCents}
+        action={forwardAction?.(order.id, () =>
+          changes.prepareForward(submission.sendAndRead),
+        )}
+      />
       {changes.error && <Alert>{changes.error}</Alert>}
       {changes.refusal && <Alert tone="warning">{changes.refusal}</Alert>}
       <Toast onDismiss={changes.dismissNotice}>{changes.notice}</Toast>

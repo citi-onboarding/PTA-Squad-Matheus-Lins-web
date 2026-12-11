@@ -1,23 +1,27 @@
 import { useState } from "react";
 
 import { Button } from "@/shared/components/workspace-controls";
-import { useApiClient } from "@/shared/lib/api/api-client-context";
 
-import { forwardFailure, NOTE_MAX_LENGTH } from "../lib/finance-messages";
-import { useForwardToFinance } from "../queries/finance-queries";
+import { useForwardOrder } from "../hooks/use-forward-order";
+import { NOTE_MAX_LENGTH } from "../lib/finance-messages";
 import { NoteDialog } from "./note-dialog";
 
 /**
  * "Encaminhar ao financeiro" on a credit-blocked order (F08, US-008): the
  * seller or the manager sends it to finance with a justification. On success
  * the order detail is read again and shows "Aguardando financeiro".
+ *
+ * From the order builder (design D8), `prepare` runs first: the order is
+ * forwarded only when it resolves true, and then the order detail opens.
  */
 export function ForwardToFinanceButton({
   sessionKey,
   orderId,
+  prepare,
 }: {
   sessionKey: string;
   orderId: number;
+  prepare?: () => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -27,6 +31,7 @@ export function ForwardToFinanceButton({
         <ForwardDialog
           sessionKey={sessionKey}
           orderId={orderId}
+          prepare={prepare}
           onClose={() => setOpen(false)}
         />
       )}
@@ -37,14 +42,15 @@ export function ForwardToFinanceButton({
 function ForwardDialog({
   sessionKey,
   orderId,
+  prepare,
   onClose,
 }: {
   sessionKey: string;
   orderId: number;
+  prepare?: () => Promise<boolean>;
   onClose: () => void;
 }) {
-  const client = useApiClient();
-  const forward = useForwardToFinance(client, sessionKey, orderId);
+  const forward = useForwardOrder(sessionKey, orderId, prepare, onClose);
 
   return (
     <NoteDialog
@@ -54,11 +60,9 @@ function ForwardDialog({
       emptyError="Escreva a justificativa."
       tooLongError={`A justificativa pode ter até ${String(NOTE_MAX_LENGTH)} caracteres.`}
       submitLabel="Encaminhar"
-      busy={forward.isPending}
-      failure={forward.isError ? forwardFailure(forward.error) : null}
-      onSubmit={(justification) =>
-        forward.mutate(justification, { onSuccess: onClose })
-      }
+      busy={forward.busy}
+      failure={forward.failure}
+      onSubmit={forward.submit}
       onClose={onClose}
     />
   );

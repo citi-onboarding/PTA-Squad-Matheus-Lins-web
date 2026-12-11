@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import type { SubmissionOutcome } from "@/shared/lib/order-submission/submission-outcome";
 
 import {
   changeErrorMessage,
@@ -50,6 +51,14 @@ export function useOrderEditing(
   const sendRequested = useRef(false);
   const [sendWaiting, setSendWaiting] = useState(false);
   const queuedAdds = useRef<Record<string, number>>({});
+  // Callers of `whenSaved`, answered when the queue empties or a change fails.
+  const saveWaiters = useRef<Array<(saved: boolean) => void>>([]);
+
+  function settleWaiters(saved: boolean) {
+    const waiters = saveWaiters.current;
+    saveWaiters.current = [];
+    for (const resolve of waiters) resolve(saved);
+  }
 
   function cancelSend() {
     sendRequested.current = false;
@@ -78,8 +87,10 @@ export function useOrderEditing(
       setMessages((shown) => ({ ...shown, error: changeErrorMessage(error) }));
       setLeaving(false);
       cancelSend();
+      settleWaiters(false);
     },
     onIdle: () => {
+      settleWaiters(true);
       if (!sendRequested.current) return;
       cancelSend();
       onSend();
@@ -89,6 +100,12 @@ export function useOrderEditing(
   function send(change: OrderChange) {
     setMessages(noMessages);
     changes.send(change);
+  }
+
+  /** Resolves true once every change is saved, or false when one fails. */
+  function whenSaved(): Promise<boolean> {
+    if (changes.isIdle()) return Promise.resolve(true);
+    return new Promise((resolve) => saveWaiters.current.push(resolve));
   }
 
   // Leave once every waiting change is answered; a failure cancels it above.
@@ -130,6 +147,19 @@ export function useOrderEditing(
       setSendWaiting(true);
     },
     sendWaiting,
+    /**
+     * Readies the order for the forward to finance (F08, design D8): waits
+     * for every change, so finance decides on the order the seller sees, then
+     * sends a draft (F07). Resolves true only when the order is credit-blocked;
+     * a failed change or any other send outcome resolves false.
+     */
+    async prepareForward(
+      sendAndRead: () => Promise<SubmissionOutcome | null>,
+    ): Promise<boolean> {
+      if (!(await whenSaved())) return false;
+      if (order.status === "CREDIT_BLOCKED") return true;
+      return (await sendAndRead())?.kind === "credit";
+    },
     failures,
     ...messages,
   };

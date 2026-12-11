@@ -39,8 +39,8 @@
 - [x] 7.1 Update the spec, proposal, design, and task with `openspec-update-change`; run `openspec validate f08-finance-approval --strict`
 - [x] 7.2 Developer writes the Red tests for the builder forward: draft sent then forwarded, blocked order forwarded without a send, send not blocked, price change, forward failure after the block, blank and long justification, no button within the limit; Playwright + axe at 390 and 1280 px
 - [x] 7.3 Run the tests and confirm they fail for the expected reasons
-- [ ] 7.4 Green: `forwardAction` slot and `prepare()` in `order-draft`, `prepare` in the forward button, builder slot in `src/app`
-- [ ] 7.5 Refactor; rerun the tests and the gates of 6.1
+- [x] 7.4 Green: `forwardAction` slot and `prepare()` in `order-draft`, `prepare` in the forward button, builder slot in `src/app`
+- [x] 7.5 Refactor; rerun the tests and the gates of 6.1
 
 ## 6. Consolidation
 
