@@ -5,6 +5,7 @@ import {
   FileText,
   Inbox,
   LayoutDashboard,
+  ListChecks,
   RefreshCw,
   Settings,
   TriangleAlert,
@@ -49,6 +50,12 @@ const items: {
     label: "Clientes em risco",
     page: "churn-risks",
     icon: TriangleAlert,
+  },
+  {
+    path: "/financeiro/fila",
+    label: "Fila do financeiro",
+    page: "finance-queue",
+    icon: ListChecks,
   },
   { path: "/contratos", label: "Contratos", page: "contracts", icon: FileText },
   {

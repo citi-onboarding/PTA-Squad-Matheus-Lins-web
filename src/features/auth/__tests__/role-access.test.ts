@@ -23,6 +23,8 @@ describe("F01 / US-001 / RN-08 role access (PRD 4.2)", () => {
     triage: ["SELLER", "MANAGER"],
     // F27 / US-027: Clientes em risco.
     "churn-risks": ["MANAGER", "FINANCE"],
+    // F08 / US-008: Fila do financeiro.
+    "finance-queue": ["FINANCE"],
     dashboard: ["MANAGER", "FINANCE"],
     contracts: ["MANAGER"],
     // F24 / US-024: Documentos recebidos.

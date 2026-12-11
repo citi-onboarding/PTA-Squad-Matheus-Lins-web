@@ -16,6 +16,7 @@ import {
   CustomerSearchRoute,
 } from "./routes/customer-routes";
 import { ChurnRisksRoute } from "./routes/churn-risk-routes";
+import { FinanceQueueRoute } from "./routes/finance-routes";
 import { ReceivedDocumentsRoute } from "./routes/received-documents-routes";
 import { DesignSystemPage } from "./routes/design-system-page";
 import { NewOrderRoute, OrderRoute } from "./routes/order-routes";
@@ -134,6 +135,14 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole page="triage">
             <DocumentRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "financeiro/fila",
+        element: (
+          <RequireRole page="finance-queue">
+            <FinanceQueueRoute />
           </RequireRole>
         ),
       },
