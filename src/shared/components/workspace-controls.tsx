@@ -242,7 +242,7 @@ export function Select({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded-control-v2 border-control-border bg-canvas/65 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border px-3 py-2 transition-[border-color,box-shadow] focus:ring-4"
+        className="rounded-control-v2 border-control-border bg-canvas/65 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border px-3 py-2 [color-scheme:dark] transition-[border-color,box-shadow] focus:ring-4"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
