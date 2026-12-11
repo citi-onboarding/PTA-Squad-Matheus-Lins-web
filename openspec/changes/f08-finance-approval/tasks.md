@@ -45,8 +45,8 @@
 ## 6. Consolidation
 
 - [x] 6.1 Run the gates with `citi-verify-scope` (`format:check`, `verify`, `test:coverage`, `build`, `test:e2e`)
-- [ ] 6.2 Check in a real browser against the local API at 390 and 1280 px and by keyboard only; capture screenshots
-- [ ] 6.3 Write `docs/changes/f08-finance-approval.md` with `citi-close-change`, evaluate the ADR, update the index
+- [x] 6.2 Check in a real browser against the local API at 390 and 1280 px and by keyboard only; capture screenshots
+- [x] 6.3 Write `docs/changes/f08-finance-approval.md` with `citi-close-change`, evaluate the ADR, update the index
 - [ ] 6.4 Review with `citi-review-change`
 - [ ] 6.5 Prepare the pull request into `develop` with `citi-prepare-pr`; the developer opens it
 - [ ] 6.6 After the merge and an explicit confirmation: `openspec archive`, mark `docs/changes` as shipped, update the indexes
