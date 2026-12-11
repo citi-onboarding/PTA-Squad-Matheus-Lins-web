@@ -108,6 +108,27 @@ const detail = {
   ],
 };
 
+/** An OTHER document with the F24 `other` block (US-024), suggested to the manager. */
+const otherDetail = {
+  ...detail,
+  id: 45,
+  fileName: "reclamacao-entrega-instaladora-garanhuns-comercio.pdf",
+  type: "OTHER",
+  typeReason: "É uma reclamação de entrega, não um pedido nem um contrato.",
+  customer: null,
+  customerCode: null,
+  proposal: null,
+  other: {
+    summary:
+      "Reclamação de entrega: a entrega de ontem chegou com 3 caixas avariadas.",
+    suggestion: {
+      to: "MANAGER",
+      reason: "Trata de uma reclamação comercial do cliente.",
+    },
+    forwarded: null as null | { to: string; byName: string; at: string },
+  },
+};
+
 /** A minimal one-page PDF. */
 const PDF = Buffer.from(
   "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
@@ -127,9 +148,11 @@ async function answer(route: Route, status: number, body?: unknown) {
   });
 }
 
-/** Answers the API; returns the order confirmations it received. */
+/** Answers the API; returns the order confirmations and forwards it received. */
 async function simulateApi(page: Page) {
   const confirmations: unknown[] = [];
+  const forwards: unknown[] = [];
+  let other = structuredClone(otherDetail);
   let uploaded = false;
   await page.addInitScript((token) => {
     sessionStorage.setItem("distrilux.session-token", token);
@@ -156,6 +179,25 @@ async function simulateApi(page: Page) {
       if (path === "/documents")
         return answer(route, 200, { items: uploaded ? [summary] : [] });
       if (path === "/documents/44") return answer(route, 200, detail);
+      if (path === "/documents/45") return answer(route, 200, other);
+      if (path === "/documents/45/file")
+        return route.fulfill({
+          status: 200,
+          headers: { ...cors, "content-type": "application/pdf" },
+          body: PDF,
+        });
+      if (path === "/documents/45/forward") {
+        const body = request.postDataJSON() as { to: string };
+        forwards.push(body);
+        // 17:30Z is 14:30 in Recife.
+        const forwarded = {
+          to: body.to,
+          byName: "Patrícia Lins",
+          at: "2026-12-06T17:30:00.000Z",
+        };
+        other = { ...other, other: { ...other.other, forwarded } };
+        return answer(route, 201, forwarded);
+      }
       if (path === "/documents/44/file")
         return route.fulfill({
           status: 200,
@@ -179,7 +221,7 @@ async function simulateApi(page: Page) {
       return answer(route, 404, { status: 404 });
     },
   );
-  return confirmations;
+  return { confirmations, forwards };
 }
 
 async function expectAccessible(page: Page) {
@@ -212,7 +254,7 @@ test.describe("F18–F19 / US-018–US-019 Triagem across widths", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
-      const confirmations = await simulateApi(page);
+      const { confirmations } = await simulateApi(page);
       await page.goto("/triagem");
 
       await expect(
@@ -279,4 +321,43 @@ test.describe("F18–F19 / US-018–US-019 Triagem across widths", () => {
       ]);
     });
   }
+});
+
+test.describe("F24 / US-024 forwarding an Outro document from the triage", () => {
+  test("forwards with the keyboard only at 390 px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    const { forwards } = await simulateApi(page);
+    await page.goto("/triagem/45");
+
+    const block = page.getByRole("region", {
+      name: "Documento fora do padrão",
+    });
+    await expect(block).toContainText(
+      "Reclamação de entrega: a entrega de ontem chegou com 3 caixas avariadas.",
+    );
+    const manager = block.getByRole("radio", { name: "Gerente" });
+    await expect(manager).toBeChecked();
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+
+    await tabTo(page, manager);
+    await page.keyboard.press("ArrowLeft");
+    await expect(
+      block.getByRole("radio", { name: "Financeiro" }),
+    ).toBeChecked();
+    const note = block.getByLabel("Nota (opcional)");
+    await tabTo(page, note);
+    await page.keyboard.type("Cobrar o frete da transportadora.");
+    await tabTo(page, block.getByRole("button", { name: "Encaminhar" }));
+    await page.keyboard.press("Enter");
+
+    await expect(block).toContainText(
+      "Encaminhado para Financeiro por Patrícia Lins em 06/12/2026 às 14:30",
+    );
+    expect(forwards).toEqual([
+      { to: "FINANCE", note: "Cobrar o frete da transportadora." },
+    ]);
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+  });
 });

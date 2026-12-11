@@ -27,6 +27,8 @@ import {
   finishedRun,
   orderDetail,
   orderSummary,
+  otherBlock,
+  otherDetail,
 } from "@/features/document-triage/__tests__/document-fixtures";
 import type {
   AgentStep,
@@ -1677,3 +1679,205 @@ describe("F18–F20 errors in Portuguese only", { timeout: 15_000 }, () => {
     expect(screen.queryByText(/still for review/)).toBeNull();
   });
 });
+
+describe(
+  "F24 / US-024 forwarding an Outro document from the triage (design D12)",
+  { timeout: 15_000 },
+  () => {
+    const SUMMARY =
+      "Reclamação de entrega: a entrega de ontem chegou com 3 caixas avariadas.";
+    /** A status the next forward answers with instead of 201. */
+    let forwardFailure: 409 | null;
+    const detailReads = (id: number) =>
+      requests.filter((request) => request === `GET /documents/${id}`).length;
+    const forwardBlock = () =>
+      screen.findByRole("region", { name: "Documento fora do padrão" });
+
+    beforeEach(() => {
+      forwardFailure = null;
+      details[45] = [otherDetail()];
+      server.use(
+        http.post(
+          `${API}/documents/:id/forward`,
+          async ({ request, params }) => {
+            const body = (await request.json()) as { to: string };
+            writes.push({ route: route(request), body });
+            // 17:30Z is 14:30 in Recife.
+            const forwarded = {
+              to: forwardFailure ? "MANAGER" : body.to,
+              byName: forwardFailure ? "Marina Costa" : "Patrícia Lins",
+              at: "2026-12-06T17:30:00.000Z",
+            };
+            details[Number(params.id)] = [
+              otherDetail({}, otherBlock({ forwarded })),
+            ];
+            if (forwardFailure)
+              return problem(409, "The document was already forwarded.");
+            return HttpResponse.json(forwarded, { status: 201 });
+          },
+        ),
+      );
+    });
+
+    it("shows the summary with the suggested Gerente selected and its reason", async () => {
+      renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      const region = await result();
+      expect(region).toContainElement(block);
+      expect(within(block).getByText(SUMMARY)).toBeVisible();
+      expect(
+        within(block).getByRole("radio", { name: "Gerente" }),
+      ).toBeChecked();
+      expect(
+        within(block).getByRole("radio", { name: "Financeiro" }),
+      ).not.toBeChecked();
+      expect(
+        within(block).getByText(/Trata de uma reclamação comercial do cliente/),
+      ).toBeVisible();
+    });
+
+    it("places the block after the type and reason and before the steps", async () => {
+      renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      const reason = within(await result()).getByText(
+        "É uma reclamação de entrega, não um pedido nem um contrato.",
+      );
+      const steps = within(await result()).getByRole("heading", {
+        name: "Passos da triagem",
+      });
+      expect(
+        reason.compareDocumentPosition(block) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        block.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("forwards to Financeiro with the note and reads the document again", async () => {
+      const { user } = renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      await user.click(
+        within(block).getByRole("radio", { name: "Financeiro" }),
+      );
+      await user.type(
+        within(block).getByLabelText("Nota (opcional)"),
+        "Cobrar o frete da transportadora.",
+      );
+      const readsBefore = detailReads(45);
+      await user.click(
+        within(block).getByRole("button", { name: "Encaminhar" }),
+      );
+
+      expect(
+        await within(block).findByText(
+          "Encaminhado para Financeiro por Patrícia Lins em 06/12/2026 às 14:30",
+        ),
+      ).toBeVisible();
+      expect(writes).toEqual([
+        {
+          route: "POST /documents/45/forward",
+          body: { to: "FINANCE", note: "Cobrar o frete da transportadora." },
+        },
+      ]);
+      await waitFor(() => expect(detailReads(45)).toBeGreaterThan(readsBefore));
+      expect(screen.queryByRole("button", { name: "Encaminhar" })).toBeNull();
+    });
+
+    it("shows who forwarded an already forwarded document, without the form", async () => {
+      details[45] = [
+        otherDetail(
+          {},
+          otherBlock({
+            forwarded: {
+              to: "MANAGER",
+              byName: "Marina Costa",
+              at: "2026-12-06T17:30:00.000Z",
+            },
+          }),
+        ),
+      ];
+      renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      expect(
+        within(block).getByText(
+          "Encaminhado para Gerente por Marina Costa em 06/12/2026 às 14:30",
+        ),
+      ).toBeVisible();
+      expect(within(block).queryByRole("radio")).toBeNull();
+      expect(
+        within(block).queryByRole("button", { name: "Encaminhar" }),
+      ).toBeNull();
+    });
+
+    it("reads the document again after a 409", async () => {
+      forwardFailure = 409;
+      const { user } = renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      const readsBefore = detailReads(45);
+      await user.click(
+        within(block).getByRole("button", { name: "Encaminhar" }),
+      );
+
+      expect(
+        await screen.findByText("Este documento já foi encaminhado."),
+      ).toBeVisible();
+      await waitFor(() => expect(detailReads(45)).toBeGreaterThan(readsBefore));
+      expect(
+        await screen.findByText(
+          "Encaminhado para Gerente por Marina Costa em 06/12/2026 às 14:30",
+        ),
+      ).toBeVisible();
+    });
+
+    it("starts another document from its own suggestion", async () => {
+      details[46] = [otherDetail({ id: 46, fileName: "boleto.pdf" })];
+      const { user, router } = renderPortal("/triagem/45");
+
+      const block = await forwardBlock();
+      await user.click(
+        within(block).getByRole("radio", { name: "Financeiro" }),
+      );
+      expect(
+        within(block).getByRole("radio", { name: "Financeiro" }),
+      ).toBeChecked();
+
+      await router.navigate("/triagem/46");
+
+      await screen.findByRole("heading", { level: 1, name: "boleto.pdf" });
+      expect(
+        within(await forwardBlock()).getByRole("radio", { name: "Gerente" }),
+      ).toBeChecked();
+    });
+
+    it.each([
+      ["an order", 42, () => orderDetail()],
+      ["a contract", 43, () => contractDetail()],
+      [
+        "an unreadable Outro",
+        45,
+        () => otherDetail({ status: "UNREADABLE", runs: [] }),
+      ],
+      [
+        "an Outro with an invalid block",
+        45,
+        () => otherDetail({}, { summary: 3 }),
+      ],
+    ])("shows no forward block for %s", async (_case, id, detail) => {
+      details[id] = [detail()];
+      renderPortal(`/triagem/${id}`);
+
+      await screen.findByRole("region", { name: "Resultado da triagem" });
+      await screen.findByRole("heading", { level: 1 });
+      expect(
+        screen.queryByRole("region", { name: "Documento fora do padrão" }),
+      ).toBeNull();
+      expect(screen.queryByRole("button", { name: "Encaminhar" })).toBeNull();
+    });
+  },
+);

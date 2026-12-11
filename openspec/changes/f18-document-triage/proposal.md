@@ -34,8 +34,14 @@ an explicit confirmation (US-018, US-019, US-020, US-023, RN-08, RN-10). Task:
   alert, format-failure, and contract-date states; none changes the API.
 - The shared API transport learns to send a file and to receive a binary
   response, which the upload and the PDF need.
+- Addition of 2026-12-10 (F24 task 5.5, US-024): the result of an "Outro"
+  document shows the F24 forward block (summary, suggested destination, note,
+  "Encaminhar") after the type and reason. The block is the
+  `document-forwarding` feature's, already on `develop`; `src/app` places it in
+  a slot of the detail, because features never import each other.
 
-Out of scope: summary and routing of "other" documents (F24), the PDF price next
+Out of scope: forwarding an unreadable "Outro" document, the inbox and the
+forward itself (delivered by `f24-document-forward`), the PDF price next
 to the ERP price (F25), product and customer search inside the triage, the
 contracts list (already delivered by `f21-contracts`), re-running the agent, and
 any backend change made here.
@@ -73,7 +79,10 @@ without requirement changes.
   `POST /contracts`. Every JSON answer is validated with Zod at the feature
   boundary. The F19/F20 fields (`proposal`, `contractProposal`, `orderId`,
   `orderConfirmedBy`, `orderConfirmedAt`) and `order-draft` are on backend
-  `main` since 2026-12-09; `GET /documents/:id/file` is backend PR #30.
+  `main` since 2026-12-09; `GET /documents/:id/file` is backend PR #30. The
+  `other` block of the detail and `POST /documents/:id/forward` are backend F24
+  (#34, on `develop`); this change only reads `other` and lets the F24 block
+  send the forward.
 - **Code:** a new `src/features/document-triage` feature; the `triage` page rule,
   menu entry, and routes in `src/app`; file upload and binary download in
   `src/shared/lib/api/create-client.ts`. No new dependency.
