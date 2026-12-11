@@ -32,7 +32,7 @@
 
 ## 5. Refactor
 
-- [ ] 5.1 Improve structure without changing behavior; rerun the tests
+- [x] 5.1 Improve structure without changing behavior; rerun the tests
 
 ## 6. Consolidation
 

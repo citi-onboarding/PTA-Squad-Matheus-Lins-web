@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { PriceReviewDialog } from "@/shared/components/price-review-dialog";
 import {
   Alert,
   Button,
@@ -12,27 +11,11 @@ import type { DataColumn } from "@/shared/components/workspace-records";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 import { reais } from "@/shared/lib/brl";
 
-import {
-  approvalFailure,
-  approvalSuccess,
-  refusalFailure,
-} from "../lib/finance-messages";
-import type { ApprovalResult } from "../lib/finance-messages";
-import {
-  financeQueueQueryOptions,
-  orderProductsQueryOptions,
-  useApproveOrder,
-  useRefuseOrder,
-} from "../queries/finance-queries";
-import type { Approval } from "../queries/finance-queries";
+import { useQueueApproval } from "../hooks/use-queue-approval";
+import { financeQueueQueryOptions } from "../queries/finance-queries";
 import type { FinanceQueueItem } from "../types/finance-approval";
-import { NoteDialog } from "./note-dialog";
-
-type Notice = { tone: "neutral" | "warning" | "error"; text: string };
-type PriceReview = {
-  orderId: number;
-  outcome: Extract<ApprovalResult, { kind: "price-changed" }>["outcome"];
-};
+import { FinancePriceReview } from "./finance-price-review";
+import { RefuseOrderDialog } from "./refuse-order-dialog";
 
 const columns: DataColumn<FinanceQueueItem>[] = [
   { key: "number", header: "Pedido", cell: (item) => <span>#{item.id}</span> },
@@ -81,35 +64,9 @@ const columns: DataColumn<FinanceQueueItem>[] = [
 export function FinanceQueuePage({ sessionKey }: { sessionKey: string }) {
   const client = useApiClient();
   const queue = useQuery(financeQueueQueryOptions(client, sessionKey));
-  const { mutation: approval, refresh } = useApproveOrder(client, sessionKey);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [priceReview, setPriceReview] = useState<PriceReview | null>(null);
+  const approval = useQueueApproval(client, sessionKey);
   const [refusingId, setRefusingId] = useState<number | null>(null);
-  const approvingId = approval.isPending ? approval.variables.orderId : null;
-
-  function approve(request: Approval) {
-    setNotice(null);
-    approval.mutate(request, {
-      onSuccess: (sent) => {
-        setPriceReview(null);
-        setNotice({
-          tone: "neutral",
-          text: approvalSuccess(request.orderId, sent.erpOrderNumber),
-        });
-        void refresh();
-      },
-      onError: (error) => {
-        const result = approvalFailure(request.orderId, error);
-        if (result.kind === "price-changed") {
-          setPriceReview({ orderId: request.orderId, outcome: result.outcome });
-          return;
-        }
-        setPriceReview(null);
-        setNotice({ tone: result.tone, text: result.text });
-        void refresh();
-      },
-    });
-  }
+  const { notice, priceReview } = approval;
 
   return (
     <section className="mx-auto grid w-full max-w-6xl min-w-0 gap-4">
@@ -136,23 +93,12 @@ export function FinanceQueuePage({ sessionKey }: { sessionKey: string }) {
           rowKey={(item) => item.id}
           tableFrom="xl"
           rowAction={(item) => (
-            <div className="mt-3 flex flex-wrap justify-end gap-2">
-              <Button
-                ariaLabel={`Aprovar pedido #${String(item.id)}`}
-                busy={approvingId === item.id}
-                onClick={() => approve({ orderId: item.id })}
-              >
-                Aprovar
-              </Button>
-              <Button
-                variant="secondary"
-                ariaLabel={`Recusar pedido #${String(item.id)}`}
-                disabled={approvingId === item.id}
-                onClick={() => setRefusingId(item.id)}
-              >
-                Recusar
-              </Button>
-            </div>
+            <QueueActions
+              orderId={item.id}
+              approving={approval.approvingId === item.id}
+              onApprove={() => approval.approve(item.id)}
+              onRefuse={() => setRefusingId(item.id)}
+            />
           )}
         />
       )}
@@ -160,26 +106,18 @@ export function FinanceQueuePage({ sessionKey }: { sessionKey: string }) {
         <FinancePriceReview
           sessionKey={sessionKey}
           review={priceReview}
-          busy={approval.isPending}
-          onConfirm={() =>
-            approve({
-              orderId: priceReview.orderId,
-              priceReviewId: priceReview.outcome.priceReviewId,
-            })
-          }
-          onClose={() => setPriceReview(null)}
+          busy={approval.sending}
+          onConfirm={() => approval.confirmPrices(priceReview)}
+          onClose={approval.closePriceReview}
         />
       )}
       {refusingId !== null && (
-        <RefuseDialog
+        <RefuseOrderDialog
           sessionKey={sessionKey}
           orderId={refusingId}
           onRefused={() => {
             setRefusingId(null);
-            setNotice({
-              tone: "neutral",
-              text: `Pedido #${String(refusingId)} recusado.`,
-            });
+            approval.announce(`Pedido #${String(refusingId)} recusado.`);
           }}
           onClose={() => setRefusingId(null)}
         />
@@ -188,63 +126,35 @@ export function FinanceQueuePage({ sessionKey }: { sessionKey: string }) {
   );
 }
 
-/** The F07 price dialog, naming the products from the order (design D3). */
-function FinancePriceReview({
-  sessionKey,
-  review,
-  busy,
-  onConfirm,
-  onClose,
-}: {
-  sessionKey: string;
-  review: PriceReview;
-  busy: boolean;
-  onConfirm: () => void;
-  onClose: () => void;
-}) {
-  const client = useApiClient();
-  const products = useQuery(
-    orderProductsQueryOptions(client, sessionKey, review.orderId),
-  );
-  return (
-    <PriceReviewDialog
-      outcome={review.outcome}
-      describe={(code) =>
-        products.data?.items.find((item) => item.productCode === code)
-          ?.description
-      }
-      busy={busy}
-      onConfirm={onConfirm}
-      onClose={onClose}
-    />
-  );
-}
-
-function RefuseDialog({
-  sessionKey,
+/** Aprovar and Recusar of one order, named with its number for screen readers. */
+function QueueActions({
   orderId,
-  onRefused,
-  onClose,
+  approving,
+  onApprove,
+  onRefuse,
 }: {
-  sessionKey: string;
   orderId: number;
-  onRefused: () => void;
-  onClose: () => void;
+  approving: boolean;
+  onApprove: () => void;
+  onRefuse: () => void;
 }) {
-  const client = useApiClient();
-  const refusal = useRefuseOrder(client, sessionKey, orderId);
   return (
-    <NoteDialog
-      title={`Recusar pedido #${String(orderId)}`}
-      description="O pedido recusado não pode ser enviado ao ERP. O vendedor verá o motivo."
-      label="Motivo da recusa"
-      emptyError="Escreva o motivo da recusa."
-      tooLongError="O motivo pode ter até 500 caracteres."
-      submitLabel="Confirmar recusa"
-      busy={refusal.isPending}
-      failure={refusal.isError ? refusalFailure(refusal.error) : null}
-      onSubmit={(reason) => refusal.mutate(reason, { onSuccess: onRefused })}
-      onClose={onClose}
-    />
+    <div className="mt-3 flex flex-wrap justify-end gap-2">
+      <Button
+        ariaLabel={`Aprovar pedido #${String(orderId)}`}
+        busy={approving}
+        onClick={onApprove}
+      >
+        Aprovar
+      </Button>
+      <Button
+        variant="secondary"
+        ariaLabel={`Recusar pedido #${String(orderId)}`}
+        disabled={approving}
+        onClick={onRefuse}
+      >
+        Recusar
+      </Button>
+    </div>
   );
 }

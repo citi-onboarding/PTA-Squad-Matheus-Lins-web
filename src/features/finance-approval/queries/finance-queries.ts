@@ -39,15 +39,18 @@ export function orderProductsQueryOptions(
   });
 }
 
+/** The cache prefixes a finance step changes: the queue and every order view. */
+const ORDER_VIEWS = ["finance-queue", "order-tracking", "orders"] as const;
+
 /**
  * Reads again every cached view a finance step changes: the queue, and the
  * order detail, history, and listings of `order-tracking` and `order-draft`.
  */
-function useRefreshOrders(sessionKey: string) {
+export function useRefreshOrders(sessionKey: string) {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
-      [["finance-queue"], ["order-tracking"], ["orders"]].map(([prefix]) =>
+      ORDER_VIEWS.map((prefix) =>
         queryClient.invalidateQueries({ queryKey: [prefix, sessionKey] }),
       ),
     );
@@ -69,20 +72,20 @@ export function useForwardToFinance(
 
 export type Approval = { orderId: number; priceReviewId?: string };
 
-export function useApproveOrder(client: ApiClient, sessionKey: string) {
-  const refresh = useRefreshOrders(sessionKey);
-  return {
-    refresh,
-    mutation: useMutation({
-      mutationFn: ({ orderId, priceReviewId }: Approval) =>
-        approveOrder(
-          client,
-          orderId,
-          priceReviewId === undefined ? undefined : { priceReviewId },
-        ),
-      networkMode: "always",
-    }),
-  };
+/**
+ * Approves an order and sends it to the ERP. The caller reads the orders again
+ * after each outcome except the price review, which keeps the queue as it is.
+ */
+export function useApproveOrder(client: ApiClient) {
+  return useMutation({
+    mutationFn: ({ orderId, priceReviewId }: Approval) =>
+      approveOrder(
+        client,
+        orderId,
+        priceReviewId === undefined ? undefined : { priceReviewId },
+      ),
+    networkMode: "always",
+  });
 }
 
 export function useRefuseOrder(

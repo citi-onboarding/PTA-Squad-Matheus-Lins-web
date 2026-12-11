@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/shared/components/workspace-controls";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 
-import { forwardFailure } from "../lib/finance-messages";
+import { forwardFailure, NOTE_MAX_LENGTH } from "../lib/finance-messages";
 import { useForwardToFinance } from "../queries/finance-queries";
 import { NoteDialog } from "./note-dialog";
 
@@ -52,7 +52,7 @@ function ForwardDialog({
       description="O financeiro decide se aprova o pedido acima do limite de crédito."
       label="Justificativa"
       emptyError="Escreva a justificativa."
-      tooLongError="A justificativa pode ter até 500 caracteres."
+      tooLongError={`A justificativa pode ter até ${String(NOTE_MAX_LENGTH)} caracteres.`}
       submitLabel="Encaminhar"
       busy={forward.isPending}
       failure={forward.isError ? forwardFailure(forward.error) : null}
