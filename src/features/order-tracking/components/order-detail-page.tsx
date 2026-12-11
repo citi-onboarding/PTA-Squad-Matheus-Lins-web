@@ -91,10 +91,16 @@ function historyTitle(entry: OrderHistoryEntry): string {
 export function OrderDetailPage({
   sessionKey,
   id,
+  cancelAction,
 }: {
   /** The current session; orders are cached per session (RN-08). */
   sessionKey: string;
   id: number;
+  /**
+   * "Cancelar pedido", composed by `src/app` from `order-draft` (task #38); shown
+   * only for a DRAFT or CREDIT_BLOCKED order this user may edit.
+   */
+  cancelAction?: (orderId: number) => ReactNode;
 }) {
   const client = useApiClient();
   const detail = useQuery(orderDetailQueryOptions(client, sessionKey, id));
@@ -109,7 +115,11 @@ export function OrderDetailPage({
           onRetry={() => void detail.refetch()}
         />
       ) : (
-        <OrderDetailContent order={detail.data} sessionKey={sessionKey} />
+        <OrderDetailContent
+          order={detail.data}
+          sessionKey={sessionKey}
+          cancelAction={cancelAction}
+        />
       )}
     </OrderDetailFrame>
   );
@@ -144,25 +154,33 @@ function OrderDetailFrame({ children }: { children: ReactNode }) {
 function OrderDetailContent({
   order,
   sessionKey,
+  cancelAction,
 }: {
   order: TrackedOrderDetail;
   sessionKey: string;
+  cancelAction?: (orderId: number) => ReactNode;
 }) {
   const shortcut = orderShortcut(order);
+  const cancellable =
+    order.canEdit &&
+    (order.status === "DRAFT" || order.status === "CREDIT_BLOCKED");
   return (
     <>
       <header className="border-divider flex min-w-0 flex-wrap items-center justify-between gap-3 border-b pb-4">
         <h1 className="font-heading text-2xl leading-tight font-bold tracking-tight">
           Pedido #{order.id}
         </h1>
-        {shortcut && (
-          <Link
-            to={`/pedidos/${String(order.id)}`}
-            className={buttonClassName("primary")}
-          >
-            {shortcut}
-          </Link>
-        )}
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          {cancellable && cancelAction?.(order.id)}
+          {shortcut && (
+            <Link
+              to={`/pedidos/${String(order.id)}`}
+              className={buttonClassName("primary")}
+            >
+              {shortcut}
+            </Link>
+          )}
+        </div>
       </header>
       <section aria-label="Resumo do pedido">
         <Card>
