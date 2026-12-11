@@ -870,6 +870,7 @@ Where a visual contract below changes the look given above (for example pill but
 | Order      | Aguardando financeiro  | warning          |
 | Order      | Aprovado               | info             |
 | Order      | Recusado               | error            |
+| Order      | Cancelado              | neutral          |
 | Receivable | Pago                   | success          |
 | Receivable | Em aberto              | neutral          |
 | Receivable | Vencido                | warning          |

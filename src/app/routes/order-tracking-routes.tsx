@@ -1,6 +1,7 @@
 import { useParams, useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/features/auth/hooks/use-session";
+import { CancelOrderButton } from "@/features/order-draft/components/cancel-order-button";
 import { MyOrdersPage } from "@/features/order-tracking/components/my-orders-page";
 import {
   OrderDetailNotFoundPage,
@@ -54,5 +55,14 @@ export function OrderDetailRoute() {
 
   // Only a positive whole number can be an order: no request otherwise.
   if (!/^[1-9]\d*$/.test(id)) return <OrderDetailNotFoundPage />;
-  return <OrderDetailPage key={id} sessionKey={token} id={Number(id)} />;
+  return (
+    <OrderDetailPage
+      key={id}
+      sessionKey={token}
+      id={Number(id)}
+      cancelAction={(orderId) => (
+        <CancelOrderButton sessionKey={token} orderId={orderId} />
+      )}
+    />
+  );
 }

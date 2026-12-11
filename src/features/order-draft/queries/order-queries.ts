@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { addOrderItem } from "../api/add-order-item";
+import { cancelOrder } from "../api/cancel-order";
 import { changeOrderItem } from "../api/change-order-item";
 import { getOrder } from "../api/get-order";
 import { getOrderCustomer } from "../api/get-order-customer";
@@ -123,4 +124,28 @@ export function useOrderChanges(
     waiting,
     isIdle: () => unanswered.current === 0,
   };
+}
+
+/**
+ * Cancels the order (task #38) and refreshes every cached view of the orders
+ * of this session: the builder, the detail, its history, and the listing.
+ */
+export function useCancelOrder(
+  client: ApiClient,
+  sessionKey: string,
+  orderId: number,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string) => cancelOrder(client, orderId, reason),
+    networkMode: "always",
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["orders", sessionKey] }),
+        queryClient.invalidateQueries({
+          queryKey: ["order-tracking", sessionKey],
+        }),
+      ]);
+    },
+  });
 }

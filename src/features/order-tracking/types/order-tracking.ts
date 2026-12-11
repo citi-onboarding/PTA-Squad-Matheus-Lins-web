@@ -13,6 +13,7 @@ export const orderStatusSchema = z.enum([
   "AWAITING_FINANCE",
   "APPROVED",
   "REJECTED",
+  "CANCELLED",
 ]);
 
 /** The statuses the listing filters by, in the order the filter offers them. */
@@ -26,6 +27,7 @@ export const TRACKED_ORDER_STATUSES = [
   "SUBMITTING",
   "SENT_TO_ERP",
   "SUBMIT_ERROR",
+  "CANCELLED",
 ] as const;
 
 const orderSourceSchema = z.enum(["PORTAL", "PDF"]);

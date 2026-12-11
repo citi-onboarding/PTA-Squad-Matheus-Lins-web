@@ -359,3 +359,86 @@ test.describe("Task #36 Pedidos da equipe at 390 px by keyboard", () => {
     await expectAccessible(page);
   });
 });
+
+test.describe("Task #38 cancelling an order at 390 px by keyboard", () => {
+  test("cancels a credit-blocked order through the dialog with no axe violations", async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    let cancelled = false;
+    const cancelBodies: unknown[] = [];
+    // Registered after simulateApi, so these answers win for order 8.
+    await page.route(/localhost:3001\/orders\/8(\/cancel)?$/, async (route) => {
+      const request = route.request();
+      if (request.method() === "OPTIONS") return answer(route, 204);
+      const detail = {
+        ...orders[1],
+        status: cancelled ? "CANCELLED" : "CREDIT_BLOCKED",
+        items: [
+          {
+            productCode: "P0101",
+            description: "Cabo flexível 2,5 mm",
+            unit: "RL",
+            quantity: 3,
+            unitPriceCents: 18_990,
+            subtotalCents: 56_970,
+          },
+        ],
+        availableLimitCents: 250_000,
+        excessCents: 0,
+        updatedAt: "2026-12-02T13:05:00.000Z",
+        canEdit: true,
+      };
+      if (request.method() === "POST") {
+        cancelBodies.push(request.postDataJSON());
+        cancelled = true;
+        return answer(route, 200, { ...detail, status: "CANCELLED" });
+      }
+      return answer(route, 200, detail);
+    });
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto("/pedidos/8/detalhes");
+
+    const cancel = page.getByRole("button", { name: "Cancelar pedido" });
+    await expect(cancel).toBeVisible();
+    for (
+      let i = 0;
+      i < 40 && !(await cancel.evaluate((el) => el === document.activeElement));
+      i++
+    )
+      await page.keyboard.press("Tab");
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByText(
+        "Cancelar este pedido? Ele não poderá ser enviado depois.",
+      ),
+    ).toBeVisible();
+    await expectAccessible(page);
+    await expectNoHorizontalScroll(page);
+    const reason = dialog.getByLabel("Motivo (opcional)");
+    for (
+      let i = 0;
+      i < 10 && !(await reason.evaluate((el) => el === document.activeElement));
+      i++
+    )
+      await page.keyboard.press("Tab");
+    await expect(reason).toBeFocused();
+    await page.keyboard.type("Cliente desistiu.");
+    await page.keyboard.press("Tab");
+    await expect(
+      dialog.getByRole("button", { name: "Confirmar cancelamento" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(
+      page
+        .getByRole("region", { name: "Resumo do pedido" })
+        .getByText("Cancelado"),
+    ).toBeVisible();
+    expect(cancelBodies).toEqual([{ reason: "Cliente desistiu." }]);
+    await expectAccessible(page);
+  });
+});

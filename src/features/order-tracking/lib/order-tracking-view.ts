@@ -19,6 +19,7 @@ const statusViews: Partial<
   SUBMITTING: { label: "Enviando", tone: "info" },
   SENT_TO_ERP: { label: "Enviado ao ERP", tone: "success" },
   SUBMIT_ERROR: { label: "Erro de envio", tone: "error" },
+  CANCELLED: { label: "Cancelado", tone: "neutral" },
 };
 
 /**
