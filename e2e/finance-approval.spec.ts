@@ -187,7 +187,8 @@ async function simulateApi(page: Page, actor: Actor) {
         state.builderStatus = "AWAITING_FINANCE";
         return answer(route, 200, { id: 9, status: "AWAITING_FINANCE" });
       }
-      if (path === "/customers/C0016")
+      // The builder recalculates the limit before the forward: still over it.
+      if (path === "/customers/C0016" || path === "/customers/C0016/refresh")
         return answer(route, 200, {
           code: "C0016",
           legalName: LONG_NAME,

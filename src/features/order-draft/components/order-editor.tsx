@@ -23,8 +23,10 @@ import { ProductSearch } from "./product-search";
 
 /**
  * What the limit block offers above the limit (F08, design D8). `prepare`
- * waits for the pending changes and, for a draft, sends the order (F07); it
- * resolves true only when the order is credit-blocked and may be forwarded.
+ * waits for the pending changes, recalculates the limit without a send and,
+ * for a draft still over it, sends the order (F07) so the API credit-blocks
+ * it; it resolves true only when the order is credit-blocked and may be
+ * forwarded.
  */
 export type OrderForwardAction = (
   orderId: number,
@@ -122,6 +124,9 @@ export function OrderEditor({
           changes.prepareForward(submission.sendAndRead),
         )}
       />
+      {changes.limitNotice && (
+        <Alert tone="neutral">{changes.limitNotice}</Alert>
+      )}
       {changes.error && <Alert>{changes.error}</Alert>}
       {changes.refusal && <Alert tone="warning">{changes.refusal}</Alert>}
       <Toast onDismiss={changes.dismissNotice}>{changes.notice}</Toast>

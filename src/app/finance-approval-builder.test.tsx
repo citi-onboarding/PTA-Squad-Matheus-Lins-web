@@ -32,9 +32,10 @@ import { server } from "@/shared/testing/msw/server";
 import { routes } from "./router";
 
 // F08 / US-008, PM decision 2026-12-11 (design D8): the order builder's
-// over-limit block forwards the order to finance. The send is the F07
-// `POST /orders/:id/submit`; the forward is backend #34's
-// `POST /orders/:id/forward-to-finance`.
+// over-limit block forwards the order to finance. The limit is recalculated
+// first, without a send, through `POST /customers/:code/refresh`; the send
+// that credit-blocks a draft is the F07 `POST /orders/:id/submit`; the forward
+// is backend #34's `POST /orders/:id/forward-to-finance`.
 
 const API = "http://localhost:3001";
 const REVIEW = "3f0c2b4e-8a1d-4c3e-9b7a-2d5e6f708192";
@@ -56,12 +57,20 @@ let available: number;
 let justification: string | null;
 let submitBodies: unknown[];
 let forwardBodies: unknown[];
+/** The available limit the ERP gives on the next refresh; none keeps it. */
+let refreshedAvailable: number | null;
+let refreshCalls: number;
+let refreshFails: boolean;
 /** Answers of the next submissions, in order; the default accepts the order. */
 let answers: Array<() => Response>;
 /** The answer of the next forward; the default forwards the order. */
 let forwardFails: boolean;
 
 const PRICE = 18_990;
+const COVERED =
+  "O limite atualizado cobre este pedido. Você já pode enviar ao ERP.";
+const CHECK_FAILED =
+  "Não foi possível conferir o limite no ERP agora. Nada foi enviado. Tente de novo em alguns minutos.";
 const TOTAL = 3 * PRICE;
 
 function order() {
@@ -137,6 +146,9 @@ beforeEach(() => {
   justification = null;
   submitBodies = [];
   forwardBodies = [];
+  refreshedAvailable = null;
+  refreshCalls = 0;
+  refreshFails = false;
   answers = [];
   forwardFails = false;
   server.use(
@@ -167,6 +179,18 @@ beforeEach(() => {
         availableLimitCents: available,
       }),
     ),
+    http.post(`${API}/customers/:code/refresh`, ({ params }) => {
+      refreshCalls += 1;
+      if (refreshFails)
+        return HttpResponse.json({ status: 503 }, { status: 503 });
+      if (refreshedAvailable !== null) available = refreshedAvailable;
+      return HttpResponse.json({
+        code: params.code,
+        legalName: "Instaladora Garanhuns Ltda",
+        status: "ACTIVE",
+        availableLimitCents: available,
+      });
+    }),
     http.get(`${API}/products`, () => HttpResponse.json({ items: [] })),
     http.get(`${API}/orders/42/history`, () =>
       HttpResponse.json({ items: [] }),
@@ -259,6 +283,7 @@ describe("F08 / US-008 forwarding an over-limit order from the order builder", (
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/pedidos/42/detalhes");
     });
+    expect(refreshCalls).toBe(1);
     expect(submitBodies).toEqual([{}]);
     expect(forwardBodies).toEqual([{ justification: JUSTIFICATION }]);
     const summary = await screen.findByRole("region", {
@@ -269,6 +294,43 @@ describe("F08 / US-008 forwarding an over-limit order from the order builder", (
     ).toBeInTheDocument();
   });
 
+  it.each(["DRAFT", "CREDIT_BLOCKED"])(
+    "sends and forwards nothing when the refreshed limit covers a %s order, and enables Enviar",
+    async (initial) => {
+      status = initial;
+      refreshedAvailable = 250_000;
+      const { router } = await forwardWith(JUSTIFICATION);
+
+      expect(await screen.findByText(COVERED)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("dialog", { name: "Encaminhar ao financeiro" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Enviar ao ERP" }),
+      ).toBeEnabled();
+      // Lets a send or forward that the confirm started reach the API.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(refreshCalls).toBe(1);
+      expect(submitBodies).toEqual([]);
+      expect(forwardBodies).toEqual([]);
+      expect(router.state.location.pathname).toBe("/pedidos/42");
+    },
+  );
+
+  it("sends and forwards nothing when the limit cannot be checked in the ERP", async () => {
+    refreshFails = true;
+    const { router } = await forwardWith(JUSTIFICATION);
+
+    expect(await screen.findByText(CHECK_FAILED)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(submitBodies).toEqual([]);
+    expect(forwardBodies).toEqual([]);
+    expect(router.state.location.pathname).toBe("/pedidos/42");
+    expect(
+      screen.getByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeDisabled();
+  });
+
   it("forwards an order already credit-blocked without sending it again", async () => {
     status = "CREDIT_BLOCKED";
     const { router } = await forwardWith(JUSTIFICATION);
@@ -276,11 +338,14 @@ describe("F08 / US-008 forwarding an over-limit order from the order builder", (
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/pedidos/42/detalhes");
     });
+    expect(refreshCalls).toBe(1);
     expect(submitBodies).toEqual([]);
     expect(forwardBodies).toEqual([{ justification: JUSTIFICATION }]);
   });
 
-  it("forwards nothing when the ERP accepts the send, and shows the sent order", async () => {
+  // Residual risk accepted by the PM on 2026-12-11: the limit grows in the ERP
+  // between the check and the send, so the send goes through (RN-03 holds).
+  it("forwards nothing when the ERP accepts the send after the check, and shows the sent order", async () => {
     const { router } = await forwardWith(JUSTIFICATION);
 
     await waitFor(() => {
@@ -334,6 +399,14 @@ describe("F08 / US-008 forwarding an over-limit order from the order builder", (
         events.push(`saved ${String(quantity)}`);
         return HttpResponse.json(order());
       }),
+      http.post(`${API}/customers/:code/refresh`, () => {
+        events.push("refresh");
+        return HttpResponse.json({
+          code: "C0016",
+          legalName: "Instaladora Garanhuns Ltda",
+          status: "ACTIVE",
+        });
+      }),
       http.post(`${API}/orders/42/submit`, async ({ request }) => {
         events.push("submit");
         submitBodies.push(await request.json());
@@ -369,7 +442,7 @@ describe("F08 / US-008 forwarding an over-limit order from the order builder", (
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/pedidos/42/detalhes");
     });
-    expect(events).toEqual(["change", "saved 10", "submit"]);
+    expect(events).toEqual(["change", "saved 10", "refresh", "submit"]);
     expect(forwardBodies).toEqual([{ justification: JUSTIFICATION }]);
   });
 
@@ -416,6 +489,7 @@ describe("F08 / US-008 forwarding an over-limit order from the order builder", (
       });
       // Lets a send or forward that the confirm started reach the API.
       await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(refreshCalls).toBe(0);
       expect(submitBodies).toEqual([]);
       expect(forwardBodies).toEqual([]);
       expect(router.state.location.pathname).toBe("/pedidos/42");
@@ -445,6 +519,7 @@ describe("F08 / US-008 forwarding an over-limit order from the order builder", (
     expect(
       await within(dialog).findByText("Escreva a justificativa."),
     ).toBeInTheDocument();
+    expect(refreshCalls).toBe(0);
     expect(submitBodies).toEqual([]);
     expect(forwardBodies).toEqual([]);
   });

@@ -12,9 +12,11 @@ approval with the ERP send, and the refusal; the portal needs the screens.
   order's seller and the manager, with a required justification (1 to 500
   characters after trimming).
 - Order builder: the over-limit block offers the same "Encaminhar ao
-  financeiro" (PM decision 2026-12-11). Confirming sends the order, which the
-  API credit-blocks, and forwards it; an order already credit-blocked is only
-  forwarded. "Enviar" stays disabled above the limit.
+  financeiro" (PM decision 2026-12-11). Confirming first recalculates the limit
+  with the ERP's current receivables, without a send: when it now covers the
+  order, nothing is sent and the seller is told to send it. Otherwise a draft
+  is sent, which the API credit-blocks, and forwarded; an order already
+  credit-blocked is only forwarded. "Enviar" stays disabled above the limit.
 - New finance-only page `/financeiro/fila` ("Fila do financeiro" in the FINANCE
   menu): orders awaiting finance, oldest forward first, with customer, seller,
   total, available limit, excess, and justification; a table on desktop and

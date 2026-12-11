@@ -54,7 +54,11 @@ the seller the decision on the order, on top of the backend change
   `OrderPage` and `OrderEditor` pass a `forwardAction(orderId, prepare)` slot
   to it. `useOrderEditing.prepareForward` waits for the pending item changes,
   reads the saved order from the query cache and resolves false when it is
-  within the limit, then, for a `DRAFT`, sends the order through the F07 submission
+  within the limit. Otherwise it recalculates the limit without a send
+  (`api/refresh-order-customer.ts`, `POST /customers/:code/refresh`, then a new
+  read of the order) and resolves false when the limit now covers the order or
+  the ERP cannot be read, each with its message. Still over the limit, a
+  `DRAFT` is sent through the F07 submission
   (`useOrderSubmission.sendAndRead`) and resolves true only on the credit
   block; a `CREDIT_BLOCKED` order resolves true without a send.
 - `src/app`: route `/financeiro/fila`, "Fila do financeiro" menu entry and
@@ -79,7 +83,12 @@ the seller the decision on the order, on top of the backend change
   disabled and the limit block offers "Encaminhar ao financeiro" with the same
   dialog. Confirming waits for pending item changes; when the saved order is
   then within the limit, nothing is sent or forwarded, the dialog closes, and
-  "Enviar ao ERP" is enabled. Otherwise a draft is sent, and when
+  "Enviar ao ERP" is enabled. Otherwise the limit is recalculated with the
+  ERP's current receivables, without a send (PM review 2026-12-11): when it
+  now covers the order, nothing is sent or forwarded, the builder says "O
+  limite atualizado cobre este pedido. Você já pode enviar ao ERP." and
+  enables "Enviar ao ERP"; when the ERP cannot be read, nothing is sent and
+  the builder says so. Still over the limit, a draft is sent, and when
   the API credit-blocks it the order is forwarded and its detail opens; a
   credit-blocked order is forwarded without a send. When the send ends any
   other way (sent to the ERP, price change, other failure), nothing is
@@ -118,9 +127,11 @@ the seller the decision on the order, on top of the backend change
   `AWAITING_FINANCE`, `APPROVED`, `REJECTED` of backend `f08-finance-approval`
   (#34). Until it is deployed, the queue shows its error state and the forward
   shows its failure message.
-- Risk: the send before a builder forward is the real F07 send; when the
-  refreshed limit covers the total, the order goes to the ERP and is not
-  forwarded (by design).
+- Risk (accepted by the PM on 2026-12-11): the send before a builder forward
+  is the real F07 send. The limit is recalculated first, so the order reaches
+  the ERP only when the limit grows in the ERP between that check and the
+  send; it is then within the limit (RN-03 holds) and is not forwarded.
+  Closing the window needs an API that blocks a draft without a send.
 - No new dependency, environment variable, or `VITE_*` value. Authorization
   stays in the API (RN-08).
 
@@ -164,6 +175,15 @@ passed`; both files `Tests 69 passed (69)`; `order-builder`,
   held on purpose (a temporary change, then restored) it failed with
   `expect(element).toBeEnabled()` / "Received element is not enabled";
   restored, `src/app/finance-approval.test.tsx` ran `Tests 58 passed (58)`.
+- Limit check before the builder forward (PM review 2026-12-11, tasks
+  section 9), after merging `develop`. Red:
+  `vitest run src/app/finance-approval-builder.test.tsx` failed 6 of 14 (no
+  refresh before the send: `expected +0 to be 1`; no "O limite atualizado
+  cobre este pedido" or limit-check message; events
+  `[ 'change', 'saved 10', 'submit' ]` without `'refresh'`). Green:
+  `Tests 14 passed (14)`; `e2e/finance-approval.spec.ts`,
+  `e2e/order-builder.spec.ts`, and `e2e/order-submission.spec.ts` with
+  `--workers=1`: `18 passed`.
 - `pnpm format:check`: "All matched files use Prettier code style!".
 - `pnpm verify` as its steps (the machine runs out of memory with several
   workers): `pnpm typecheck` clean, `pnpm lint` clean, `pnpm spec:validate`

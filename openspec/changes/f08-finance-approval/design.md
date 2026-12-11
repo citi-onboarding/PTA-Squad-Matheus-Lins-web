@@ -115,10 +115,18 @@ the over-limit block. `OrderLimitBlock` gains a `forwardAction` slot that
 `OrderPage` and `OrderEditor`. `order-draft` passes the slot a
 `prepare()` function: it waits for pending item changes and resolves false
 without a send when the saved order is then within the limit (the dialog
-closes and the builder offers "Enviar"); otherwise, for a `DRAFT`, it
-sends the order through the F07 submission and resolves whether the answer was
-the credit block (422 `CREDIT_LIMIT_EXCEEDED`); for a `CREDIT_BLOCKED` order it
-resolves at once without a send. The button forwards only when `prepare()`
+closes and the builder offers "Enviar"). Otherwise it recalculates the limit
+without a send (PM decision 2026-12-11, so "Encaminhar" never sends an order
+the seller did not ask to send): `POST /customers/:code/refresh` reads the
+customer's receivables from the ERP, and a new read of the order gives the
+excess against that limit. When the limit now covers the order it resolves
+false, and the builder shows "O limite atualizado cobre este pedido. Você já
+pode enviar ao ERP." with "Enviar" enabled; when the ERP cannot be read it
+resolves false with "Não foi possível conferir o limite no ERP agora. Nada foi
+enviado. Tente de novo em alguns minutos.". Still over the limit, for a
+`DRAFT`, it sends the order through the F07 submission and resolves whether
+the answer was the credit block (422 `CREDIT_LIMIT_EXCEEDED`); for a
+`CREDIT_BLOCKED` order it resolves without a send. The button forwards only when `prepare()`
 reports the block, then opens the order detail. Any other send outcome stays
 with the F07 submission, which shows it in the builder as before.
 
@@ -128,9 +136,12 @@ and its RN-07 handling).
 
 ## Risks / Trade-offs
 
-- [The send before the forward reaches the ERP when the refreshed limit covers
-  the total] → that is the F07 send: the order is sent, nothing is forwarded,
-  and the builder shows the result.
+- [The limit grows in the ERP between the recalculation and the send, so the
+  send before the forward reaches the ERP] → accepted by the PM on 2026-12-11:
+  the window is the time between two requests, and the order is then within
+  the limit, so RN-03 holds. The order is sent, nothing is forwarded, and the
+  builder shows the result. Closing it needs an API that blocks a draft
+  without a send (not in #34).
 
 - [Moving F07 code can change the seller's send] → move first with no behavior
   change and run the `order-draft` tests before any new code.

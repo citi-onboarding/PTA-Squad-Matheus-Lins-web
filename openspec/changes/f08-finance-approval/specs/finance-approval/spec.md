@@ -67,7 +67,16 @@ SHALL NOT offer it while the total is within the limit. "Enviar" SHALL stay
 disabled above the limit. Confirming a valid justification SHALL first wait for
 pending item changes. When the saved order is then within the limit, it SHALL
 NOT send or forward: the dialog closes and the builder offers "Enviar ao ERP".
-Otherwise, for a `DRAFT` order it SHALL then send the order (US-007),
+Otherwise it SHALL recalculate the limit with the ERP's current receivables
+without sending (`POST /customers/:code/refresh`, then a new read of the order;
+PM decision 2026-12-11). When the recalculated limit covers the order, it SHALL
+NOT send or forward: the dialog closes, the builder shows "O limite atualizado
+cobre este pedido. Você já pode enviar ao ERP." and enables "Enviar ao ERP", and
+the seller decides whether to send. When the limit cannot be recalculated, it
+SHALL NOT send or forward: the dialog closes and the builder shows "Não foi
+possível conferir o limite no ERP agora. Nada foi enviado. Tente de novo em
+alguns minutos.". When the order is still above the recalculated limit, for a
+`DRAFT` order it SHALL then send the order (US-007),
 and when the API answers the send with the credit block (422
 `CREDIT_LIMIT_EXCEEDED`, the order now `CREDIT_BLOCKED`) it SHALL forward the
 order with the trimmed justification and open the order detail showing
@@ -88,9 +97,19 @@ order stays `CREDIT_BLOCKED`.
 - **WHEN** the seller opens a credit-blocked order above the limit in the builder and forwards it with a justification
 - **THEN** no send is made, the justification is forwarded, and the order detail shows "Aguardando financeiro"
 
+#### Scenario: The recalculated limit covers the order
+
+- **WHEN** the seller confirms the builder's forward and the limit recalculated with the ERP's current receivables covers the order total
+- **THEN** nothing is sent or forwarded, the builder shows "O limite atualizado cobre este pedido. Você já pode enviar ao ERP.", and "Enviar ao ERP" is enabled
+
+#### Scenario: The limit cannot be recalculated
+
+- **WHEN** the seller confirms the builder's forward and the ERP does not answer the limit recalculation
+- **THEN** nothing is sent or forwarded and the builder shows "Não foi possível conferir o limite no ERP agora. Nada foi enviado. Tente de novo em alguns minutos."
+
 #### Scenario: The send is not blocked
 
-- **WHEN** the send made before the forward is accepted by the ERP
+- **WHEN** the limit grows in the ERP between the recalculation and the send, and the send made before the forward is accepted by the ERP
 - **THEN** nothing is forwarded and the seller sees the sent order as after "Enviar"
 
 #### Scenario: The price changed on the send

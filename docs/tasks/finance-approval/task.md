@@ -25,9 +25,11 @@ way out in the portal.
 - Order detail of a `CREDIT_BLOCKED` order: "Encaminhar ao financeiro" for the
   order's seller and the manager, with a required justification (1-500
   characters after trimming).
-- Order builder over-limit block: the same "Encaminhar ao financeiro"; it sends
-  the order (the API credit-blocks it) and forwards it (PM decision
-  2026-12-11).
+- Order builder over-limit block: the same "Encaminhar ao financeiro" (PM
+  decision 2026-12-11). It recalculates the limit without a send; when the
+  limit now covers the order, nothing is sent ("O limite atualizado cobre este
+  pedido. Você já pode enviar ao ERP." and "Enviar" enabled); otherwise it
+  sends the order (the API credit-blocks it) and forwards it.
 - Finance-only route `/financeiro/fila` with a menu entry: customer, seller,
   total, available limit, excess, and justification, oldest forward first;
   "Aprovar" and "Recusar" (required reason, 1-500 characters).
@@ -91,7 +93,8 @@ None. Settled with the task owner on 2026-12-11:
 - D1: "Aprovado" uses info, "Recusado" uses error; DESIGN.md gains both rows.
 - D2: the manager also forwards (the API allows it).
 - D3: the forward action lives in the order detail and, by PM decision on
-  2026-12-11, in the order builder's over-limit block, which sends the order
-  first so the API credit-blocks it.
+  2026-12-11, in the order builder's over-limit block, which recalculates the
+  limit without a send and, still over it, sends the order so the API
+  credit-blocks it (PM review 2026-12-11).
 - D4: 502 says the approval stood and the seller may retry; 422 keeps the order in the queue with the reason; 409 says it was already decided and reloads.
 - D5: the price dialog and the failed-send reading move to `src/shared`.

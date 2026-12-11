@@ -50,6 +50,13 @@
 - [x] 8.4 Green: disable every queue order's actions while an approval runs; `prepare()` checks the saved order's excess after the wait
 - [x] 8.5 Refactor; rerun the tests and the gates of 6.1; update `docs/changes/f08-finance-approval.md`
 
+## 9. Limit check before the builder forward (PM review 2026-12-11)
+
+- [x] 9.1 Update the spec, proposal, design, and task: the builder forward recalculates the limit without a send; covered → nothing sent and the seller is told to send; ERP unreadable → nothing sent; run `openspec validate f08-finance-approval --strict`
+- [x] 9.2 Red: limit covered (draft and credit-blocked), limit check failed, the recalculation before the send, and no recalculation for a blank justification or a pending change within the limit
+- [x] 9.3 Green: `refreshOrderCustomer` and the recalculation in `prepareForward`; the e2e answers the refresh
+- [x] 9.4 Rerun the gates of 6.1
+
 ## 6. Consolidation
 
 - [x] 6.1 Run the gates with `citi-verify-scope` (`format:check`, `verify`, `test:coverage`, `build`, `test:e2e`)
