@@ -78,6 +78,13 @@ export type ProposalItem = {
   quantity: number | null;
   unit: string;
   printedPriceCents: number | null;
+  printedUnit?: string | null;
+  /** The printed price in the ERP unit, converted by the API. */
+  printedPriceInErpUnitCents?: number | null;
+  /** The roll length the API used to convert a price per metre. */
+  metresPerRoll?: number | null;
+  erpPriceCents?: number | null;
+  priceDifferenceCents?: number | null;
   source: ProposalSource;
   needsReview: boolean;
   reviewReason: string | null;
@@ -100,6 +107,7 @@ export type OrderProposal = {
     productCode: string | null;
   }[];
   totalCents: number;
+  printedTotalCents?: number | null;
 };
 
 export type FieldReview = {
@@ -257,6 +265,11 @@ const orderProposalSchema = z.object({
       quantity: z.number().int().nullable(),
       unit: z.string(),
       printedPriceCents: z.number().nullable(),
+      printedUnit: z.string().nullable().optional(),
+      printedPriceInErpUnitCents: z.number().int().nullable().optional(),
+      metresPerRoll: z.number().int().positive().nullable().optional(),
+      erpPriceCents: z.number().int().nullable().optional(),
+      priceDifferenceCents: z.number().int().nullable().optional(),
       source,
       needsReview: z.boolean(),
       reviewReason: z.string().nullable(),
@@ -277,6 +290,7 @@ const orderProposalSchema = z.object({
     }),
   ),
   totalCents: z.number().int(),
+  printedTotalCents: z.number().int().nullable().optional(),
 });
 
 const fieldReviewSchema = z.object({
@@ -338,6 +352,25 @@ export const documentDetailSchema: z.ZodType<DocumentDetail> =
     contractProposal: contractProposalSchema.nullable(),
     runs: z.array(agentRunSchema),
   });
+
+/** Normalize omitted comparison fields on GET. PATCH retains its response shape. */
+export const documentReadSchema = documentDetailSchema.transform(
+  (document) => ({
+    ...document,
+    proposal: document.proposal && {
+      ...document.proposal,
+      printedTotalCents: document.proposal.printedTotalCents ?? null,
+      items: document.proposal.items.map((item) => ({
+        ...item,
+        printedUnit: item.printedUnit ?? null,
+        printedPriceInErpUnitCents: item.printedPriceInErpUnitCents ?? null,
+        metresPerRoll: item.metresPerRoll ?? null,
+        erpPriceCents: item.erpPriceCents ?? null,
+        priceDifferenceCents: item.priceDifferenceCents ?? null,
+      })),
+    },
+  }),
+);
 
 export const documentCreatedSchema: z.ZodType<DocumentCreated> = z.object({
   id: z.number().int(),
