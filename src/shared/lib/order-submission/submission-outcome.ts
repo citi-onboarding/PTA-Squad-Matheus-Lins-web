@@ -1,9 +1,9 @@
 import { ApiError } from "@/shared/lib/api/errors";
 
-import { submissionProblemSchema } from "../types/order-submission";
-import type { PriceChange } from "../types/order-submission";
+import { submissionProblemSchema } from "./order-submission";
+import type { PriceChange } from "./order-submission";
 
-/** What a failed submission means for the screen (F07, US-007). */
+/** What a failed submission or finance approval means for the screen (F07, F08). */
 export type SubmissionOutcome =
   | {
       kind: "price-changed";

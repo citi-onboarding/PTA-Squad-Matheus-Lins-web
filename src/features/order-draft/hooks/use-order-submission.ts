@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
 import { submitOrder } from "../api/submit-order";
-import { submissionOutcome } from "../lib/submission-outcome";
-import type { SubmissionOutcome } from "../lib/submission-outcome";
+import { submissionOutcome } from "@/shared/lib/order-submission/submission-outcome";
+import type { SubmissionOutcome } from "@/shared/lib/order-submission/submission-outcome";
 import { orderQueryOptions } from "../queries/order-queries";
 
 type Attempt = { priceReviewId?: string; retry?: boolean };
