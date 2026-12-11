@@ -10,7 +10,7 @@
 - [x] 2.3 Developer writes a Playwright + axe test for the block on `/clientes` at 390, 768, and 1280 px, with long name and reason and the keyboard path through the links and "Ver todos"
 - [x] 2.4 Add stubs with the final signatures (the block renders nothing, the `highlights` slot is accepted but not rendered), so tests fail on assertions
 - [x] 2.5 Run the new tests and confirm they fail on assertions; the e2e runs at Consolidation
-- [x] 2.6 Checkpoint with the PM on the Red tests before Green
+- [x] 2.6 Checkpoint with the PM on the Red tests before Green (held; confirmed by the PM on 2026-12-11)
 
 ## 3. Green
 

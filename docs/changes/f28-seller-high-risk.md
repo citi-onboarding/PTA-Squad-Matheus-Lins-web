@@ -116,6 +116,8 @@ fix.
 em risco alto"`, `expected 'hidden' to be 'list'`). The 6 passing were the
   absence guards (no control for 0, 1, 5; no block or request for manager and
   finance; three empty bands hidden).
+- PM checkpoint on the Red tests (task 2.6): held before Green; the PM
+  confirmed it on 2026-12-11.
 - Green: the same command → `Tests 35 passed (35)`; `pnpm test` →
   `Test Files 63 passed (63)`, `Tests 738 passed (738)`; `pnpm typecheck` and
   `pnpm lint` clean.
