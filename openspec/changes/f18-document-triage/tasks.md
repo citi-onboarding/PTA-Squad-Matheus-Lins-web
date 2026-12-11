@@ -71,4 +71,4 @@
 - [x] 10.3 Green: `other` in the detail schema and type, the `renderOther` slot, and `renderOther` in `DocumentRoute`; run `pnpm test`
   - [x] 10.3.1 Found in Green (2026-12-10, option A approved): after a 409 the reread document hides the form and the conflict message with it. Spec updated in both changes; Red in `forward-block.test.tsx` (the message stays once `other.forwarded` arrives); Green in `ForwardBlock`
 - [x] 10.4 Refactor and rerun `pnpm typecheck`, `pnpm lint`, and `pnpm test`
-- [ ] 10.5 Gates (`pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`); screenshot of the block at 390 px in `docs/changes/assets/f24-document-forward/`; update `docs/changes/f18-document-triage.md` and `docs/changes/f24-document-forward.md`; tick task 5.5 of `f24-document-forward`
+- [x] 10.5 Gates (`pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`); screenshot of the block at 390 px in `docs/changes/assets/f24-document-forward/`; update `docs/changes/f18-document-triage.md` and `docs/changes/f24-document-forward.md`; tick task 5.5 of `f24-document-forward`

@@ -87,6 +87,13 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
   and the result no longer names the seller who owns another portfolio. The
   transport test no longer checks `toBeInstanceOf(Blob)`, which fails on
   Node 22 in CI because the Node `Response` returns Node's own `Blob`.
+- Addition of 2026-12-10 (F24 task 5.5, US-024, tasks section 10, design D12):
+  the detail schema keeps `other` (`z.unknown().optional()`), the detail offers
+  an optional `renderOther(document, refresh)` slot after the type and reason,
+  and `DocumentRoute` fills it with the F24 `ForwardBlock` (parsed with
+  `otherDocumentSchema`, keyed by document id, `refresh` = the detail's
+  `refetch`). `ForwardBlock` keeps the 409 message above "Encaminhado para…"
+  once the reread document is forwarded.
 
 ## Resulting behavior
 
@@ -111,7 +118,12 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
   and the agent steps. A customer outside the reader's portfolio is marked
   "Fora da sua carteira" with "Carteira de outro vendedor", never the owner
   seller's name or code. An "Outro" document shows only type, reason, and
-  steps.
+  steps, plus the F24 forward block: the summary, "Financeiro" and "Gerente"
+  with the suggestion selected and its reason, an optional note, and
+  "Encaminhar"; afterwards "Encaminhado para … por … em …". A 409 reads "Este
+  documento já foi encaminhado." next to who forwarded first. Orders,
+  contracts, unreadable documents, and a detail without a valid `other` show
+  no block.
 - Each step reads a Portuguese title: "Leitura do documento" with the file name
   only; "Busca do cliente pelo CNPJ" or "pelo nome" and "Busca do produto pelo
   código" or "pela descrição" with "Buscado: …" (CNPJ formatted) and
@@ -274,6 +286,33 @@ person's confirmation (US-018, US-019, US-020, RN-10; card #20).
     failed once in the unrelated `commercial-dashboard.test.tsx` retry test
     under coverage load); `pnpm build` succeeded with the same chunk warning;
     `pnpm test:e2e` `120 passed (3.2m)`, `2 skipped`.
+- Fifth cycle (F24 forward block, tasks section 10, 2026-12-10):
+  - Red: `pnpm exec vitest run src/app/document-triage.test.tsx src/features/document-triage`:
+    `Tests 6 failed | 247 passed (253)`, every failure "Unable to find
+    role=region and name Documento fora do padrão" (the four no-block guards
+    pass by design); the new e2e case failed on the missing block.
+  - Found in Green (10.3.1, option A): after a 409 the reread document hid the
+    form and its message. Red in `forward-block.test.tsx` and the route test:
+    `2 failed`; Green kept the message above "Encaminhado para…".
+  - Green: triage and forwarding tests `Tests 269 passed (269)`; `pnpm test`
+    `Test Files 71 passed (71)`, `Tests 998 passed (998)`; e2e triage and
+    forwarding `7 passed`.
+  - Refactor: `forwardBlockOf` in the route; `pnpm test` `998 passed`.
+  - Gates before merging the remote branch: `pnpm verify` exit 0 (`998
+passed`, OpenSpec `20 passed`), coverage 95.48 / 92.92 / 97.37 / 96.5,
+    build ok, `pnpm test:e2e` `121 passed (3.4m)`, `2 skipped`.
+  - After merging `origin/feat/f18-triage-screen` (Thiago's merge of
+    `develop` with PR #26, merge commit `666f933`, no conflicts):
+    `pnpm format:check` clean; `pnpm verify` exit 0 (`Tests 999 passed (999)`,
+    `Totals: 21 passed, 0 failed (21 items)`); `pnpm test:coverage`
+    `999 passed`, all files 95.71 % statements, 93.06 % branches, 97.47 %
+    functions, 96.75 % lines; `pnpm build` ok; `pnpm test:e2e`
+    `122 passed (3.7m)`, `2 skipped`. Two earlier full `pnpm test` runs had
+    one 5 s timeout each in `auth-flow.test.tsx` and `admin.test.tsx` under
+    load (both files alone: `68 passed`).
+  - Screenshots at 390 px:
+    `docs/changes/assets/f24-document-forward/triage-forward-block-390.png`
+    and `triage-forwarded-390.png`.
 - Browser check (task 5.2, 2026-12-08 and 2026-12-09) against the local backend
   on `feat/f18-document-file` (backend `main` plus the file route of PR #30),
   with the ERP offline (last sync 03/12/2026 14:56), four uploads from the
