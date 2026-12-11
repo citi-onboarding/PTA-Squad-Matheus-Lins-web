@@ -113,7 +113,7 @@ async function simulateApi(page: Page, who: keyof typeof people) {
     sessionStorage.setItem("distrilux.session-token", token);
   }, TOKEN);
   await page.route(
-    /localhost:3001\/(auth|sync|churn-risks|customers|orders)/,
+    /localhost:3001\/(auth|sync|churn-risks|customers|orders|contract-notices)/,
     async (route) => {
       const request = route.request();
       if (request.method() === "OPTIONS") return answer(route, 204);

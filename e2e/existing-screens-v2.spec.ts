@@ -96,7 +96,7 @@ async function simulateApi(page: Page, user: typeof seller | typeof manager) {
     sessionStorage.setItem("distrilux.session-token", token);
   }, TOKEN);
   await page.route(
-    /localhost:3001\/(auth|sync|customers|orders|products|dashboard)/,
+    /localhost:3001\/(auth|sync|customers|orders|products|dashboard|contract-notices)/,
     async (route) => {
       const request = route.request();
       if (request.method() === "OPTIONS") return answer(route, 204);
@@ -150,6 +150,25 @@ async function simulateApi(page: Page, user: typeof seller | typeof manager) {
           ],
           byState: [{ state: "PE", totalCents: 1_000_000 }],
           lastSyncAt: "2026-12-02T13:00:00.000Z",
+        });
+      if (path === "/dashboard/monthly-revenue")
+        return answer(route, 200, {
+          months: [
+            { month: "2026-11", totalCents: 1_000_000, source: "ERP" },
+            { month: "2026-12", totalCents: 0, source: "ERP" },
+          ],
+          lastSyncAt: "2026-12-02T13:00:00.000Z",
+        });
+      if (path === "/dashboard/monthly-revenue/2026-11")
+        return answer(route, 200, {
+          month: "2026-11",
+          totalCents: 1_000_000,
+          bySeller: [
+            { sellerCode: "Paty", sellerName: "Paty", totalCents: 1_000_000 },
+          ],
+          byCategory: [
+            { category: "Sem categoria identificada", totalCents: 1_000_000 },
+          ],
         });
       if (path === "/dashboard/overdue-customers")
         return answer(route, 200, [

@@ -12,10 +12,10 @@ import {
 import { Card } from "@/shared/components/workspace-records";
 import { useApiClient } from "@/shared/lib/api/api-client-context";
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { formatCnpj } from "@/shared/lib/cnpj";
 
 import {
   finalRecordError,
-  formatCnpj,
   formatDataTime,
   refreshFailureTime,
   statusLabel,

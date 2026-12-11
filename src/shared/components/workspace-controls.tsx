@@ -1,6 +1,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { CircleAlert, CircleCheck, Info, Search, X } from "lucide-react";
+import {
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Info,
+  Search,
+  X,
+} from "lucide-react";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -18,6 +25,7 @@ export function Button({
   busy = false,
   disabled = false,
   describedBy,
+  ariaExpanded,
   ariaLabel,
   variant = "primary",
   type = "button",
@@ -29,6 +37,8 @@ export function Button({
   describedBy?: string;
   /** Replaces the visible text as the name, e.g. "Remover P0101" for a "Remover" button in a list. */
   ariaLabel?: string;
+  /** For a button that shows or hides content, e.g. "Abrir PDF" (task #44). */
+  ariaExpanded?: boolean;
   variant?: ButtonVariant;
   type?: "button" | "submit";
 }) {
@@ -39,6 +49,7 @@ export function Button({
       disabled={busy || disabled}
       aria-describedby={describedBy}
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
       aria-busy={busy}
       onClick={onClick}
     >
@@ -63,10 +74,11 @@ export function Input({
   placeholder,
   inputMode,
   maxLength,
-  max,
   onKeyDown,
   onBlur,
   inputRef,
+  describedBy,
+  needsReview,
 }: {
   label: string;
   /** Read only by assistive technology after the visible label, e.g. which line a field belongs to. */
@@ -79,19 +91,21 @@ export function Input({
   /** With `onChange`, a form controls the value; without, the field keeps its own. */
   value?: string;
   onChange?: (value: string) => void;
-  type?: "text" | "search" | "email" | "password" | "date";
+  type?: "text" | "search" | "email" | "password";
   autoComplete?: string;
   required?: boolean;
   placeholder?: string;
   inputMode?: "numeric" | "search";
   /** The most characters the field accepts, e.g. an API limit. */
   maxLength?: number;
-  /** The latest value a date field accepts, as `YYYY-MM-DD`. */
-  max?: string;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   onBlur?: () => void;
   /** To move the focus back to the field, e.g. after an action. */
   inputRef?: Ref<HTMLInputElement>;
+  /** The id of text elsewhere that explains the field, e.g. why to check it. */
+  describedBy?: string;
+  /** Highlights a value the person must check, e.g. one a proposal left out. */
+  needsReview?: boolean;
 }) {
   const id = useId();
   return (
@@ -122,16 +136,16 @@ export function Input({
           placeholder={placeholder}
           inputMode={inputMode}
           maxLength={maxLength}
-          max={max}
           onKeyDown={onKeyDown}
           onBlur={onBlur}
           ref={inputRef}
-          className={`rounded-control-v2 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border py-2 pe-3 transition-[border-color,box-shadow] focus:ring-4 ${error ? "border-error bg-error-surface" : "border-control-border bg-canvas/65"} ${leadingIcon ? "ps-10" : "ps-3"}`}
+          className={`rounded-control-v2 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border py-2 pe-3 transition-[border-color,box-shadow] focus:ring-4 ${error ? "border-error bg-error-surface" : needsReview ? "border-warning bg-canvas/65" : "border-control-border bg-canvas/65"} ${leadingIcon ? "ps-10" : "ps-3"}`}
           aria-invalid={error ? true : undefined}
+          data-review={needsReview ? true : undefined}
           disabled={disabled}
           readOnly={readOnly}
           aria-describedby={
-            [hint && id + "-hint", error && id + "-error"]
+            [describedBy, hint && id + "-hint", error && id + "-error"]
               .filter(Boolean)
               .join(" ") || undefined
           }
@@ -231,18 +245,26 @@ export function Select({
       <label htmlFor={id} className="text-text-secondary text-sm font-semibold">
         {label}
       </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="rounded-control-v2 border-control-border bg-canvas/65 duration-feedback focus:border-primary focus:ring-primary-ring min-h-11 w-full min-w-0 border px-3 py-2 transition-[border-color,box-shadow] focus:ring-4"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <div className="relative min-w-0">
+        {/* Native select without the browser's light arrow: the portal draws
+            its own, and the open list uses the dark surface. */}
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="rounded-control-v2 border-control-border bg-canvas/65 duration-feedback focus:border-primary focus:ring-primary-ring [&>option]:bg-surface [&>option]:text-text min-h-11 w-full min-w-0 appearance-none border py-2 ps-3 pe-10 [color-scheme:dark] transition-[border-color,box-shadow] focus:ring-4"
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="text-text-accent pointer-events-none absolute inset-e-3 top-1/2 size-4 -translate-y-1/2"
+        />
+      </div>
     </div>
   );
 }

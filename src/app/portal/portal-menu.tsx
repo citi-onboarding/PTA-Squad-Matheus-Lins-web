@@ -1,7 +1,9 @@
 import {
   ClipboardList,
+  FileSearch,
   FileSpreadsheet,
   FileText,
+  Inbox,
   LayoutDashboard,
   RefreshCw,
   Settings,
@@ -25,6 +27,8 @@ import { roleLabels } from "./role-label";
 const items: {
   path: string;
   label: string;
+  /** A label for some roles, e.g. "Pedidos da equipe" (task #36). */
+  labelFor?: Partial<Record<AuthUser["role"], string>>;
   page: ProtectedPage;
   icon: LucideIcon;
 }[] = [
@@ -38,9 +42,12 @@ const items: {
   {
     path: "/pedidos",
     label: "Meus pedidos",
+    // Task #36 (US-010, §4.2): the manager and finance see the whole team.
+    labelFor: { MANAGER: "Pedidos da equipe", FINANCE: "Pedidos da equipe" },
     page: "orders",
     icon: ClipboardList,
   },
+  { path: "/triagem", label: "Triagem", page: "triage", icon: FileSearch },
   {
     path: "/clientes-em-risco",
     label: "Clientes em risco",
@@ -48,6 +55,12 @@ const items: {
     icon: TriangleAlert,
   },
   { path: "/contratos", label: "Contratos", page: "contracts", icon: FileText },
+  {
+    path: "/documentos/recebidos",
+    label: "Documentos recebidos",
+    page: "received-documents",
+    icon: Inbox,
+  },
   { path: "/admin", label: "Administração", page: "admin", icon: Settings },
   {
     path: "/admin/carga",
@@ -108,7 +121,7 @@ export function PortalMenu({
       <ul className="grid gap-1">
         {items
           .filter((item) => canAccess(user.role, item.page))
-          .map(({ path, label, icon: Icon }) => (
+          .map(({ path, label, labelFor, icon: Icon }) => (
             <li key={path}>
               <NavLink
                 to={path}
@@ -120,7 +133,7 @@ export function PortalMenu({
                 }
               >
                 <Icon aria-hidden="true" className="text-text-accent size-4" />
-                {label}
+                {labelFor?.[user.role] ?? label}
               </NavLink>
             </li>
           ))}

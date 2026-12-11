@@ -11,6 +11,7 @@ import { useOrderEditing } from "../hooks/use-order-editing";
 import type { OrderSubmission } from "../hooks/use-order-submission";
 import { orderCustomerQueryOptions } from "../queries/order-queries";
 import type { OrderDetail } from "../types/order";
+import { CancelOrderButton } from "./cancel-order-button";
 import { OrderItemLine } from "./order-item-line";
 import { OrderLimitBlock } from "./order-limit-block";
 import { OrderLimitBox } from "./order-limit-box";
@@ -86,6 +87,7 @@ export function OrderEditor({
           >
             Salvar rascunho e sair
           </Button>
+          <CancelOrderButton sessionKey={sessionKey} orderId={order.id} />
           <OrderSubmitButton
             submission={submission}
             waiting={changes.sendWaiting}

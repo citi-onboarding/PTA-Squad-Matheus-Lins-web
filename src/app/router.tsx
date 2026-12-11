@@ -8,7 +8,7 @@ import type { ProtectedPage } from "@/features/auth/lib/role-access";
 
 import { PortalLayout } from "./portal/portal-layout";
 import { ErpSyncHistoryRoute, UserAccountsRoute } from "./routes/admin-routes";
-import { ContractsRoute } from "./routes/contract-routes";
+import { ContractNoticesRoute, ContractsRoute } from "./routes/contract-routes";
 import { DashboardRoute } from "./routes/dashboard-routes";
 import { CustomerLookupPage } from "./routes/customer-lookup-page";
 import {
@@ -16,6 +16,7 @@ import {
   CustomerSearchRoute,
 } from "./routes/customer-routes";
 import { ChurnRisksRoute } from "./routes/churn-risk-routes";
+import { ReceivedDocumentsRoute } from "./routes/received-documents-routes";
 import { DesignSystemPage } from "./routes/design-system-page";
 import { NewOrderRoute, OrderRoute } from "./routes/order-routes";
 import {
@@ -26,6 +27,7 @@ import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { HistoryLoadRoute } from "./routes/history-load-routes";
 import { SignInRoute } from "./routes/sign-in-route";
+import { DocumentRoute, TriageRoute } from "./routes/triage-routes";
 import { UnderConstructionPage } from "./routes/under-construction-page";
 
 /** A provisional internal page, shown only to the roles allowed on it. */
@@ -120,6 +122,22 @@ export const routes: RouteObject[] = [
         ),
       },
       {
+        path: "triagem",
+        element: (
+          <RequireRole page="triage">
+            <TriageRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "triagem/:id",
+        element: (
+          <RequireRole page="triage">
+            <DocumentRoute />
+          </RequireRole>
+        ),
+      },
+      {
         path: "clientes-em-risco",
         element: (
           <RequireRole page="churn-risks">
@@ -140,6 +158,22 @@ export const routes: RouteObject[] = [
         element: (
           <RequireRole page="contracts">
             <ContractsRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "contratos/avisos",
+        element: (
+          <RequireRole page="contracts">
+            <ContractNoticesRoute />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "documentos/recebidos",
+        element: (
+          <RequireRole page="received-documents">
+            <ReceivedDocumentsRoute />
           </RequireRole>
         ),
       },
