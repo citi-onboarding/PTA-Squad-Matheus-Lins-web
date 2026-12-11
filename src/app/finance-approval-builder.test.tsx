@@ -317,6 +317,58 @@ describe("F08 / US-008 forwarding an over-limit order from the order builder", (
     expect(forwardBodies).toEqual([]);
   });
 
+  it("waits for a quantity change still saving before it sends and forwards", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const events: string[] = [];
+    answers = [creditBlock];
+    server.use(
+      http.patch(`${API}/orders/42/items/:code`, async ({ request }) => {
+        events.push("change");
+        await held;
+        const { quantity } = (await request.json()) as { quantity: number };
+        events.push(`saved ${String(quantity)}`);
+        return HttpResponse.json(order());
+      }),
+      http.post(`${API}/orders/42/submit`, async ({ request }) => {
+        events.push("submit");
+        submitBodies.push(await request.json());
+        return answers.shift()?.() ?? HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    const { router, user } = await openOrder();
+
+    const field = screen.getByRole("textbox", {
+      name: "Quantidade de P0101",
+    });
+    await user.clear(field);
+    await user.type(field, "10");
+    // Leaving the field saves the change; the same click opens the dialog.
+    await user.click(
+      screen.getByRole("button", { name: "Encaminhar ao financeiro" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Encaminhar ao financeiro",
+    });
+    await user.type(
+      within(dialog).getByLabelText("Justificativa"),
+      JUSTIFICATION,
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Encaminhar" }),
+    );
+
+    await waitFor(() => expect(events).toEqual(["change"]));
+    expect(forwardBodies).toEqual([]);
+    release();
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/pedidos/42/detalhes");
+    });
+    expect(events).toEqual(["change", "saved 10", "submit"]);
+    expect(forwardBodies).toEqual([{ justification: JUSTIFICATION }]);
+  });
+
   it("keeps the dialog with the forward message when the forward fails after the block", async () => {
     answers = [creditBlock];
     forwardFails = true;
