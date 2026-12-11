@@ -87,6 +87,25 @@
     }
   }
 
+  /* Monthly revenue bars grow from the bottom (DESIGN.md "barup"); each bar
+     sets its own delay of j × 28 ms. */
+  --animate-barup: barup 900ms var(--ease-standard) both;
+
+  @keyframes barup {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
+  /* Horizontal bars grow from the left (DESIGN.md "grow"). */
+  --animate-grow: grow 1100ms var(--ease-standard) 300ms both;
+
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
   @keyframes pop {
     from {
       opacity: 0;

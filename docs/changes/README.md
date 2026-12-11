@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                                              | Status      | Related ADRs                                                  |
 | --------------------------------------------------------------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------- |
+| [f15-monthly-revenue](f15-monthly-revenue.md)                   | Monthly revenue evolution on the dashboard                         | in-progress | —                                                             |
 | [order-cancellation](order-cancellation.md)                     | Seller cancels a draft or credit-blocked order - portal screens    | in-progress | —                                                             |
 | [f24-finance-document-pdf](f24-finance-document-pdf.md)         | Documentos recebidos opens the PDF of each item                    | in-progress | —                                                             |
 | [f18-document-triage](f18-document-triage.md)                   | Triage screen with human review for order and contract PDFs        | in-progress | [0005](../adr/0005-files-through-the-shared-api-transport.md) |

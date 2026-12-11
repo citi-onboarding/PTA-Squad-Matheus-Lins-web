@@ -8,8 +8,9 @@ import {
 } from "@/features/dashboard/lib/dashboard-view";
 
 /**
- * `/painel?semana=&vendedor=`: the chosen week and seller live in the
- * address, so a reload or an error keeps them (F13, design D1). Renders
+ * `/painel?semana=&vendedor=&mes=`: the chosen week, seller, and month live
+ * in the address, so a reload or an error keeps them (F13 design D1, F15
+ * design D1). The page decides whether `mes` is one of the listed months. Renders
  * inside RequireRole, so the session is loaded and the role may see it.
  */
 export function DashboardRoute() {
@@ -27,11 +28,13 @@ export function DashboardRoute() {
       filters={{
         week: known ? week : undefined,
         sellerCode: params.get("vendedor") || undefined,
+        month: params.get("mes") || undefined,
       }}
       onFiltersChange={(next) => {
         const search: Record<string, string> = {};
         if (next.week) search.semana = next.week;
         if (next.sellerCode) search.vendedor = next.sellerCode;
+        if (next.month) search.mes = next.month;
         setParams(search, { replace: true });
       }}
     />
