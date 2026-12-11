@@ -1085,9 +1085,16 @@ describe("F04 / US-002 portal structure", { timeout: 15_000 }, () => {
         "Documentos recebidos",
       ],
     ],
+    // F08 / US-008 adds Fila do financeiro for finance only.
     [
       "finance",
-      ["Painel", "Clientes", "Clientes em risco", "Documentos recebidos"],
+      [
+        "Painel",
+        "Clientes",
+        "Clientes em risco",
+        "Fila do financeiro",
+        "Documentos recebidos",
+      ],
     ],
     // F12 / US-012 adds Carga do histórico; task #28 adds Usuários and
     // Sincronização com o ERP for the administrator.

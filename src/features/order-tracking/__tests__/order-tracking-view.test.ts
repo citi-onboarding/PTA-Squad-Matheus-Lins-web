@@ -17,12 +17,17 @@ describe("F09 / US-009 order status labels (DESIGN.md domain status mapping)", (
     expect(orderStatusView(status)).toEqual({ label, tone });
   });
 
-  it("falls back to a neutral label with the raw value for statuses without a portal label", () => {
-    expect(orderStatusView("AWAITING_FINANCE")).toEqual({
-      label: "AWAITING_FINANCE",
-      tone: "neutral",
-    });
-  });
+  // F08 / US-008 finance statuses (design D6, DESIGN.md order mapping).
+  it.each([
+    ["AWAITING_FINANCE", "Aguardando financeiro", "warning"],
+    ["APPROVED", "Aprovado", "info"],
+    ["REJECTED", "Recusado", "error"],
+  ] as const)(
+    "shows the finance status %s as %s (%s)",
+    (status, label, tone) => {
+      expect(orderStatusView(status)).toEqual({ label, tone });
+    },
+  );
 });
 
 describe("F09 / US-009 order source and ERP number", () => {

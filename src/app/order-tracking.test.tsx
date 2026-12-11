@@ -467,7 +467,7 @@ describe("F09 / US-009 the order list", () => {
     expect(router.state.location.search).toBe("?status=CREDIT_BLOCKED");
   });
 
-  it("offers Todos, the five statuses, and Cancelado in the status filter", async () => {
+  it("offers Todos, the five statuses, the finance statuses, and Cancelado in the status filter", async () => {
     renderPortal("/pedidos");
     await ordersTable();
 
@@ -482,6 +482,9 @@ describe("F09 / US-009 the order list", () => {
       "Enviando",
       "Enviado ao ERP",
       "Erro de envio",
+      "Aguardando financeiro",
+      "Aprovado",
+      "Recusado",
       "Cancelado",
     ]);
   });
