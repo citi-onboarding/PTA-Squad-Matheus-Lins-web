@@ -26,4 +26,4 @@
 - [x] 5.2 Check in a real browser against the local API at 390 px and by keyboard only
 - [x] 5.3 Write `docs/changes/order-cancellation.md` with `citi-close-change`, evaluate the ADR, update the index
 - [x] 5.4 Review with `citi-review-change`
-- [ ] 5.5 Prepare the pull request into `develop` with `citi-prepare-pr`; commit, push, and open it after confirmation
+- [x] 5.5 Prepare the pull request into `develop` with `citi-prepare-pr`; commit, push, and open it after confirmation
