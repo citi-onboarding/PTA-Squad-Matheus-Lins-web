@@ -59,8 +59,12 @@ export function axisLabel(month: string): string {
 
 /** `Agosto de 2026` from `2026-08`: the heading of a month's detail. */
 export function monthTitle(month: string): string {
-  const name = longMonth(month);
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  return capitalize(longMonth(month));
+}
+
+/** `Agosto` from `agosto`. */
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function longMonth(month: string): string {
@@ -155,4 +159,143 @@ export function semestersOf(months: readonly string[]): string[] {
 export function semesterTitle(semester: string): string {
   const [year = "", half = ""] = semester.split("-");
   return `${half}º semestre de ${year}`;
+}
+
+/** `2026` from `2026-08`: the year of a month in the calendar. */
+export function yearOf(month: string): string {
+  return parts(month).year;
+}
+
+/** Each year of a history once, in the order of its months. */
+export function yearsOf(months: readonly string[]): string[] {
+  return [...new Set(months.map(yearOf))];
+}
+
+/** How a month compares with its year's average monthly revenue. */
+export type VersusAverage = "above" | "below" | "within";
+
+/**
+ * How a month compares with the same month of the previous year (design D8):
+ * the change in percent, `partial` for the last listed (still open) month; or
+ * why there is none.
+ */
+export type LastYear =
+  | { kind: "change"; percent: number; previousMonth: string; partial: boolean }
+  | { kind: "no-data"; year: string }
+  | { kind: "no-revenue"; previousMonth: string };
+
+/**
+ * A month of the calendar; `totalCents`, `versusAverage`, and `lastYear` are
+ * absent when the API did not list it.
+ */
+export type CalendarMonth = {
+  month: string;
+  name: string;
+  totalCents: number | undefined;
+  versusAverage: VersusAverage | undefined;
+  lastYear: LastYear | undefined;
+};
+
+/**
+ * The twelve months of a year, January first, with their listed totals and
+ * how each compares with the mean of the year's listed months (change
+ * `f15-month-picker`, design D7). The comparison multiplies instead of
+ * dividing, so no rounding of the mean decides it.
+ */
+export function calendarYear(
+  year: string,
+  months: readonly MonthTotal[],
+): CalendarMonth[] {
+  const { listed, sum } = listedInYear(year, months);
+  const versus = (totalCents: number): VersusAverage => {
+    const scaled = totalCents * listed.length;
+    return scaled > sum ? "above" : scaled < sum ? "below" : "within";
+  };
+  return LONG.map((name, index) => {
+    const month = monthOf(year, index);
+    const totalCents = listed.find((item) => item.month === month)?.totalCents;
+    return {
+      month,
+      name: capitalize(name),
+      totalCents,
+      versusAverage: totalCents === undefined ? undefined : versus(totalCents),
+      lastYear:
+        totalCents === undefined
+          ? undefined
+          : lastYearOf(month, totalCents, months),
+    };
+  });
+}
+
+/** The same month of the year before: `2025-08` from `2026-08`. */
+function previousYearMonth(month: string): string {
+  const { year, index } = parts(month);
+  return monthOf(String(Number(year) - 1), index);
+}
+
+/** `2026-08` from the year and the month's index (0 for January). */
+function monthOf(year: string, index: number): string {
+  return `${year}-${String(index + 1).padStart(2, "0")}`;
+}
+
+function lastYearOf(
+  month: string,
+  totalCents: number,
+  months: readonly MonthTotal[],
+): LastYear {
+  const previousMonth = previousYearMonth(month);
+  const previous = months.find((item) => item.month === previousMonth);
+  if (previous === undefined)
+    return { kind: "no-data", year: yearOf(previousMonth) };
+  if (previous.totalCents === 0) return { kind: "no-revenue", previousMonth };
+  return {
+    kind: "change",
+    percent: ((totalCents - previous.totalCents) / previous.totalCents) * 100,
+    previousMonth,
+    // The API lists up to the current month, which is still open (D8).
+    partial: months.at(-1)?.month === month,
+  };
+}
+
+const changePercent = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
+/**
+ * `+12,4% vs. jan/2025`, with ` (parcial)` for the open month, or why there is
+ * no comparison: `Sem dados de 2024`, `Sem faturamento em mar/2025`.
+ */
+export function lastYearText(lastYear: LastYear): string {
+  if (lastYear.kind === "no-data") return `Sem dados de ${lastYear.year}`;
+  if (lastYear.kind === "no-revenue")
+    return `Sem faturamento em ${monthLabel(lastYear.previousMonth)}`;
+  const change = `${changePercent.format(lastYear.percent)}% vs. ${monthLabel(lastYear.previousMonth)}`;
+  return lastYear.partial ? `${change} (parcial)` : change;
+}
+
+/**
+ * The year's average monthly revenue in cents, rounded to the nearest cent:
+ * the mean of every month the API listed in that year (design D7). Only the
+ * line under the calendar shows it; the tags compare without rounding.
+ */
+export function averageOfYear(
+  year: string,
+  months: readonly MonthTotal[],
+): number {
+  const { listed, sum } = listedInYear(year, months);
+  return listed.length === 0 ? 0 : Math.round(sum / listed.length);
+}
+
+/** The months the API listed in a year and the sum of their revenue. */
+function listedInYear(
+  year: string,
+  months: readonly MonthTotal[],
+): { listed: MonthTotal[]; sum: number } {
+  const listed = months.filter((item) => yearOf(item.month) === year);
+  return {
+    listed,
+    sum: listed.reduce((total, item) => total + item.totalCents, 0),
+  };
 }
