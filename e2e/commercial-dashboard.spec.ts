@@ -404,3 +404,124 @@ test("F15 lays 25 months down at 1024 px, each bar a 24 × 24 px target", async 
   ).toBeLessThanOrEqual(1024);
   expect((await axe(page)).violations).toEqual([]);
 });
+
+// F15 card #45: the calendar of months ("Ver como calendário"), at every width
+// and by keyboard. 2026 is the last listed year, with November chosen; its
+// twelve months average R$ 165.000,00 (December is R$ 0,00), so August
+// (R$ 200.000,00) is above it.
+const calendarYear = (page: Page, year: string) =>
+  page.getByRole("group", { name: year });
+
+for (const width of [390, 768, 1024, 1280]) {
+  test(`F15 opens the calendar of months at ${width} px without horizontal scrolling or axe violations`, async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/painel");
+    await expect(
+      page.getByRole("region", { name: "Novembro de 2026" }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Ver como calendário" }).click();
+
+    const months = calendarYear(page, "2026").getByRole("button");
+    await expect(months).toHaveCount(12);
+    const columns = new Set<number>();
+    for (const month of await months.all()) {
+      const box = await month.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(24);
+      expect(box?.height).toBeGreaterThanOrEqual(24);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+      columns.add(Math.round(box?.x ?? 0));
+    }
+    // Two columns on a phone, four (three rows) from 768 px (design D3).
+    expect(columns.size).toBe(width < 768 ? 2 : 4);
+    // The calendar spans the section, as wide as the row of the bars.
+    const evolution = await page
+      .getByRole("region", { name: "Evolução" })
+      .boundingBox();
+    const calendar = await calendarYear(page, "2026").boundingBox();
+    expect(calendar?.width ?? 0).toBeGreaterThan((evolution?.width ?? 0) - 64);
+
+    const august = calendarYear(page, "2026").getByRole("button", {
+      name: /^Agosto\s*R\$/,
+    });
+    await expect(august).toContainText("R$ 200.000,00");
+    await expect(august).toContainText("Acima do faturamento médio de 2026");
+    // August 2025 was R$ 80.000,00 (design D8).
+    await expect(august).toContainText("+150,0% vs. ago/2025");
+    // At 1280 px each tag keeps one line (design D7): one line of 10 px type
+    // with its padding is under 24 px tall; two lines are over 30 px.
+    if (width === 1280) {
+      const tags = calendarYear(page, "2026").getByText(
+        /^(Acima|Abaixo|Dentro) do faturamento médio de 2026$/,
+      );
+      await expect(tags).toHaveCount(12);
+      for (const height of await tags.evaluateAll((all) =>
+        all.map((tag) => tag.getBoundingClientRect().height),
+      ))
+        expect(height).toBeLessThan(24);
+    }
+    await expect(
+      page.getByText("O faturamento médio do ano de 2026 é de R$ 165.000,00"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Ano anterior" }),
+    ).toBeVisible();
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    expect((await axe(page)).violations).toEqual([]);
+  });
+}
+
+test("F15 picks a month in the calendar by keyboard at 390 px", async ({
+  page,
+}) => {
+  await simulateApi(page);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/painel");
+  await expect(
+    page.getByRole("region", { name: "Novembro de 2026" }),
+  ).toBeVisible();
+
+  const control = page.getByRole("button", { name: "Ver como calendário" });
+  await tabTo(page, control);
+  await page.keyboard.press("Enter");
+
+  const november = calendarYear(page, "2026").getByRole("button", {
+    name: /^Novembro\s*R\$/,
+  });
+  await expect(november).toBeFocused();
+  // Two months per row at 390 px: up goes to September, left to August.
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowLeft");
+  const august = calendarYear(page, "2026").getByRole("button", {
+    name: /^Agosto\s*R\$/,
+  });
+  await expect(august).toBeFocused();
+  // The focus is visible: the focused month draws an outline or a ring.
+  expect(
+    await august.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return style.outlineStyle !== "none" || style.boxShadow !== "none";
+    }),
+  ).toBe(true);
+
+  await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByRole("region", { name: "Agosto de 2026" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/[?&]mes=2026-08(&|$)/);
+  // The calendar stays open on the picked month (design D2).
+  await expect(august).toHaveAttribute("aria-pressed", "true");
+  await expect(august).toBeFocused();
+
+  await page.keyboard.press("Escape");
+
+  await expect(calendarYear(page, "2026")).toHaveCount(0);
+  await expect(control).toBeFocused();
+});
