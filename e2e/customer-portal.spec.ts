@@ -60,7 +60,10 @@ async function answer(route: Route, status: number, body?: unknown) {
   });
 }
 
-async function simulateApi(page: Page) {
+async function simulateApi(
+  page: Page,
+  role: "SELLER" | "MANAGER" | "ADMIN" = "SELLER",
+) {
   await page.addInitScript((token) => {
     sessionStorage.setItem("distrilux.session-token", token);
   }, TOKEN);
@@ -70,7 +73,7 @@ async function simulateApi(page: Page) {
     const path = new URL(request.url()).pathname;
     if (request.headers()["authorization"] !== `Bearer ${TOKEN}`)
       return answer(route, 401, { status: 401 });
-    if (path === "/auth/me") return answer(route, 200, seller);
+    if (path === "/auth/me") return answer(route, 200, { ...seller, role });
     if (path === "/sync/status")
       return answer(route, 200, {
         customers: synced,
@@ -387,5 +390,85 @@ test.describe("F04 / US-004 whole result row on a wide screen", () => {
         name: "Instaladora Garanhuns Ltda",
       }),
     ).toBeVisible();
+  });
+});
+
+test.describe("F04 / US-004 / RN-08 portal scrollbars", () => {
+  async function openPortal(page: Page, role: "MANAGER" | "ADMIN" = "MANAGER") {
+    await simulateApi(page, role);
+    await page.goto(role === "MANAGER" ? "/clientes" : "/admin/usuarios");
+    const menu = page.getByRole("navigation", { name: "Menu principal" });
+    await expect(menu).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    return menu;
+  }
+
+  test("uses thin design system scrollbars where the menu needs to scroll", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 819, height: 614 });
+    const menu = await openPortal(page);
+    for (const surface of [page.locator("html"), menu]) {
+      await expect
+        .soft(surface)
+        .toHaveCSS("scrollbar-width", "thin", { timeout: 1000 });
+      await expect
+        .soft(surface)
+        .toHaveCSS("scrollbar-color", "rgb(146, 118, 197) rgb(21, 7, 43)", {
+          timeout: 1000,
+        });
+    }
+  });
+
+  for (const width of [1024, 1092]) {
+    test(`fits the manager menu at ${width} × 614 CSS px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 614 });
+      const menu = await openPortal(page);
+      expect(
+        await menu.evaluate(
+          (element) => element.scrollHeight - element.clientHeight,
+        ),
+      ).toBe(0);
+    });
+  }
+
+  for (const role of ["MANAGER", "ADMIN"] as const) {
+    test(`fits the ${role} menu at 1280 × 768 CSS px`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 768 });
+      const menu = await openPortal(page, role);
+      expect(
+        await menu.evaluate(
+          (element) => element.scrollHeight - element.clientHeight,
+        ),
+      ).toBe(0);
+    });
+  }
+
+  test("keeps the shorter manager menu reachable by wheel and keyboard", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 819, height: 614 });
+    const menu = await openPortal(page);
+    const scrollTop = () => menu.evaluate((element) => element.scrollTop);
+    const signOut = menu.getByRole("button", { name: "Sair" });
+
+    expect(await scrollTop()).toBe(0);
+    await menu.hover();
+    await page.mouse.wheel(0, 500);
+    await expect.poll(scrollTop).toBeGreaterThan(0);
+
+    await menu.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await menu.getByRole("link").first().focus();
+    for (const link of (await menu.getByRole("link").all()).slice(1)) {
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+    }
+    await page.keyboard.press("Tab");
+    await expect(signOut).toBeFocused();
+    await page.keyboard.press("End");
+    await expect.poll(scrollTop).toBeGreaterThan(0);
+    await expectAccessible(page);
   });
 });

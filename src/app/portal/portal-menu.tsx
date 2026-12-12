@@ -113,7 +113,7 @@ export function PortalMenu({
       ref={ref}
       id={id}
       aria-label="Menu principal"
-      className={`rounded-menu border-hairline bg-glass-strong shadow-floating backdrop-blur-chrome md:shadow-card md:bg-canvas-secondary/60 absolute inset-x-3 top-[4.75rem] z-30 flex-col gap-4 border p-3 min-[1000px]:w-64 md:sticky md:inset-x-auto md:top-3 md:z-auto md:m-3 md:flex md:h-[calc(100dvh-1.5rem)] md:shrink-0 md:self-start md:overflow-y-auto md:rounded-3xl md:max-[1000px]:w-50 ${open ? "flex" : "hidden"}`}
+      className={`rounded-menu border-hairline bg-glass-strong shadow-floating backdrop-blur-chrome md:shadow-card md:bg-canvas-secondary/60 absolute inset-x-3 top-[4.75rem] z-30 flex-col gap-4 border p-3 min-[1000px]:w-64 min-[1000px]:gap-3.5 md:sticky md:inset-x-auto md:top-3 md:z-auto md:m-3 md:flex md:h-[calc(100dvh-1.5rem)] md:shrink-0 md:self-start md:overflow-y-auto md:rounded-3xl md:max-[1000px]:w-50 ${open ? "flex" : "hidden"}`}
     >
       {/* Below md the header already carries the brand. */}
       <BrandLockup
