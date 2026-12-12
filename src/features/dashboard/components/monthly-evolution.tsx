@@ -1,18 +1,26 @@
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useId, useRef, useState } from "react";
+import type { ReactNode, Ref } from "react";
 
+import { buttonClassName } from "@/shared/components/button-styles";
 import { LoadingIndicator } from "@/shared/components/workspace-controls";
 import { parseAbsolute } from "@/shared/lib/datetime";
 import { formatRecifeDateTime } from "@/shared/lib/format-recife";
 
 import type { MonthlyRevenue, MonthRevenue } from "../types/dashboard";
+import { MonthCalendar } from "./month-calendar";
 import { MonthRevenue as MonthDetail } from "./month-revenue";
 import { MonthTable } from "./month-table";
 import { RetryAlert } from "./retry-alert";
 import { RevenueBars } from "./revenue-bars";
 
+/** The panel below the controls: the equivalent table or the calendar. */
+type Panel = "table" | "calendar";
+
 /**
  * "Evolução" (F15, US-015): the revenue of every month as bars, the
- * equivalent table behind a disclosure, and the chosen month's detail.
+ * equivalent table and the calendar of months behind two disclosures (change
+ * `f15-month-picker`, design D2), and the chosen month's detail.
  */
 export function MonthlyEvolution({
   monthly,
@@ -25,6 +33,19 @@ export function MonthlyEvolution({
   chosen: string | undefined;
   onChoose: (month: string) => void;
 }) {
+  /** The one panel open below the controls, if any (design D2). */
+  const [panel, setPanel] = useState<Panel>();
+  const calendarToggle = useRef<HTMLButtonElement>(null);
+  const tableId = useId();
+  const calendarId = useId();
+  const tableOpen = panel === "table";
+  const calendarOpen = panel === "calendar";
+  const toggle = (which: Panel) =>
+    setPanel(panel === which ? undefined : which);
+  const closeCalendar = () => {
+    setPanel(undefined);
+    calendarToggle.current?.focus();
+  };
   return (
     <section
       aria-labelledby="dashboard-evolution"
@@ -56,7 +77,38 @@ export function MonthlyEvolution({
             chosen={chosen}
             onChoose={onChoose}
           />
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <DisclosureButton
+              open={tableOpen}
+              controls={tableId}
+              onToggle={() => toggle("table")}
+            >
+              {tableOpen ? "Ocultar tabela" : "Ver como tabela"}
+            </DisclosureButton>
+            {monthly.data.months.length > 0 && (
+              <DisclosureButton
+                ref={calendarToggle}
+                open={calendarOpen}
+                controls={calendarId}
+                onToggle={() => toggle("calendar")}
+              >
+                {calendarOpen ? "Ocultar calendário" : "Ver como calendário"}
+              </DisclosureButton>
+            )}
+          </div>
+          <div id={calendarId} hidden={!calendarOpen} className="min-w-0">
+            {calendarOpen && (
+              <MonthCalendar
+                months={monthly.data.months}
+                chosen={chosen}
+                onPick={onChoose}
+                onClose={closeCalendar}
+              />
+            )}
+          </div>
           <MonthTable
+            id={tableId}
+            open={tableOpen}
             months={monthly.data.months}
             chosen={chosen}
             onChoose={onChoose}
@@ -74,5 +126,33 @@ export function MonthlyEvolution({
         </>
       )}
     </section>
+  );
+}
+
+/** A button that shows and hides the panel it controls (design D2). */
+function DisclosureButton({
+  ref,
+  open,
+  controls,
+  onToggle,
+  children,
+}: {
+  ref?: Ref<HTMLButtonElement>;
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={buttonClassName("secondary")}
+    >
+      {children}
+    </button>
   );
 }
