@@ -50,6 +50,15 @@ const MONTHS = Array.from({ length: 24 }, (_, index) => {
   return `${year}-${String((index % 12) + 1).padStart(2, "0")}`;
 });
 
+/**
+ * A shorter history for the calendar (card #45): 2024-12 to 2026-09, so 2024
+ * has a single listed month (R$ 0,00) and both ends have unavailable months.
+ */
+const EARLY_MONTHS = [
+  "2024-12",
+  ...MONTHS.filter((month) => month <= "2026-09"),
+];
+
 const special: Record<string, number> = {
   "2025-03": 0,
   "2026-08": 12_345_678,
@@ -120,6 +129,7 @@ let failNextMonthly: boolean;
 let failNextDetail: boolean;
 let slowAnswers: boolean;
 let oddMonth: boolean;
+let listed: string[];
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -136,6 +146,7 @@ beforeEach(() => {
   detailCalls = [];
   allZero = false;
   oddMonth = false;
+  listed = MONTHS;
   neverSynced = false;
   monthlyForbidden = false;
   detailForbidden = false;
@@ -169,7 +180,7 @@ beforeEach(() => {
       }
       expect(new URL(request.url).search).toBe("");
       return HttpResponse.json({
-        months: MONTHS.map((month) => ({
+        months: listed.map((month) => ({
           // Outside the contract: `2026-8` instead of `2026-08`.
           month: oddMonth && month === "2026-08" ? "2026-8" : month,
           totalCents: monthTotal(month),
@@ -188,7 +199,7 @@ beforeEach(() => {
         failNextDetail = false;
         return HttpResponse.json({ status: 500 }, { status: 500 });
       }
-      if (!MONTHS.includes(month))
+      if (!listed.includes(month))
         return HttpResponse.json({ status: 400 }, { status: 400 });
       return HttpResponse.json(detailAnswer(month));
     }),
@@ -776,6 +787,552 @@ describe(
       expect(
         within(section).queryByRole("button", { name: /de \d{4}, R\$/ }),
       ).toBeNull();
+    });
+  },
+);
+
+// Card #45: the calendar of months. In 2026 the twelve listed months add up
+// to R$ 368.456,78, an average of R$ 30.704,73: August (R$ 123.456,78) and
+// November (R$ 90.000,00) are above it, every other month below.
+
+const above = (year: string) => `Acima do faturamento médio de ${year}`;
+const below = (year: string) => `Abaixo do faturamento médio de ${year}`;
+const within_ = (year: string) => `Dentro do faturamento médio de ${year}`;
+
+/** The line under the months that gives the shown year's average. */
+const averageLine = (shown: string) =>
+  screen.getByText((_, element) =>
+    element?.tagName === "P" &&
+    spaced(element.textContent)?.startsWith(
+      `O faturamento médio do ano de ${shown} é de`,
+    )
+      ? true
+      : false,
+  );
+
+/** The control that shows and hides the calendar. */
+const calendarToggle = async (name = "Ver como calendário") =>
+  within(await evolution()).getByRole("button", { name });
+
+/** The months of a shown year, named by its heading. */
+const calendarYear = (shown: string) =>
+  screen.getByRole("group", { name: shown });
+
+/** Accessible names without spaces: `Março R$ 0,00 …` → `MarçoR$0,00…`. */
+const bare = (value: string | null | undefined) =>
+  value?.replace(/\s+/g, "") ?? "";
+
+/** A month of the shown year by its name, with or without an amount. */
+const calendarMonth = (shown: string, name: string) =>
+  within(calendarYear(shown)).getByRole("button", {
+    name: (accessible) => new RegExp(`^${name}(R\\$|$)`).test(bare(accessible)),
+  });
+
+/** The tag of a month: its text and its tone. */
+function tagOf(month: HTMLElement) {
+  return toned(
+    within(month).getByText(/^(Acima|Abaixo|Dentro) do faturamento médio de /),
+  );
+}
+
+/** The comparison of a month with the same month of the previous year. */
+function lastYearOf(month: HTMLElement) {
+  return toned(
+    within(month).getByText(
+      (_, element) =>
+        element?.tagName === "SPAN" &&
+        /( vs\. |^Sem dados de |^Sem faturamento em )/.test(
+          spaced(element.textContent) ?? "",
+        ) &&
+        !/ vs\. .* (Acima|Abaixo|Dentro) /.test(
+          spaced(element.textContent) ?? "",
+        ),
+    ),
+  );
+}
+
+/** An element's text and its tone, read from its token classes. */
+function toned(element: HTMLElement) {
+  const tone = /success/.test(element.className)
+    ? "green"
+    : /error/.test(element.className)
+      ? "red"
+      : /neutral|secondary/.test(element.className)
+        ? "grey"
+        : "none";
+  return { text: spaced(element.textContent), tone };
+}
+
+const table = () =>
+  screen.queryByRole("table", { name: "Faturamento mês a mês" });
+
+/** A layout of four months per row, as from 768 px wide. */
+function wideScreen() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(min-width: 768px)",
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  }));
+}
+
+/** Presses Tab (or Shift+Tab) until the element has the focus. */
+async function tabUntil(
+  user: ReturnType<typeof userEvent.setup>,
+  target: () => HTMLElement,
+  shift = false,
+) {
+  for (let presses = 0; presses < 30; presses += 1) {
+    if (document.activeElement === target()) return;
+    await user.tab({ shift });
+  }
+}
+
+async function openCalendar(path = "/painel") {
+  const rendered = renderPortal(path);
+  if (!allZero)
+    await detail(listed === MONTHS ? "Novembro de 2026" : "Setembro de 2026");
+  await rendered.user.click(await calendarToggle());
+  return rendered;
+}
+
+describe(
+  "F15 / US-015 calendar of months (card #45)",
+  { timeout: 15_000 },
+  () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("starts hidden and opens on the year of the chosen month", async () => {
+      const { user } = renderPortal();
+      await detail("Novembro de 2026");
+      const control = await calendarToggle();
+      expect(control).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("group", { name: "2026" })).toBeNull();
+
+      await user.click(control);
+
+      expect(await calendarToggle("Ocultar calendário")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      const months = within(calendarYear("2026")).getAllByRole("button");
+      expect(
+        months.map(
+          (each) => bare(each.textContent).match(/^\D+R\$[\d.]+,\d{2}/)?.[0],
+        ),
+      ).toEqual([
+        "JaneiroR$13.000,00",
+        "FevereiroR$14.000,00",
+        "MarçoR$15.000,00",
+        "AbrilR$16.000,00",
+        "MaioR$17.000,00",
+        "JunhoR$18.000,00",
+        "JulhoR$19.000,00",
+        "AgostoR$123.456,78",
+        "SetembroR$21.000,00",
+        "OutubroR$22.000,00",
+        "NovembroR$90.000,00",
+        "DezembroR$0,00",
+      ]);
+      expect(calendarMonth("2026", "Novembro")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(calendarMonth("2026", "Agosto")).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      expect(calendarMonth("2026", "Dezembro")).toBeEnabled();
+    });
+
+    it("tags each month against the year's average and shows it", async () => {
+      await openCalendar();
+
+      expect(tagOf(calendarMonth("2026", "Agosto"))).toEqual({
+        text: above("2026"),
+        tone: "green",
+      });
+      expect(tagOf(calendarMonth("2026", "Novembro"))).toEqual({
+        text: above("2026"),
+        tone: "green",
+      });
+      expect(tagOf(calendarMonth("2026", "Fevereiro"))).toEqual({
+        text: below("2026"),
+        tone: "red",
+      });
+      expect(tagOf(calendarMonth("2026", "Dezembro"))).toEqual({
+        text: below("2026"),
+        tone: "red",
+      });
+
+      // Below the months, inside the calendar's panel.
+      const line = averageLine("2026");
+      expect(spaced(line.textContent)).toBe(
+        "O faturamento médio do ano de 2026 é de R$ 30.704,73",
+      );
+      const panel = document.getElementById(
+        (await calendarToggle("Ocultar calendário")).getAttribute(
+          "aria-controls",
+        ) ?? "",
+      );
+      expect(panel?.contains(line)).toBe(true);
+      expect(
+        calendarYear("2026").compareDocumentPosition(line) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("compares each month with the same month of the previous year", async () => {
+      const { user } = await openCalendar();
+
+      expect(lastYearOf(calendarMonth("2026", "Agosto"))).toEqual({
+        text: "+1.443,2% vs. ago/2025",
+        tone: "green",
+      });
+      expect(lastYearOf(calendarMonth("2026", "Novembro"))).toEqual({
+        text: "+718,2% vs. nov/2025",
+        tone: "green",
+      });
+      expect(lastYearOf(calendarMonth("2026", "Dezembro"))).toEqual({
+        text: "-100,0% vs. dez/2025 (parcial)",
+        tone: "red",
+      });
+      expect(lastYearOf(calendarMonth("2026", "Março"))).toEqual({
+        text: "Sem faturamento em mar/2025",
+        tone: "grey",
+      });
+
+      await user.click(screen.getByRole("button", { name: "Ano anterior" }));
+
+      expect(lastYearOf(calendarMonth("2025", "Janeiro"))).toEqual({
+        text: "Sem dados de 2024",
+        tone: "grey",
+      });
+      expect(lastYearOf(calendarMonth("2025", "Dezembro"))).toEqual({
+        text: "Sem dados de 2024",
+        tone: "grey",
+      });
+    });
+
+    it("names the shown year in the tags and the average", async () => {
+      const { user } = await openCalendar();
+
+      await user.click(screen.getByRole("button", { name: "Ano anterior" }));
+
+      // 2025: 100.000 + … + 1.200.000 cents, March at 0, over 12 months.
+      expect(tagOf(calendarMonth("2025", "Dezembro"))).toEqual({
+        text: above("2025"),
+        tone: "green",
+      });
+      expect(tagOf(calendarMonth("2025", "Janeiro"))).toEqual({
+        text: below("2025"),
+        tone: "red",
+      });
+      expect(spaced(averageLine("2025").textContent)).toBe(
+        "O faturamento médio do ano de 2025 é de R$ 6.250,00",
+      );
+      expect(screen.queryByText(/faturamento médio do ano de 2026/)).toBeNull();
+    });
+
+    it("shows a year with a single listed month, within its average", async () => {
+      listed = EARLY_MONTHS;
+      const { user } = await openCalendar();
+      const previous = screen.getByRole("button", { name: "Ano anterior" });
+      await user.click(previous);
+      await user.click(previous);
+
+      expect(calendarYear("2024")).toBeInTheDocument();
+      expect(previous).toHaveAttribute("aria-disabled", "true");
+      const december = calendarMonth("2024", "Dezembro");
+      expect(december).toBeEnabled();
+      expect(december).toHaveTextContent("R$ 0,00");
+      expect(tagOf(december)).toEqual({ text: within_("2024"), tone: "grey" });
+      expect(spaced(averageLine("2024").textContent)).toBe(
+        "O faturamento médio do ano de 2024 é de R$ 0,00",
+      );
+      for (const name of [
+        "Janeiro",
+        "Fevereiro",
+        "Março",
+        "Abril",
+        "Maio",
+        "Junho",
+        "Julho",
+        "Agosto",
+        "Setembro",
+        "Outubro",
+        "Novembro",
+      ]) {
+        expect(calendarMonth("2024", name)).toBeDisabled();
+        expect(bare(calendarMonth("2024", name).textContent)).toBe(name);
+      }
+    });
+
+    it("opens on the last year with no month marked when none is chosen", async () => {
+      allZero = true;
+      const { user } = renderPortal();
+      await bar("dezembro de 2026, R$ 0,00");
+
+      await user.click(await calendarToggle());
+
+      expect(calendarYear("2026")).toBeInTheDocument();
+      expect(
+        within(calendarYear("2026"))
+          .getAllByRole("button")
+          .filter((each) => each.getAttribute("aria-pressed") === "true"),
+      ).toEqual([]);
+      expect(calendarMonth("2026", "Dezembro")).toHaveFocus();
+    });
+
+    it("moves between the years and stops at the ends", async () => {
+      const { user } = await openCalendar();
+      const next = screen.getByRole("button", { name: "Próximo ano" });
+      expect(next).toHaveAttribute("aria-disabled", "true");
+      await user.click(next);
+      expect(calendarYear("2026")).toBeInTheDocument();
+
+      const previous = screen.getByRole("button", { name: "Ano anterior" });
+      await user.click(previous);
+
+      expect(calendarYear("2025")).toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "2026" })).toBeNull();
+      expect(previous).toHaveAttribute("aria-disabled", "true");
+      await user.click(previous);
+      expect(calendarYear("2025")).toBeInTheDocument();
+      expect(bare(calendarMonth("2025", "Março").textContent)).toMatch(
+        /^MarçoR\$0,00/,
+      );
+
+      await user.click(screen.getByRole("button", { name: "Próximo ano" }));
+
+      expect(calendarYear("2026")).toBeInTheDocument();
+    });
+
+    it("shows the months after the history unavailable", async () => {
+      listed = EARLY_MONTHS;
+      const { router, user } = await openCalendar();
+
+      for (const name of ["Outubro", "Novembro", "Dezembro"]) {
+        expect(calendarMonth("2026", name)).toBeDisabled();
+        expect(bare(calendarMonth("2026", name).textContent)).toBe(name);
+      }
+      expect(calendarMonth("2026", "Setembro")).toBeEnabled();
+      await user.click(calendarMonth("2026", "Outubro"));
+      expect(chosenMonth(router)).toBeNull();
+    });
+
+    it("keeps one panel open at a time", async () => {
+      const { user } = renderPortal();
+      await detail("Novembro de 2026");
+      await user.click(screen.getByRole("button", { name: "Ver como tabela" }));
+      expect(table()).not.toBeNull();
+
+      await user.click(await calendarToggle());
+
+      expect(calendarYear("2026")).toBeInTheDocument();
+      expect(table()).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Ver como tabela" }),
+      ).toHaveAttribute("aria-expanded", "false");
+
+      await user.click(screen.getByRole("button", { name: "Ver como tabela" }));
+
+      expect(table()).not.toBeNull();
+      expect(screen.queryByRole("group", { name: "2026" })).toBeNull();
+      expect(await calendarToggle()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("chooses a picked month and stays open on it", async () => {
+      const { router, user } = await openCalendar();
+      await user.click(screen.getByRole("button", { name: "Ano anterior" }));
+
+      await user.click(calendarMonth("2025", "Março"));
+
+      expect(await detail("Março de 2025")).toBeInTheDocument();
+      expect(chosenMonth(router)).toBe("2025-03");
+      expect(await bar("março de 2025, R$ 0,00")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(calendarYear("2025")).toBeInTheDocument();
+      expect(calendarMonth("2025", "Março")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(calendarMonth("2025", "Março")).toHaveFocus();
+      expect(await calendarToggle("Ocultar calendário")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+    });
+
+    it("keeps the week and the seller when a month is picked", async () => {
+      const { router, user } = await openCalendar(
+        "/painel?semana=2026-11-30&vendedor=Carla",
+      );
+
+      await user.click(calendarMonth("2026", "Agosto"));
+
+      expect(await detail("Agosto de 2026")).toBeInTheDocument();
+      const search = new URLSearchParams(router.state.location.search);
+      expect(search.get("mes")).toBe("2026-08");
+      expect(search.get("semana")).toBe("2026-11-30");
+      expect(search.get("vendedor")).toBe("Carla");
+    });
+
+    it("follows a month chosen on a bar to its year", async () => {
+      const { router, user } = await openCalendar();
+      await user.click(screen.getByRole("button", { name: "Ano anterior" }));
+      expect(calendarYear("2025")).toBeInTheDocument();
+
+      await user.click(await bar(AUGUST));
+
+      expect(await detail("Agosto de 2026")).toBeInTheDocument();
+      expect(chosenMonth(router)).toBe("2026-08");
+      expect(calendarYear("2026")).toBeInTheDocument();
+      expect(calendarMonth("2026", "Agosto")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+
+    it("hides the calendar again", async () => {
+      const { user } = await openCalendar();
+
+      await user.click(await calendarToggle("Ocultar calendário"));
+
+      expect(screen.queryByRole("group", { name: "2026" })).toBeNull();
+      expect(await calendarToggle()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("offers no calendar when the API lists no month", async () => {
+      listed = [];
+      renderPortal();
+      expect(await screen.findByText("Ver como tabela")).toBeInTheDocument();
+
+      expect(
+        within(await evolution()).queryByRole("button", {
+          name: "Ver como calendário",
+        }),
+      ).toBeNull();
+    });
+  },
+);
+
+describe(
+  "F15 / US-015 the calendar by keyboard (card #45)",
+  { timeout: 15_000 },
+  () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    /** Opens the calendar with the keyboard, from its control. */
+    async function openByKeyboard() {
+      const rendered = renderPortal();
+      await detail(listed === MONTHS ? "Novembro de 2026" : "Setembro de 2026");
+      (await calendarToggle()).focus();
+      await rendered.user.keyboard("{Enter}");
+      return rendered;
+    }
+
+    it("focuses the chosen month on opening, as the only Tab stop", async () => {
+      await openByKeyboard();
+
+      expect(calendarMonth("2026", "Novembro")).toHaveFocus();
+      const stops = within(calendarYear("2026"))
+        .getAllByRole("button")
+        .filter((each) => each.tabIndex === 0);
+      expect(stops).toEqual([calendarMonth("2026", "Novembro")]);
+    });
+
+    it("moves a row of four with the arrows on a wide screen", async () => {
+      wideScreen();
+      const { router, user } = await openByKeyboard();
+
+      await user.keyboard("{ArrowLeft}{ArrowLeft}");
+      expect(calendarMonth("2026", "Setembro")).toHaveFocus();
+      await user.keyboard("{ArrowUp}");
+      expect(calendarMonth("2026", "Maio")).toHaveFocus();
+      await user.keyboard("{ArrowDown}{Enter}");
+
+      const september = await detail("Setembro de 2026");
+      expect(within(september).getAllByRole("table")).toHaveLength(2);
+      expect(chosenMonth(router)).toBe("2026-09");
+      expect(calendarMonth("2026", "Setembro")).toHaveFocus();
+    });
+
+    it("moves a row of two with the arrows on a phone", async () => {
+      const { user } = await openByKeyboard();
+
+      await user.keyboard("{ArrowUp}");
+      expect(calendarMonth("2026", "Setembro")).toHaveFocus();
+      await user.keyboard("{ArrowDown}{ArrowDown}");
+      expect(calendarMonth("2026", "Novembro")).toHaveFocus();
+    });
+
+    it("stops at the edges of the year", async () => {
+      const { user } = await openByKeyboard();
+
+      await user.keyboard("{ArrowRight}");
+      expect(calendarMonth("2026", "Dezembro")).toHaveFocus();
+      await user.keyboard("{ArrowRight}{ArrowDown}");
+      expect(calendarMonth("2026", "Dezembro")).toHaveFocus();
+      expect(calendarYear("2026")).toBeInTheDocument();
+
+      await user.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}");
+      expect(calendarMonth("2026", "Fevereiro")).toHaveFocus();
+      await user.keyboard("{ArrowUp}{ArrowLeft}{ArrowLeft}");
+      expect(calendarMonth("2026", "Janeiro")).toHaveFocus();
+    });
+
+    it("skips the unavailable months", async () => {
+      listed = EARLY_MONTHS;
+      const { user } = await openByKeyboard();
+
+      expect(calendarMonth("2026", "Setembro")).toHaveFocus();
+      await user.keyboard("{ArrowRight}{ArrowDown}");
+      expect(calendarMonth("2026", "Setembro")).toHaveFocus();
+    });
+
+    it("reaches the year with Shift+Tab and picks a month there", async () => {
+      const { router, user } = await openByKeyboard();
+      const previous = () =>
+        screen.getByRole("button", { name: "Ano anterior" });
+
+      await tabUntil(user, previous, true);
+      expect(previous()).toHaveFocus();
+      await user.keyboard("{Enter}");
+      expect(calendarYear("2025")).toBeInTheDocument();
+      expect(previous()).toHaveFocus();
+
+      const december = () => calendarMonth("2025", "Dezembro");
+      await tabUntil(user, december);
+      expect(december()).toHaveFocus();
+      await user.keyboard(
+        // Two months per row: four rows up to Abril, then left to Março.
+        "{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}{ArrowLeft}{Enter}",
+      );
+
+      expect(await detail("Março de 2025")).toBeInTheDocument();
+      expect(chosenMonth(router)).toBe("2025-03");
+    });
+
+    it("closes with Escape without choosing", async () => {
+      const { router, user } = await openByKeyboard();
+
+      await user.keyboard("{ArrowLeft}{Escape}");
+
+      expect(screen.queryByRole("group", { name: "2026" })).toBeNull();
+      expect(await calendarToggle()).toHaveFocus();
+      expect(chosenMonth(router)).toBeNull();
+      expect(await detail("Novembro de 2026")).toBeInTheDocument();
     });
   },
 );
